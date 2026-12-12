@@ -1,0 +1,15 @@
+{
+  "template": "target-template.pptx",
+  "slide_count": 1,
+  "total_seconds": 20,
+  "slides": [
+    {
+      "role": "result",
+      "layout": "0:1",
+      "text": {"0": "Comparison of the two meshes", "1": "The absolute error fell as the mesh was refined."},
+      "seconds": 20,
+      "notes": "Introduce the exact reference integral before comparing the errors.",
+      "sources": [{"file": "source-example.txt", "quote": "The absolute error fell as the mesh was refined."}]
+    }
+  ]
+}

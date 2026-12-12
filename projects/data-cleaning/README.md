@@ -2,6 +2,16 @@
 
 将仪器或科研记录的分隔文本表按数据字典清洗，每一条保留、去重和待核验记录都能追溯至原始单元格。适用于已有明确观测主键、单位字典和缺失标记的表格。
 
+## 一分钟浏览清洗证据
+
+1. 下载 [evidence.html](examples/evidence.html)，用浏览器直接打开文件。默认显示工具实跑的合成河流监测示例。切换到来源行 4 核对 `<50 µg/L → <0.05 mg/L`，来源行 5 查看实测零。GitHub 中可用 **Download raw file** 下载后打开。
+2. 在项目根目录运行 `python -B examples/demo.py --out demo-output`，选中生成的 `ledger.jsonl` 和 `measurements.csv`，点击 **打开本地文件**。自己的数据同样选择 `clean.py` 同次运行输出的这两份文件。
+3. 在 **选择来源记录** 切换观测，查看原值、处置、限值与单位因子。选择来源行 3 可追到同义重复保留的来源行 2，来源行 11 显示未检出类型。文件在浏览器本地读取。
+
+维护示例时运行 `python -B examples/demo.py --embed-evidence`，将工具生成的两份示例输出嵌入页面。
+
+## 命令行
+
 ```sh
 python -B examples/demo.py --out demo-output
 python -B skill/clean.py input.csv rules.json fresh-output-dir

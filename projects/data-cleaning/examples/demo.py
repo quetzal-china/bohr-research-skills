@@ -4,6 +4,7 @@ import argparse
 import csv
 import io
 import json
+import re
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -38,12 +39,35 @@ def demo(output):
     print(json.dumps(report, ensure_ascii=True, indent=2))
 
 
+def embed_evidence(output):
+    browser = ROOT / "examples" / "evidence.html"
+    fixture = json.dumps({
+        "ledger": (output / "ledger.jsonl").read_text(encoding="utf-8"),
+        "measurements": (output / "measurements.csv").read_text(encoding="utf-8"),
+    }, ensure_ascii=True).replace("<", "\\u003c")
+    source, count = re.subn(
+        r'(<script type="application/json" id="fixture">).*?(</script>)',
+        lambda match: match[1] + fixture + match[2],
+        browser.read_text(encoding="utf-8"), flags=re.S,
+    )
+    if count != 1:
+        raise ValueError("expected one embedded fixture in evidence.html")
+    with browser.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(source)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--embed-evidence", action="store_true", help="Refresh the HTML's bundled sample.")
     args = parser.parse_args()
     if args.out:
         demo(args.out)
+        if args.embed_evidence:
+            embed_evidence(args.out)
     else:
         with TemporaryDirectory() as temporary:
-            demo(Path(temporary) / "run")
+            output = Path(temporary) / "run"
+            demo(output)
+            if args.embed_evidence:
+                embed_evidence(output)

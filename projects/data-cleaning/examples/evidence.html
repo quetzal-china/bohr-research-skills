@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>数据清洗证据浏览器</title>
+<style>
+:root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#142c29;background:#edf2ed;--paper:#fffdf7;--line:#cdd8ce;--green:#145a47;--soft:#e1eee5}
+*{box-sizing:border-box}body{margin:0}.shell{width:min(1120px,100% - 36px);margin:32px auto 48px}header{border-bottom:2px solid #24463b;padding:14px 0 22px}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.8rem,4.8vw,3.4rem);letter-spacing:-.045em;line-height:1.15}h2{font-size:1.15rem}h3{font-size:.94rem;margin-bottom:8px}.intro{margin-top:10px;color:#39564e}
+.files,.work{margin-top:20px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}.files{padding:18px;display:flex;flex-wrap:wrap;align-items:end;gap:12px 18px}.files label{display:grid;gap:4px;font-size:.9rem;min-width:0}.files input{max-width:100%}button,input,select{font:inherit}button,select{padding:.5rem .75rem;border:1px solid #557167;border-radius:6px;color:inherit;background:#fff}button{cursor:pointer}button.primary{background:var(--green);color:white;border-color:var(--green)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #a95e19;outline-offset:3px}.status{flex-basis:100%;min-height:1.55em;font-size:.9rem;color:#39564e}.status[data-error]{color:#913921}
+.work{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2.6fr);min-height:340px}.rail{padding:20px;background:var(--soft);border-radius:13px 0 0 13px}.rail select{display:block;width:100%;margin:9px 0 14px}.rail dt{font-size:.85rem}.rail dl{margin:0;display:grid;gap:5px;grid-template-columns:1fr auto}.rail dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}.detail{padding:22px;min-width:0}.detail header{border:0;padding:0;margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.badge{font-size:.82rem;background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:2px 9px}.chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}.chain article{border:1px solid var(--line);border-radius:8px;padding:12px;overflow-wrap:anywhere}.chain p{font-family:ui-monospace,monospace;font-size:.92rem}.measurements{display:grid;gap:11px}.note{color:#50645d;font-size:.88rem;margin:6px 0 10px}.table{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.88rem}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}th{font-weight:650}footer{font-size:.84rem;color:#50645d;margin-top:14px}
+@media(max-width:680px){.shell{margin-top:14px}.work{grid-template-columns:1fr}.rail{border-radius:13px 13px 0 0}.detail,.rail{padding:14px}.chain{grid-template-columns:1fr}.files{padding:14px}}
+</style>
+<main class="shell">
+  <header>
+    <h1>数据清洗证据浏览器</h1>
+    <p class="intro">沿着单条记录核对原值、清洗结果与单位依据。默认打开合成河流监测示例。</p>
+  </header>
+  <section class="files" aria-label="载入证据">
+    <label>行级台账 ledger.jsonl<input id="ledger-file" type="file" accept=".jsonl,.ndjson"></label>
+    <label>测量伴随表 measurements.csv<input id="measurements-file" type="file" accept=".csv,text/csv"></label>
+    <button class="primary" id="load">打开本地文件</button>
+    <button id="example">恢复示例</button>
+    <p id="status" class="status" role="status"></p>
+  </section>
+  <section class="work" aria-label="记录和证据">
+    <aside class="rail">
+      <label for="row"><strong>选择来源记录</strong></label>
+      <select id="row"></select>
+      <dl id="counts"></dl>
+    </aside>
+    <section class="detail" id="detail" aria-live="polite"></section>
+  </section>
+  <footer>浏览与文件解析均在本地完成。请选择同一次清洗生成的两份文件。</footer>
+</main>
+<script type="application/json" id="fixture">{"ledger": "{\"line_end\": 2, \"raw\": {\"station\": \"River-A\", \"day\": \"2026-05-01\", \"nitrate\": \"0.240\", \"unit\": \"mg/L\"}, \"cleaned\": {\"station\": \"river-a\", \"day\": \"2026-05-01T00:00:00\", \"nitrate\": \"0.24\", \"unit\": \"mg/L\"}, \"fields\": {\"station\": {\"state\": \"valid\", \"flags\": []}, \"day\": {\"state\": \"valid\", \"flags\": []}, \"nitrate\": {\"state\": \"valid\", \"source_unit\": \"mg/L\", \"unit\": \"mg/L\", \"factor\": \"1\", \"flags\": []}}, \"disposition\": \"kept\"}\n{\"line_end\": 3, \"raw\": {\"station\": \" river-a \", \"day\": \"2026-05-01\", \"nitrate\": \"240\", \"unit\": \"\u00b5g/L\"}, \"cleaned\": {\"station\": \"river-a\", \"day\": \"2026-05-01T00:00:00\", \"nitrate\": \"0.24\", \"unit\": \"mg/L\"}, \"fields\": {\"station\": {\"state\": \"valid\", \"flags\": []}, \"day\": {\"state\": \"valid\", \"flags\": []}, \"nitrate\": {\"state\": \"valid\", \"source_unit\": \"\u00b5g/L\", \"unit\": \"mg/L\", \"factor\": \"0.001\", \"flags\": []}}, \"disposition\": \"duplicate\", \"kept_line\": 2}\n{\"line_end\": 4, \"raw\": {\"station\": \"River-A\", \"day\": \"2026-05-02\", \"nitrate\": \"\u003c50\", \"unit\": \"\u00b5g/L\"}, \"cleaned\": {\"station\": \"river-a\", \"day\": \"2026-05-02T00:00:00\", \"nitrate\": \"\", \"unit\": \"mg/L\"}, \"fields\": {\"station\": {\"state\": \"valid\", \"flags\": []}, \"day\": {\"state\": \"valid\", \"flags\": []}, \"nitrate\": {\"state\": \"censored\", \"source_unit\": \"\u00b5g/L\", \"unit\": \"mg/L\", \"factor\": \"0.001\", \"operator\": \"\u003c\", \"limit\": \"0.05\", \"flags\": [\"censored\"]}}, \"disposition\": \"kept\"}\n{\"line_end\": 5, \"raw\": {\"station\": \"River-B\", \"day\": \"2026-05-01\", \"nitrate\": \"0\", \"unit\": \"mg/L\"}, \"cleaned\": {\"station\": \"river-b\", \"day\": \"2026-05-01T00:00:00\", \"nitrate\": \"0\", \"unit\": \"mg/L\"}, \"fields\": {\"station\": {\"state\": \"valid\", \"flags\": []}, \"day\": {\"state\": \"valid\", \"flags\": []}, \"nitrate\": {\"state\": \"valid\", \"source_unit\": \"mg/L\", \"unit\": \"mg/L\", \"factor\": \"1\", \"flags\": []}}, \"disposition\": \"kept\"}\n{\"line_end\": 6, \"raw\": {\"station\": \"River-B\", \"day\": \"2026-05-02\", \"nitrate\": \"-999\", \"unit\": \"mg/L\"}, \"cleaned\": {\"station\": \"river-b\", \"day\": \"2026-05-02T00:00:00\", \"nitrate\": \"\", \"unit\": \"mg/L\"}, \"fields\": {\"station\": {\"state\": \"valid\", \"flags\": []}, \"day\": {\"state\": \"valid\", \"flags\": []}, \"nitrate\": {\"state\": \"missing\", \"flags\": [\"missing\"]}}, \"disposition\": \"kept\"}\n{\"line_end\": 7, \"raw\": {\"station\": \"River-C\", \"day\": \"2026-05-01\", \"nitrate\": \"21.10\", \"unit\": \"mg/L\"}, \"cleaned\": {\"station\": \"river-c\", \"day\": \"2026-05-01T00:00:00\", \"nitrate\": \"21.1\", \"unit\": \"mg/L\"}, \"fields\": {\"station\": {\"state\": \"valid\", \"flags\": []}, \"day\": {\"state\": \"valid\", \"flags\": []}, \"nitrate\": {\"state\": \"valid\", \"source_unit\": \"mg/L\", \"unit\": \"mg/L\", \"factor\": \"1\", \"flags\": [\"outside_range\"]}}, \"disposition\": \"kept\"}\n{\"line_end\": 8, \"raw\": {\"station\": \"River-D\", \"day\": \"2026-05-01\", \"nitrate\": \"1.2\", \"unit\": \"mg/L\"}, \"cleaned\": {\"station\": \"river-d\", \"day\": \"2026-05-01T00:00:00\", \"nitrate\": \"1.2\", \"unit\": \"mg/L\"}, \"fields\": {\"station\": {\"state\": \"valid\", \"flags\": []}, \"day\": {\"state\": \"valid\", \"flags\": []}, \"nitrate\": {\"state\": \"valid\", \"source_unit\": \"mg/L\", \"unit\": \"mg/L\", \"factor\": \"1\", \"flags\": []}}, \"disposition\": \"key_conflict\", \"related_lines\": [8, 9]}\n{\"line_end\": 9, \"raw\": {\"station\": \"River-D\", \"day\": \"2026-05-01\", \"nitrate\": \"1.5\", \"unit\": \"mg/L\"}, \"cleaned\": {\"station\": \"river-d\", \"day\": \"2026-05-01T00:00:00\", \"nitrate\": \"1.5\", \"unit\": \"mg/L\"}, \"fields\": {\"station\": {\"state\": \"valid\", \"flags\": []}, \"day\": {\"state\": \"valid\", \"flags\": []}, \"nitrate\": {\"state\": \"valid\", \"source_unit\": \"mg/L\", \"unit\": \"mg/L\", \"factor\": \"1\", \"flags\": []}}, \"disposition\": \"key_conflict\", \"related_lines\": [8, 9]}\n{\"line_end\": 10, \"raw\": {\"station\": \"River-E\", \"day\": \"2026-05-01\", \"nitrate\": \"1.0\", \"unit\": \"unknown\"}, \"cleaned\": {\"station\": \"river-e\", \"day\": \"2026-05-01T00:00:00\", \"nitrate\": \"1.0\", \"unit\": \"unknown\"}, \"fields\": {\"station\": {\"state\": \"valid\", \"flags\": []}, \"day\": {\"state\": \"valid\", \"flags\": []}, \"nitrate\": {\"state\": \"unknown_unit\", \"flags\": [\"unknown_unit\"]}}, \"disposition\": \"invalid\"}\n{\"line_end\": 11, \"raw\": {\"station\": \"River-F\", \"day\": \"2026-05-01\", \"nitrate\": \"ND\", \"unit\": \"mg/L\"}, \"cleaned\": {\"station\": \"river-f\", \"day\": \"2026-05-01T00:00:00\", \"nitrate\": \"\", \"unit\": \"mg/L\"}, \"fields\": {\"station\": {\"state\": \"valid\", \"flags\": []}, \"day\": {\"state\": \"valid\", \"flags\": []}, \"nitrate\": {\"state\": \"not_detected\", \"flags\": [\"not_detected\"]}}, \"disposition\": \"kept\"}\n", "measurements": "clean_row,source_line_end,field,observation_type,value,operator,limit,unit,flags\n1,2,nitrate,measured,0.24,,,mg/L,\n2,4,nitrate,censored,,\u003c,0.05,mg/L,censored\n3,5,nitrate,measured,0,,,mg/L,\n4,6,nitrate,missing,,,,mg/L,missing\n5,7,nitrate,measured,21.1,,,mg/L,outside_range\n6,11,nitrate,not_detected,,,,mg/L,not_detected\n"}</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const labels = {
+  kept: "保留", duplicate: "同义重复", key_conflict: "主键冲突", invalid: "无效",
+  missing_key: "主键缺失", measured: "实测", censored: "删失", valid: "有效",
+  blank: "空白", not_detected: "未检出", not_measured: "未测",
+  missing: "缺失", unknown_unit: "单位未知", invalid_number: "无效数值",
+  invalid_datetime: "日期无效", outside_range: "超出范围"
+};
+const label = key => Object.hasOwn(labels, key) ? labels[key] : String(key);
+const show = value => value === "" ? "∅ 空白" : String(value ?? "—");
+let current, generation = 0;
+
+function element(tag, text, className) {
+  const item = document.createElement(tag);
+  if (text !== undefined) item.textContent = text;
+  if (className) item.className = className;
+  return item;
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [], value = "", quoted = false, closed = false;
+  const finishCell = () => { row.push(value); value = ""; closed = false; };
+  const finishRow = () => { finishCell(); rows.push(row); row = []; };
+  text = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { value += '"'; i++; }
+      else if (c === '"') { quoted = false; closed = true; }
+      else value += c;
+    } else if (c === ",") finishCell();
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      finishRow();
+    } else if (c === '"' && value === "" && !closed) quoted = true;
+    else if (closed || c === '"') throw new Error("伴随表中的引号不完整。");
+    else value += c;
+  }
+  if (quoted) throw new Error("伴随表含未闭合的引号。");
+  if (row.length || value !== "" || closed) finishRow();
+  const fields = rows.shift();
+  const expected = ["clean_row", "source_line_end", "field", "observation_type", "value", "operator", "limit", "unit", "flags"];
+  if (!fields || fields.length !== expected.length || !expected.every(name => fields.includes(name))) {
+    throw new Error("伴随表缺少 clean.py 规定的列。");
+  }
+  return rows.map((record, i) => {
+    if (record.length !== fields.length) throw new Error(`伴随表第 ${i + 2} 条记录列数不符。`);
+    return Object.fromEntries(fields.map((name, index) => [name, record[index]]));
+  });
+}
+
+function parseInputs(ledger, csv) {
+  const rows = ledger.replace(/^\uFEFF/, "").split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
+  if (!rows.length) throw new Error("台账为空。");
+  const kept = new Map(), seen = new Set(), measures = new Map();
+  for (const row of rows) {
+    if (!row || !Number.isSafeInteger(row.line_end) || row.line_end < 2 || seen.has(row.line_end)
+        || !["raw","cleaned","fields"].every(key => row[key] && typeof row[key] === "object" && !Array.isArray(row[key]))
+        || !["raw","cleaned"].every(key => Object.values(row[key]).every(value => typeof value === "string"))
+        || !Object.values(row.fields).every(field => field && typeof field.state === "string"
+           && Array.isArray(field.flags) && field.flags.every(flag => typeof flag === "string"))
+        || !["kept","duplicate","key_conflict","invalid","missing_key"].includes(row.disposition)) {
+      throw new Error("台账记录结构或来源行号不符。");
+    }
+    seen.add(row.line_end);
+    if (row.disposition === "kept") kept.set(row.line_end, {row, position: kept.size + 1});
+  }
+  const paired = new Set();
+  for (const measurement of parseCsv(csv)) {
+    const id = Number(measurement.source_line_end);
+    const target = kept.get(id);
+    const field = measurement.field;
+    const evidence = target && Object.hasOwn(target.row.fields, field) && target.row.fields[field];
+    const key = JSON.stringify([id, field]);
+    if (!evidence || paired.has(key) || String(target.position) !== measurement.clean_row
+        || (evidence.state === "valid" ? "measured" : evidence.state) !== measurement.observation_type
+        || (evidence.state === "valid" ? target.row.cleaned[field] : "") !== measurement.value
+        || (evidence.operator ?? "") !== measurement.operator || (evidence.limit ?? "") !== measurement.limit
+        || (evidence.unit !== undefined && evidence.unit !== measurement.unit)
+        || !Array.isArray(evidence.flags) || evidence.flags.join("|") !== measurement.flags) {
+      throw new Error("所选文件的行号或测量证据对不上，请选择同次运行的文件。");
+    }
+    paired.add(key);
+    if (!measures.has(id)) measures.set(id, []);
+    measures.get(id).push(measurement);
+  }
+  return {rows, measures};
+}
+
+function summarize(data, name) {
+  current = data;
+  const counts = new Map();
+  for (const row of data.rows) counts.set(row.disposition, (counts.get(row.disposition) || 0) + 1);
+  get("counts").replaceChildren(
+    element("dt", "来源记录"), element("dd", data.rows.length),
+    ...Array.from(counts, ([key, count]) => [element("dt", label(key)), element("dd", count)]).flat()
+  );
+  const options = document.createDocumentFragment();
+  for (const row of data.rows) {
+    const option = element("option", `来源行 ${row.line_end} · ${label(row.disposition)}`);
+    option.value = row.line_end;
+    options.append(option);
+  }
+  get("row").replaceChildren(options);
+  const initial = data.rows.find(row => data.measures.get(row.line_end)?.some(m => m.observation_type === "censored"));
+  get("row").value = (initial ?? data.rows[0]).line_end;
+  setStatus(name);
+  render();
+}
+
+function setStatus(message, error = false) {
+  get("status").textContent = message;
+  get("status").toggleAttribute("data-error", error);
+}
+
+function block(title, text) {
+  const card = element("article");
+  card.append(element("h3", title), element("p", text));
+  return card;
+}
+
+function render() {
+  const row = current.rows.find(item => String(item.line_end) === get("row").value);
+  const details = get("detail");
+  const heading = element("header");
+  heading.append(element("h2", `来源行 ${row.line_end}`), element("span", label(row.disposition), "badge"));
+  details.replaceChildren(heading);
+  const related = row.kept_line ? `同义重复已归入来源行 ${row.kept_line}。` :
+    Array.isArray(row.related_lines) ? `核验关联来源行 ${row.related_lines.join("、")}。` : "";
+  const measured = current.measures.get(row.line_end) ?? [];
+  details.append(element("p", [related, measured.length ? `清洗表记录 ${measured[0].clean_row}` :
+    row.disposition === "kept" ? "该行在伴随表中没有数值字段。" : "该行未进入清洗表。"].filter(Boolean).join(" "), "note"));
+  const cards = element("div", undefined, "measurements");
+  const byField = new Map(measured.map(item => [item.field, item]));
+  const fields = new Set([...byField.keys(), ...Object.keys(row.fields)]);
+  for (const field of fields) {
+    const item = byField.get(field);
+    const evidence = Object.hasOwn(row.fields, field) ? row.fields[field] : {};
+    if (!item && evidence.factor === undefined && evidence.flags.length === 0) continue;
+    const parts = element("div", undefined, "chain");
+    const raw = Object.hasOwn(row.raw, field) ? row.raw[field] : undefined;
+    const cleaned = Object.hasOwn(row.cleaned, field) ? row.cleaned[field] : undefined;
+    let result = show(cleaned);
+    if (evidence.state === "censored") result = [evidence.operator, evidence.limit, evidence.unit ?? item?.unit].filter(Boolean).join(" ");
+    if (evidence.state && !["valid","censored"].includes(evidence.state)) result = label(evidence.state);
+    const rule = evidence.factor !== undefined ? `${evidence.source_unit} × ${evidence.factor} → ${evidence.unit}` : "—";
+    const flags = Array.isArray(evidence.flags) ? evidence.flags.map(label).join("、") : "";
+    parts.append(
+      block("原值", [show(raw), evidence.source_unit].filter(Boolean).join(" ")),
+      block(row.disposition === "kept" ? "清洗后" : "处理预览", result),
+      block("单位依据 / 标记", [rule, flags].filter(Boolean).join(" · "))
+    );
+    const section = element("section");
+    section.append(element("h3", [field, item ? label(item.observation_type) : ""].filter(Boolean).join(" · ")), parts);
+    cards.append(section);
+  }
+  details.append(cards);
+  const tablebox = element("div", undefined, "table");
+  const table = element("table");
+  const caption = element("caption", "原始记录和清洗值");
+  const header = element("tr");
+  for (const name of ["字段", "原始记录", row.disposition === "kept" ? "清洗值" : "处理预览"]) {
+    const cell = element("th", name);
+    cell.scope = "col";
+    header.append(cell);
+  }
+  const head = element("thead");
+  head.append(header);
+  const body = element("tbody");
+  for (const name of Object.keys(row.raw)) {
+    const tr = element("tr");
+    for (const value of [name, show(row.raw[name]), show(Object.hasOwn(row.cleaned, name) ? row.cleaned[name] : undefined)]) tr.append(element("td", value));
+    body.append(tr);
+  }
+  table.append(caption, head, body);
+  tablebox.append(table);
+  details.append(tablebox);
+}
+
+function restore() {
+  generation++;
+  get("ledger-file").value = "";
+  get("measurements-file").value = "";
+  const example = JSON.parse(get("fixture").textContent);
+  summarize(parseInputs(example.ledger, example.measurements), "合成示例 · 由 clean.py 实际生成");
+}
+get("row").addEventListener("change", render);
+get("example").addEventListener("click", restore);
+get("load").addEventListener("click", async () => {
+  const run = ++generation;
+  try {
+    const files = ["ledger-file", "measurements-file"].map(id => get(id).files[0]);
+    if (files.some(file => !file)) throw new Error("请选择台账和伴随表。");
+    const [ledger, csv] = await Promise.all(files.map(file => file.text()));
+    if (run !== generation) return;
+    summarize(parseInputs(ledger, csv), `已打开本地文件 · ${files.map(file => file.name).join(" / ")}`);
+  } catch (error) {
+    if (run === generation) setStatus(`打开失败：${error.message} 当前仍显示上次有效记录。`, true);
+  }
+});
+restore();
+</script>
+</html>

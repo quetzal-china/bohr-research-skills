@@ -1,0 +1,2 @@
+Interface example from a small numerical integration demonstration.
+The absolute error fell as the mesh was refined.
