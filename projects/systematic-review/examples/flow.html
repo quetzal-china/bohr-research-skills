@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>系统性文献综述 · 证据浏览</title>
+<style>
+:root{color-scheme:dark;background:#111b19;color:#f2f5ed;font:16px/1.6 system-ui,sans-serif;--panel:#192824;--line:#45615b;--muted:#becfc5;--accent:#a6e9d4;--warn:#f5cb90}
+*{box-sizing:border-box}body{margin:0}main{max-width:960px;margin:auto;padding:clamp(20px,5vw,52px) clamp(16px,4vw,34px)}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}h1,h2,h3,p{margin-top:0}
+h1{font-size:clamp(28px,6vw,46px);line-height:1.13;margin-bottom:12px}h2{font-size:22px;margin-bottom:10px}h3{font-size:17px;margin-bottom:5px}
+section{margin-top:26px}.note{color:var(--muted);font-size:.94rem}.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select,input::file-selector-button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}:is(button,select,input,a):focus-visible{outline:2px solid var(--warn);outline-offset:3px}
+a{color:var(--accent)}output{display:block;color:var(--accent);min-height:1.5em;margin-top:8px}output[data-error=true]{color:var(--warn)}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.stages button{text-align:left}
+.stages strong{display:block;font:700 1.7rem/1.4 ui-monospace,monospace}.stages button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px}
+ul{padding-left:23px;margin-top:4px}li{overflow-wrap:anywhere}.panel :last-child{margin-bottom:0}select{max-width:100%}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:7px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted)}td code{white-space:nowrap}code{font-family:ui-monospace,monospace}
+@media(max-width:580px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>系统性文献综述 · 证据浏览</h1>
+  <p id="question"></p><p id="run" class="note"></p>
+  <div class="toolbar">
+    <label for="file">导入本工具的 review.json</label>
+    <input id="file" type="file" accept=".json,application/json">
+    <button id="reset" type="button">恢复公开示例</button>
+  </div>
+  <output id="status" role="status" aria-live="polite"></output>
+</header>
+<section aria-labelledby="flow-heading">
+  <h2 id="flow-heading">筛选流程</h2>
+  <p id="path"></p>
+  <div class="stages" id="stages" role="group" aria-label="筛选阶段"></div>
+  <div class="panel" id="stage-detail" aria-live="polite"></div>
+</section>
+<section aria-labelledby="evidence-heading">
+  <h2 id="evidence-heading">按报告核对证据</h2>
+  <label>报告 <select id="reports"></select></label>
+  <div class="panel" id="report-detail" aria-live="polite"></div>
+</section>
+<section aria-labelledby="limits-heading"><h2 id="limits-heading">覆盖范围与未决问题</h2><ul id="limits"></ul></section>
+</main>
+<script type="application/json" id="snapshot">{"case_id":"darcy-fno-bounded-2026-12","status":"partial","protocol":{"version":"1.1","question":"在有限的二维稳态 Darcy 文献快照里，与 FNO 对照的数值误差结果在哪些条件下成立？评估设计能否横比？","scope":"2020–2026 英文公开原始研究；二维 Darcy 系数到稳态解；存在 FNO 的同实验数值对照。公开快照为定向发现的七份报告。","stop_rule":"回取首次锁定的五份全文；补充查询所得最新候选只进入题录队列，保留待查。","rules":[{"id":"T1","stage":"title","decision":"retain","reason":"可能有二维稳态 Darcy 的 FNO 对照"},{"id":"T2","stage":"title","decision":"exclude","reason":"二手综述，不是原始研究报告"},{"id":"F1","stage":"full","decision":"include","reason":"读到同实验的 FNO 数值对照"},{"id":"F2","stage":"full","decision":"exclude","reason":"核对全文未见目标对照的成对数值"},{"id":"F3","stage":"full","decision":"pending","reason":"全文未进入本次核查快照"}],"searches":[{"id":"Q-A","database":"Web search + arXiv PDF","date":"2026-12-12","query":"FNO Li Fourier Neural Operator parametric Partial Differential equations Table 1 Darcy relative L2 0.0108 0.0098 arxiv 2010.08895","filters":"目标记录回取；锁定早期基线 FNO 的 arXiv 文本。","status":"observed"},{"id":"Q-B","database":"Web search + arXiv PDF","date":"2026-12-12","query":"PDEBench Takamoto FNO 2D Darcy nRMSE table 2210.07182 arxiv; U-NO U-shaped neural operators Darcy relative L2 2d arxiv 2204.11127 PINO Darcy Table comparative relative errors","filters":"按记录的论文标题与标识复查；观察到同一 FNO 记录再次命中。","status":"observed"},{"id":"Q-C","database":"Web search + TU Delft repository + arXiv","date":"2026-12-12","query":"arxiv PINO Physics Informed Neural Operator 2111.03794 Darcy FNO relative L2 Table 3 Darcy","filters":"筛选原始 PINO、自训练对照及二手综述题录。","status":"observed"},{"id":"Q-D","database":"Web search + arXiv version history","date":"2026-12-12","query":"Physics-Informed Laplace Neural Operator for Solving Partial Differential Equations DOI Darcy PILNO; 2010.08895v1 arxiv Fourier Neural Operator v2 2020 date PDEBench","filters":"题录版本补查。仅最新候选的摘要进入此快照，待全文。","status":"observed"}],"quality_dimensions":["split","contrast","metric","variance"]},"flow":{"retrieved_records":{"count":9,"ids":["R-FNO","R-FNO-AGAIN","R-FNO-V1","R-PDE","R-UNO","R-PINO","R-DELFT","R-REVIEW","R-PILNO"]},"duplicate_records":{"count":1,"ids":["R-FNO-AGAIN"]},"alternate_version_records":{"count":1,"ids":["R-FNO-V1"]},"reports_screened":{"count":7,"ids":["FNO","PDE","UNO","PINO","DELFT","REVIEW","PILNO"]},"title_excluded_reports":{"count":1,"ids":["REVIEW"]},"title_pending_reports":{"count":0,"ids":[]},"full_reports_sought":{"count":6,"ids":["FNO","PDE","UNO","PINO","DELFT","PILNO"]},"full_reports_read":{"count":5,"ids":["FNO","PDE","UNO","PINO","DELFT"]},"full_excluded_reports":{"count":0,"ids":[]},"full_pending_reports":{"count":1,"ids":["PILNO"]},"included_reports":{"count":5,"ids":["FNO","PDE","UNO","PINO","DELFT"]},"included_studies":{"count":5,"ids":["S-DELFT","S-FNO","S-PDE","S-PINO","S-UNO"]}},"records":{"R-FNO":{"id":"R-FNO","report_id":"FNO","search_id":"Q-A","title":"Fourier Neural Operator for Parametric Partial Differential Equations","version":"arXiv:2010.08895v3","url":"https://arxiv.org/pdf/2010.08895v3"},"R-FNO-AGAIN":{"id":"R-FNO-AGAIN","report_id":"FNO","search_id":"Q-B","title":"Fourier Neural Operator for Parametric Partial Differential Equations","version":"arXiv:2010.08895v3","url":"https://arxiv.org/pdf/2010.08895v3","duplicate_of":"R-FNO"},"R-FNO-V1":{"id":"R-FNO-V1","report_id":"FNO","search_id":"Q-D","title":"Fourier Neural Operator for Parametric Partial Differential Equations","version":"arXiv:2010.08895v1","url":"https://arxiv.org/abs/2010.08895v1"},"R-PDE":{"id":"R-PDE","report_id":"PDE","search_id":"Q-B","title":"PDEBench: An Extensive Benchmark for Scientific Machine Learning","version":"arXiv:2210.07182 PDF","url":"https://arxiv.org/pdf/2210.07182"},"R-UNO":{"id":"R-UNO","report_id":"UNO","search_id":"Q-B","title":"U-NO: U-shaped Neural Operators","version":"TMLR author PDF via arXiv:2204.11127","url":"https://arxiv.org/pdf/2204.11127"},"R-PINO":{"id":"R-PINO","report_id":"PINO","search_id":"Q-C","title":"Physics-Informed Neural Operator for Learning Partial Differential Equations","version":"arXiv:2111.03794 PDF","url":"https://arxiv.org/pdf/2111.03794"},"R-DELFT":{"id":"R-DELFT","report_id":"DELFT","search_id":"Q-C","title":"Can Physics-Informed Training Improve Neural-Operator Data Efficiency?","version":"TU Delft repository research report","url":"https://repository.tudelft.nl/file/File_2ef614e3-4424-4fd2-850d-797386ba7efa?preview=1"},"R-REVIEW":{"id":"R-REVIEW","report_id":"REVIEW","search_id":"Q-C","title":"Physics-informed neural networks and neural operators for PDEs: A review of architectures, training pathologies, and method selection","version":"ScienceDirect PII S0893608026010968","url":"https://www.sciencedirect.com/science/article/pii/S0893608026010968"},"R-PILNO":{"id":"R-PILNO","report_id":"PILNO","search_id":"Q-D","title":"Physics-Informed Laplace Neural Operator for Solving Partial Differential Equations","version":"JCP abstract DOI:10.1016/j.jcp.2026.115291","url":"https://www.sciencedirect.com/science/article/abs/pii/S0021999126006406"}},"reports":{"FNO":{"id":"FNO","label":"Li 等原始 FNO","study_id":"S-FNO","primary_record":"R-FNO","title_screen":{"decision":"retain","rule_id":"T1","reason":"原始研究，可能有二维 Darcy 的 FNO 数值对照。","locator":"题名与摘要","reviewer":"Codex source review"},"full_screen":{"decision":"include","rule_id":"F1","reason":"查到符合任务范围的同实验基线对照。","locator":"§5.2 与附录表4 / PDF p15","reviewer":"Codex source review","access":"read"}},"PDE":{"id":"PDE","label":"Takamoto 等 PDEBench","study_id":"S-PDE","primary_record":"R-PDE","title_screen":{"decision":"retain","rule_id":"T1","reason":"原始研究，可能有二维 Darcy 的 FNO 数值对照。","locator":"题名与摘要","reviewer":"Codex source review"},"full_screen":{"decision":"include","rule_id":"F1","reason":"查到符合任务范围的同实验基线对照。","locator":"§4、附录 D.4、表8 / PDF p31","reviewer":"Codex source review","access":"read"}},"UNO":{"id":"UNO","label":"Rahman 等 U-NO","study_id":"S-UNO","primary_record":"R-UNO","title_screen":{"decision":"retain","rule_id":"T1","reason":"原始研究，可能有二维 Darcy 的 FNO 数值对照。","locator":"题名与摘要","reviewer":"Codex source review"},"full_screen":{"decision":"include","rule_id":"F1","reason":"查到符合任务范围的同实验基线对照。","locator":"§4.4、表1 与表2 / PDF p9","reviewer":"Codex source review","access":"read"}},"PINO":{"id":"PINO","label":"Li 等原始 PINO","study_id":"S-PINO","primary_record":"R-PINO","title_screen":{"decision":"retain","rule_id":"T1","reason":"原始研究，可能有二维 Darcy 的 FNO 数值对照。","locator":"题名与摘要","reviewer":"Codex source review"},"full_screen":{"decision":"include","rule_id":"F1","reason":"§3 确认 FNO 骨干。表1给出 Darcy 的纯数据与数据加 PDE 损失成对误差。表2为另一项对照。","locator":"§3 / PDF p7、§4.1 表1 / PDF p12","reviewer":"Codex source review","access":"read"}},"DELFT":{"id":"DELFT","label":"TU Delft 数据效率研究报告","study_id":"S-DELFT","primary_record":"R-DELFT","title_screen":{"decision":"retain","rule_id":"T1","reason":"原始研究，可能有二维 Darcy 的 FNO 数值对照。","locator":"题名与摘要","reviewer":"Codex source review"},"full_screen":{"decision":"include","rule_id":"F1","reason":"查到符合任务范围的同实验基线对照。","locator":"图2、表4a / PDF p10；表5a / PDF p21","reviewer":"Codex source review","access":"read"}},"REVIEW":{"id":"REVIEW","label":"架构和训练方法综述","study_id":"S-REVIEW","primary_record":"R-REVIEW","title_screen":{"decision":"exclude","rule_id":"T2","reason":"题名和摘要表明为二手综述，未作为本例原始研究。","locator":"ScienceDirect 题名与摘要","reviewer":"Codex source review"}},"PILNO":{"id":"PILNO","label":"2026 Journal of Computational Physics 最新候选","study_id":"S-PILNO","primary_record":"R-PILNO","title_screen":{"decision":"retain","rule_id":"T1","reason":"原始研究，可能有二维 Darcy 的 FNO 数值对照。","locator":"ScienceDirect 摘要","reviewer":"Codex source review"},"full_screen":{"decision":"pending","rule_id":"F3","reason":"已发现真实题录，本例尚未回取该版本全文；保留待审而不定为不合格。","locator":"DOI 落地页摘要","reviewer":"Codex source review","access":"not_fetched"}}},"quality":{"FNO":[{"report_id":"FNO","record_id":"R-FNO","dimension":"split","judgment":"met","location":"§5.2","rationale":"说明同网格训练测试和训练、测试数。"},{"report_id":"FNO","record_id":"R-FNO","dimension":"contrast","judgment":"met","location":"表4","rationale":"FNO 与 PCANN 位于相同网格列。"},{"report_id":"FNO","record_id":"R-FNO","dimension":"metric","judgment":"met","location":"§5 与表4","rationale":"以相对误差报告，抽取无量纲原值。"},{"report_id":"FNO","record_id":"R-FNO","dimension":"variance","judgment":"unclear","location":"表4","rationale":"所抽取表格未给逐列跨随机种子方差。"}],"PDE":[{"report_id":"PDE","record_id":"R-PDE","dimension":"split","judgment":"met","location":"§4；附录 D.4","rationale":"给出数据生成条件与评测分割。"},{"report_id":"PDE","record_id":"R-PDE","dimension":"contrast","judgment":"met","location":"表8","rationale":"在相同 β 与指标行并列 U-Net 和 FNO。"},{"report_id":"PDE","record_id":"R-PDE","dimension":"metric","judgment":"met","location":"附录 E","rationale":"明确区分 nRMSE 和边界等指标。"},{"report_id":"PDE","record_id":"R-PDE","dimension":"variance","judgment":"unclear","location":"表8","rationale":"所抽取 Darcy 基线表为点值。"}],"UNO":[{"report_id":"UNO","record_id":"R-UNO","dimension":"split","judgment":"met","location":"§4.4","rationale":"2,000 个模拟中 250 个用于测试，并有验证选权重。"},{"report_id":"UNO","record_id":"R-UNO","dimension":"contrast","judgment":"met","location":"表1、表2","rationale":"比较相同训练/测试分辨率条件。"},{"report_id":"UNO","record_id":"R-UNO","dimension":"metric","judgment":"met","location":"表1、表2表注","rationale":"误差以百分数报告；超分辨率无需再训练。"},{"report_id":"UNO","record_id":"R-UNO","dimension":"variance","judgment":"concern","location":"§4.3、表1、表2","rationale":"一般实验说明三次重复，表2数值没有逐格不确定性。"}],"PINO":[{"report_id":"PINO","record_id":"R-PINO","dimension":"split","judgment":"met","location":"§4.1 / PDF p12","rationale":"说明训练 1000 个低分辨率实例及 500 个测试实例。"},{"report_id":"PINO","record_id":"R-PINO","dimension":"contrast","judgment":"met","location":"§3 / PDF p7，表1 / PDF p12","rationale":"共同 FNO 骨干上比较是否加入 PDE 损失。"},{"report_id":"PINO","record_id":"R-PINO","dimension":"metric","judgment":"concern","location":"表1与其前段 / PDF p12","rationale":"表头 low、2×、4× 与文中 11、61、211 网格未表述为同一倍率口径，保留原列名。"},{"report_id":"PINO","record_id":"R-PINO","dimension":"variance","judgment":"met","location":"§4.1 / PDF p12","rationale":"说明 Darcy 误差的均值与标准误基于 500 个测试实例。"}],"DELFT":[{"report_id":"DELFT","record_id":"R-DELFT","dimension":"split","judgment":"met","location":"图2、§4.4、附录 D","rationale":"区分同分布的标注量和平移后的 β=0.1。"},{"report_id":"DELFT","record_id":"R-DELFT","dimension":"contrast","judgment":"met","location":"表4a、表5a","rationale":"固定标注量分别比较相同 FNO 骨干上的两个目标。"},{"report_id":"DELFT","record_id":"R-DELFT","dimension":"metric","judgment":"met","location":"表4a、表5a表注","rationale":"相对 L2 衡量预测，PDE 残差 MSE 衡量一致性。"},{"report_id":"DELFT","record_id":"R-DELFT","dimension":"variance","judgment":"concern","location":"图2、表5a表注","rationale":"报告三种子，方差是种子间波动，不能解释为独立研究间方差。"}]},"evidence_matrix":{"FNO-85":{"id":"FNO-85","report_id":"FNO","record_id":"R-FNO","origin_study":"S-FNO","origin_type":"original","outcome":"解预测误差","metric":"Relative error","design":"同网格固定拆分","unit":"ratio","conditions":"s=85","location":"表4 / PDF p15","intervention":"FNO","comparator":"PCANN","intervention_value":0.0108,"comparator_value":0.0299},"FNO-421":{"id":"FNO-421","report_id":"FNO","record_id":"R-FNO","origin_study":"S-FNO","origin_type":"original","outcome":"解预测误差","metric":"Relative error","design":"同网格固定拆分","unit":"ratio","conditions":"s=421","location":"表4 / PDF p15","intervention":"FNO","comparator":"PCANN","intervention_value":0.0098,"comparator_value":0.0299},"UNO-85":{"id":"UNO-85","report_id":"UNO","record_id":"R-UNO","origin_study":"S-UNO","origin_type":"original","outcome":"解预测误差","metric":"Relative error","design":"同网格固定拆分","unit":"%","conditions":"s=85","location":"表1 / PDF p9","intervention":"U-NO†","comparator":"FNO","intervention_value":0.73,"comparator_value":0.87},"UNO-421":{"id":"UNO-421","report_id":"UNO","record_id":"R-UNO","origin_study":"S-UNO","origin_type":"original","outcome":"解预测误差","metric":"Relative error","design":"同网格固定拆分","unit":"%","conditions":"s=421","location":"表1 / PDF p9","intervention":"U-NO†","comparator":"FNO","intervention_value":0.57,"comparator_value":0.78},"UNO-SR":{"id":"UNO-SR","report_id":"UNO","record_id":"R-UNO","origin_study":"S-UNO","origin_type":"original","outcome":"解预测误差","metric":"Relative error","design":"零样本网格转移","unit":"%","conditions":"s=85 训练，s=421 测试","location":"表2 / PDF p9","intervention":"U-NO†","comparator":"FNO","intervention_value":8.3,"comparator_value":23.9},"UNO-MEM":{"id":"UNO-MEM","report_id":"UNO","record_id":"R-UNO","origin_study":"S-UNO","origin_type":"original","outcome":"资源用量","metric":"Training memory","design":"报告内资源测量","unit":"MB","conditions":"单训练实例反传，表1按多种分辨率报告平均值","location":"表1 / PDF p9","intervention":"U-NO†","comparator":"FNO","intervention_value":166,"comparator_value":214},"PDE-1":{"id":"PDE-1","report_id":"PDE","record_id":"R-PDE","origin_study":"S-PDE","origin_type":"original","outcome":"解预测误差","metric":"nRMSE","design":"同参数独立评价","unit":"ratio","conditions":"β=1.0","location":"表8 / PDF p31","intervention":"U-Net","comparator":"FNO","intervention_value":0.033,"comparator_value":0.064},"PI-LOW":{"id":"PI-LOW","report_id":"PINO","record_id":"R-PINO","origin_study":"S-PINO","origin_type":"original","outcome":"解预测误差","metric":"Solution error","design":"低网格数据配高网格物理损失","unit":"%","conditions":"列 low；沿用原表标签；1,000 个低分辨率训练样本","location":"表1 / PDF p12","intervention":"FNO 数据+PDE","comparator":"FNO 仅数据","intervention_value":5.23,"comparator_value":5.41},"PI-2X":{"id":"PI-2X","report_id":"PINO","record_id":"R-PINO","origin_study":"S-PINO","origin_type":"original","outcome":"解预测误差","metric":"Solution error","design":"低网格数据配高网格物理损失","unit":"%","conditions":"列 2×；沿用原表标签；1,000 个低分辨率训练样本","location":"表1 / PDF p12","intervention":"FNO 数据+PDE","comparator":"FNO 仅数据","intervention_value":1.56,"comparator_value":9.01},"PI-4X":{"id":"PI-4X","report_id":"PINO","record_id":"R-PINO","origin_study":"S-PINO","origin_type":"original","outcome":"解预测误差","metric":"Solution error","design":"低网格数据配高网格物理损失","unit":"%","conditions":"列 4×；沿用原表标签；1,000 个低分辨率训练样本","location":"表1 / PDF p12","intervention":"FNO 数据+PDE","comparator":"FNO 仅数据","intervention_value":1.58,"comparator_value":9.46},"DE-ID-20-L2":{"id":"DE-ID-20-L2","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"解预测误差","metric":"Relative L2","design":"标注样本量同分布比较","unit":"ratio","conditions":"n=20，ρ=0.1，三种子；同分布拆分","location":"表4a / PDF p10","intervention":"PINO","comparator":"FNO","intervention_value":0.201,"comparator_value":0.228},"DE-ID-20-RES":{"id":"DE-ID-20-RES","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"方程残差","metric":"Residual MSE","design":"标注样本量同分布比较","unit":"reported MSE","conditions":"n=20，ρ=0.1，三种子；同分布拆分","location":"表4a / PDF p10","intervention":"PINO","comparator":"FNO","intervention_value":132,"comparator_value":5334},"DE-ID-400-L2":{"id":"DE-ID-400-L2","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"解预测误差","metric":"Relative L2","design":"标注样本量同分布比较","unit":"ratio","conditions":"n=400，ρ=0.1，三种子；同分布拆分","location":"表4a / PDF p10","intervention":"PINO","comparator":"FNO","intervention_value":0.088,"comparator_value":0.16},"DE-ID-400-RES":{"id":"DE-ID-400-RES","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"方程残差","metric":"Residual MSE","design":"标注样本量同分布比较","unit":"reported MSE","conditions":"n=400，ρ=0.1，三种子；同分布拆分","location":"表4a / PDF p10","intervention":"PINO","comparator":"FNO","intervention_value":29,"comparator_value":2849},"DE-ID-2000-L2":{"id":"DE-ID-2000-L2","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"解预测误差","metric":"Relative L2","design":"标注样本量同分布比较","unit":"ratio","conditions":"n=2000，ρ=0.1，三种子；同分布拆分","location":"表4a / PDF p10","intervention":"PINO","comparator":"FNO","intervention_value":0.065,"comparator_value":0.132},"DE-ID-2000-RES":{"id":"DE-ID-2000-RES","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"方程残差","metric":"Residual MSE","design":"标注样本量同分布比较","unit":"reported MSE","conditions":"n=2000，ρ=0.1，三种子；同分布拆分","location":"表4a / PDF p10","intervention":"PINO","comparator":"FNO","intervention_value":20,"comparator_value":2841},"DE-OOD-20-L2":{"id":"DE-OOD-20-L2","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"解预测误差","metric":"Relative L2","design":"标注样本量参数转移","unit":"ratio","conditions":"n=20，ρ=0.1，三种子；β=0.1 转移","location":"表5a / PDF p21","intervention":"PINO","comparator":"FNO","intervention_value":7.464,"comparator_value":7.665},"DE-OOD-20-RES":{"id":"DE-OOD-20-RES","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"方程残差","metric":"Residual MSE","design":"标注样本量参数转移","unit":"reported MSE","conditions":"n=20，ρ=0.1，三种子；β=0.1 转移","location":"表5a / PDF p21","intervention":"PINO","comparator":"FNO","intervention_value":133,"comparator_value":5282},"DE-OOD-400-L2":{"id":"DE-OOD-400-L2","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"解预测误差","metric":"Relative L2","design":"标注样本量参数转移","unit":"ratio","conditions":"n=400，ρ=0.1，三种子；β=0.1 转移","location":"表5a / PDF p21","intervention":"PINO","comparator":"FNO","intervention_value":7.834,"comparator_value":7.782},"DE-OOD-400-RES":{"id":"DE-OOD-400-RES","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"方程残差","metric":"Residual MSE","design":"标注样本量参数转移","unit":"reported MSE","conditions":"n=400，ρ=0.1，三种子；β=0.1 转移","location":"表5a / PDF p21","intervention":"PINO","comparator":"FNO","intervention_value":32,"comparator_value":2782},"DE-OOD-2000-L2":{"id":"DE-OOD-2000-L2","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"解预测误差","metric":"Relative L2","design":"标注样本量参数转移","unit":"ratio","conditions":"n=2000，ρ=0.1，三种子；β=0.1 转移","location":"表5a / PDF p21","intervention":"PINO","comparator":"FNO","intervention_value":7.837,"comparator_value":7.89},"DE-OOD-2000-RES":{"id":"DE-OOD-2000-RES","report_id":"DELFT","record_id":"R-DELFT","origin_study":"S-DELFT","origin_type":"original","outcome":"方程残差","metric":"Residual MSE","design":"标注样本量参数转移","unit":"reported MSE","conditions":"n=2000，ρ=0.1，三种子；β=0.1 转移","location":"表5a / PDF p21","intervention":"PINO","comparator":"FNO","intervention_value":22,"comparator_value":2786}},"synthesis_groups":[{"outcome":"方程残差","metric":"Residual MSE","design":"标注样本量参数转移","unit":"reported MSE","evidence_ids":["DE-OOD-20-RES","DE-OOD-400-RES","DE-OOD-2000-RES"],"origin_studies":["S-DELFT"],"original_studies":["S-DELFT"],"aggregation":"descriptive_only"},{"outcome":"方程残差","metric":"Residual MSE","design":"标注样本量同分布比较","unit":"reported MSE","evidence_ids":["DE-ID-20-RES","DE-ID-400-RES","DE-ID-2000-RES"],"origin_studies":["S-DELFT"],"original_studies":["S-DELFT"],"aggregation":"descriptive_only"},{"outcome":"解预测误差","metric":"Relative L2","design":"标注样本量参数转移","unit":"ratio","evidence_ids":["DE-OOD-20-L2","DE-OOD-400-L2","DE-OOD-2000-L2"],"origin_studies":["S-DELFT"],"original_studies":["S-DELFT"],"aggregation":"descriptive_only"},{"outcome":"解预测误差","metric":"Relative L2","design":"标注样本量同分布比较","unit":"ratio","evidence_ids":["DE-ID-20-L2","DE-ID-400-L2","DE-ID-2000-L2"],"origin_studies":["S-DELFT"],"original_studies":["S-DELFT"],"aggregation":"descriptive_only"},{"outcome":"解预测误差","metric":"Relative error","design":"同网格固定拆分","unit":"%","evidence_ids":["UNO-85","UNO-421"],"origin_studies":["S-UNO"],"original_studies":["S-UNO"],"aggregation":"descriptive_only"},{"outcome":"解预测误差","metric":"Relative error","design":"同网格固定拆分","unit":"ratio","evidence_ids":["FNO-85","FNO-421"],"origin_studies":["S-FNO"],"original_studies":["S-FNO"],"aggregation":"descriptive_only"},{"outcome":"解预测误差","metric":"Relative error","design":"零样本网格转移","unit":"%","evidence_ids":["UNO-SR"],"origin_studies":["S-UNO"],"original_studies":["S-UNO"],"aggregation":"descriptive_only"},{"outcome":"解预测误差","metric":"Solution error","design":"低网格数据配高网格物理损失","unit":"%","evidence_ids":["PI-LOW","PI-2X","PI-4X"],"origin_studies":["S-PINO"],"original_studies":["S-PINO"],"aggregation":"descriptive_only"},{"outcome":"解预测误差","metric":"nRMSE","design":"同参数独立评价","unit":"ratio","evidence_ids":["PDE-1"],"origin_studies":["S-PDE"],"original_studies":["S-PDE"],"aggregation":"descriptive_only"},{"outcome":"资源用量","metric":"Training memory","design":"报告内资源测量","unit":"MB","evidence_ids":["UNO-MEM"],"origin_studies":["S-UNO"],"original_studies":["S-UNO"],"aggregation":"descriptive_only"}],"main_result":[{"id":"M1","scope":"固定网格 · 原始 FNO","finding":"原始 FNO 表4在抽取的两个同分辨率端点均低于 PCANN；这个结果的基线和任务条件可复核。","kind":"supported","evidence_ids":["FNO-85","FNO-421"]},{"id":"M2","scope":"固定网格与超分辨率 · U-NO","finding":"U-NO 表1 两个网格端点的误差低于同表 FNO；表2的零样本跨网格对照也较低。超分辨率与同网格结果分别呈现。","kind":"supported","evidence_ids":["UNO-85","UNO-421","UNO-SR"]},{"id":"M3","scope":"PDEBench 的同参数比较","finding":"β=1.0 时 U-Net 的 nRMSE 为 0.033，FNO 为 0.064。PDEBench 的 nRMSE 与其它论文报告的相对误差保留为单独分组。","kind":"supported","evidence_ids":["PDE-1","FNO-85","UNO-85"]},{"id":"M4","scope":"数据效率及参数转移 · TU Delft","finding":"在 400 个标注样本条件，加入物理残差训练后同分布相对 L2 从 0.160 降到 0.088，转移到 β=0.1 时由 7.782 到 7.834。转移下残差 MSE 从 2782 到 32，说明该设置中更低残差与更低解误差可以分离。","kind":"supported","evidence_ids":["DE-ID-400-L2","DE-OOD-400-L2","DE-OOD-400-RES"]},{"id":"M5","scope":"跨研究结论","finding":"这组观测不足以给模型做全局顺序。控制条件、比较对象、指标或训练集不同；缺少统一方差和独立重复。下一步优先补查 PILNO 并统一实验定义。","kind":"uncertain","evidence_ids":[]},{"id":"M6","scope":"FNO 骨干物理损失 · 原始 PINO","finding":"表1 Darcy 的三列均显示加入 PDE 损失时误差更小。表2只比较 DeepONet 和 PINO，不能用表2复算本文 FNO 骨干比较。原表中的倍率标签按原样登记。","kind":"supported","evidence_ids":["PI-LOW","PI-2X","PI-4X"]}],"uncertainty":{"coverage":"仅是七份定向发现候选的有限快照，五份报告纳入，一份正文未核。无法据此估计查全率。","bias":"作者团队可能复用常见 Darcy 数据族；多个分辨率或标注量来自同报告。存在数据集依赖、筛选者单一和出处选择偏倚。","gaps":"需核查 PILNO 全文与新研究，补齐每项共同拆分、指标归一化和跨随机种子可比区间。现有证据不支持汇总效应。"},"change_records":[{"version":"1.1","reason":"为后续版本与题录补查保留候选。原纳排与质量量表保持有效。"},{"report_id":"PINO","previous":"exclude","current":"include","reason":"独立复核找到表1的 FNO 骨干对照。初筛只留意了表2，按原规则纠正。","locator":"§3 / PDF p7；表1 / PDF p12"}]}</script>
+<script>
+(() => {
+"use strict";
+const stages = [
+  ["原始题录","retrieved_records"],
+  ["去重及归并","reports_screened","duplicate_records","alternate_version_records"],
+  ["找全文","full_reports_sought","full_reports_read","full_pending_reports","full_excluded_reports","title_excluded_reports","title_pending_reports"],
+  ["纳入","included_studies","included_reports"],
+];
+const labels = {
+  retrieved_records:"原始题录",reports_screened:"筛选的报告",duplicate_records:"同版本重复命中",
+  alternate_version_records:"同报告其他版本",full_reports_sought:"需查全文的报告",full_reports_read:"已查全文",
+  full_pending_reports:"全文阶段待判",full_excluded_reports:"全文阶段排除",title_excluded_reports:"题录阶段排除",
+  title_pending_reports:"题录阶段待判",included_studies:"纳入的研究",included_reports:"纳入的报告",
+};
+const access = {read:"已查全文",partial:"部分全文",unavailable:"无法获取",not_fetched:"本次尚未取全文"};
+const decisions = {retain:"进入全文筛选",include:"纳入",exclude:"排除",pending:"待判"};
+const statuses = {completed:"完成",partial:"部分完成",missing_material:"缺少材料",failed:"运行失败"};
+const state = {data:null,stage:1,report:null};
+const el = id => document.getElementById(id);
+const number = new Intl.NumberFormat("zh-CN",{maximumFractionDigits:8});
+function node(tag, text, style) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (style) element.className = style;
+  return element;
+}
+const isText = value => typeof value === "string";
+const isMap = value => value !== null && typeof value === "object" && !Array.isArray(value);
+function validate(data) {
+  if (!isMap(data) || !isText(data.case_id) || !isText(data.status) || !isText(data.protocol?.question) ||
+      !["flow","records","reports","evidence_matrix","quality","uncertainty"].every(key => isMap(data[key])) ||
+      !Array.isArray(data.change_records)) throw new Error("请选择本项目生成的 review.json。");
+  for (const key of Object.keys(labels)) {
+    const row = data.flow[key];
+    if (!row || !Array.isArray(row.ids) || !row.ids.every(isText) || row.count !== row.ids.length ||
+        new Set(row.ids).size !== row.count) throw new Error("计数与组成 ID 不一致：" + key);
+  }
+  if (Object.values(data.records).some(row => !row || !isText(row.title) || !isText(row.url)) ||
+      Object.values(data.reports).some(row => !row || !isText(row.label) || !row.title_screen ||
+        !Object.hasOwn(data.records,row.primary_record)) ||
+      Object.values(data.quality).some(rows => !Array.isArray(rows) || rows.some(row => !row)) ||
+      Object.values(data.evidence_matrix).some(row => !row || !Object.hasOwn(data.records,row.record_id) ||
+        !Object.hasOwn(data.reports,row.report_id) ||
+        (row.kind !== "narrative" && (!Number.isFinite(row.comparator_value) || !Number.isFinite(row.intervention_value))))) {
+    throw new Error("题录、报告或证据关联不完整。");
+  }
+}
+function describe(key,id) {
+  const {reports,records} = state.data;
+  if (key === "included_studies") return Object.values(reports).filter(report =>
+    report.study_id === id && report.full_screen?.decision === "include").map(report => report.label).join("；");
+  if (key === "full_pending_reports" && reports[id]?.full_screen) {
+    const row = reports[id].full_screen;
+    return (access[row.access] || row.access) + " · " + row.reason;
+  }
+  return reports[id]?.label || (records[id] && (records[id].duplicate_of ?
+    "重复命中 " + records[id].duplicate_of : records[id].version + " · " + records[id].title)) || "";
+}
+function renderStage() {
+  const detail = el("stage-detail");
+  detail.replaceChildren();
+  [...el("stages").children].forEach((button,i) => button.setAttribute("aria-pressed",i === state.stage));
+  for (const key of stages[state.stage].slice(1)) {
+    const {count,ids} = state.data.flow[key];
+    detail.append(node("h3",labels[key] + " · " + count));
+    if (ids.length === 0) continue;
+    const list = node("ul");
+    for (const id of ids) {
+      const item = node("li");
+      const description = describe(key,id);
+      item.append(node("code",id),document.createTextNode(description ? " · " + description : ""));
+      list.append(item);
+    }
+    detail.append(list);
+  }
+}
+function location(parent, record, label) {
+  let url;
+  try { url = new URL(record.url); } catch { /* Original case materials can have local identifiers. */ }
+  if (!url || !["https:","http:"].includes(url.protocol) || url.username || url.password) {
+    parent.append(node("span",label));
+    return;
+  }
+  const link = node("a",label);
+  link.href = url.href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  parent.append(link);
+}
+function appendPairs(parent, rows) {
+  const scroll = node("div",undefined,"scroll");
+  const table = node("table");
+  const head = table.createTHead().insertRow();
+  for (const title of ["条件与定位","对照值","干预值","干预减对照"]) {
+    const cell = node("th",title);
+    cell.scope = "col";
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const row of rows) {
+    const line = body.insertRow();
+    const place = line.insertCell();
+    place.append(node("code",row.id),node("div",row.conditions,"note"));
+    location(place,state.data.records[row.record_id],row.location);
+    if (row.kind === "narrative") {
+      const observation = line.insertCell();
+      observation.colSpan = 3;
+      observation.textContent = row.observation;
+      continue;
+    }
+    const unit = row.unit === "%" ? "%" : " " + row.unit;
+    for (const [model,value] of [[row.comparator,row.comparator_value],[row.intervention,row.intervention_value]]) {
+      line.insertCell().append(node("div",model,"note"),node("code",number.format(value) + unit));
+    }
+    line.insertCell().append(node("code",number.format(row.intervention_value - row.comparator_value)
+      + (row.unit === "%" ? " 百分点" : unit)));
+  }
+  scroll.append(table);
+  parent.append(scroll);
+}
+function renderReport() {
+  const detail = el("report-detail");
+  detail.replaceChildren();
+  if (state.report === null) { detail.append(node("p","当前数据没有报告。")); return; }
+  const data = state.data;
+  const report = data.reports[state.report];
+  detail.append(node("h3",report.label),node("p",report.title_screen.reason,"note"));
+  const full = report.full_screen;
+  if (full) detail.append(node("p",[decisions[full.decision],access[full.access],full.reason].filter(Boolean).join(" · ")));
+  const source = node("p");
+  location(source,data.records[report.primary_record],"打开原文 · " + (full?.locator || report.title_screen.locator));
+  detail.append(source);
+  const rows = Object.values(data.evidence_matrix).filter(row => row.report_id === state.report);
+  if (rows.length) appendPairs(detail,rows);
+  const notes = (data.quality[state.report] || []).filter(row => row.judgment !== "met");
+  const changes = data.change_records.filter(row => row?.report_id === state.report);
+  if (!notes.length && !changes.length) return;
+  detail.append(node("h3","审阅说明与不确定项"));
+  const list = node("ul");
+  for (const row of [...notes,...changes]) list.append(node("li",[row.rationale || row.reason,row.location || row.locator].filter(Boolean).join(" · ")));
+  detail.append(list);
+}
+function status(message,error = false) {
+  el("status").dataset.error = error;
+  el("status").textContent = message;
+}
+function load(data,message) {
+  validate(data);
+  state.data = data;
+  state.stage = 1;
+  state.report = Object.hasOwn(data.reports,"PINO") ? "PINO" : Object.keys(data.reports)[0] ?? null;
+  el("question").textContent = data.protocol.question;
+  el("run").textContent = data.case_id + " · " + (statuses[data.status] || data.status);
+  el("path").textContent = [["retrieved_records","条原始题录"],["reports_screened","份报告"],["included_studies","项研究纳入"]]
+    .map(([key,label]) => data.flow[key].count + " " + label).join(" → ");
+  el("stages").replaceChildren(...stages.map(([label,key],index) => {
+    const button = node("button",label);
+    button.type = "button";
+    button.append(node("strong",String(data.flow[key].count)));
+    button.addEventListener("click",() => { state.stage = index; renderStage(); });
+    return button;
+  }));
+  el("reports").replaceChildren(...Object.entries(data.reports).map(([key,row]) => {
+    const option = node("option",key + " · " + row.label);
+    option.value = key;
+    return option;
+  }));
+  el("reports").disabled = state.report === null;
+  if (state.report !== null) el("reports").value = state.report;
+  const names = {coverage:"覆盖",bias:"偏倚",gaps:"空白"};
+  el("limits").replaceChildren(...Object.entries(data.uncertainty).map(([key,value]) => node("li",(names[key] || key) + " · " + value)));
+  renderStage();
+  renderReport();
+  status(message);
+}
+el("reports").addEventListener("change",event => {
+  state.report = event.currentTarget.value;
+  renderReport();
+});
+el("file").addEventListener("change",async event => {
+  const file = event.currentTarget.files[0];
+  if (!file) return;
+  try { load(JSON.parse((await file.text()).replace(/^\uFEFF/,"")),"已读取本地文件 " + file.name); }
+  catch (error) { status("导入失败，已保留当前数据。" + error.message,true); }
+});
+const published = JSON.parse(el("snapshot").textContent);
+el("reset").addEventListener("click",() => { el("file").value = ""; load(published,"已恢复公开示例。"); });
+load(published,"");
+})();
+</script>
+</body>
+</html>

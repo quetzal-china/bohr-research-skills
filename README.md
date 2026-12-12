@@ -2,6 +2,8 @@
 
 [打开科研工作台](https://quetzal-china.github.io/bohr-research-skills/)可直接查看清洗证据、比较数值误差与容差，或打开演示稿预览。两个交互工具都在浏览器本地读取所选 JSON，也可下载单文件离线使用。
 
+[系统综述证据浏览器](https://quetzal-china.github.io/bohr-research-skills/projects/systematic-review/examples/flow.html)可以按筛选阶段展开记录，逐条回查论文来源及未取得全文的项目，或导入自己的综述结果。
+
 每个作品在自己的目录中提供使用说明、可复现的示例、测试和可独立使用的 Skill。示例使用的材料和验证范围见各项目 README。
 
 ## 看一份实际结果
