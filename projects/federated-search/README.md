@@ -4,6 +4,15 @@
 
 Federated Literature Replay 把保留的学术数据库响应和出版商元数据归并为有来源证据的候选集。每条记录都能沿来源、请求、文件、原始字段和合并判断回查，便于复核多库独有记录和缺失字段。执行阶段只读本地文件。
 
+## 从自己的检索词开始
+
+```sh
+python tools/collect.py "open access bibliometrics Dimensions Web of Science" --limit 5 --out-dir build/my-search
+python skill/scripts/replay.py build/my-search/manifest.json --out build/my-search/replay.json
+```
+
+采集工具需要联网，将检索词发送给 Crossref 和 Europe PMC。每个来源只请求一个小页，保存实际查询、请求时间、返回的书目元数据或失败状态。默认每源 5 条，上限 10 条，遇到限流会记录服务端的等待提示并结束该来源请求。采集使用一个新目录，回放可离线重复。源库命中数可能超过保留数，此时只报告已读范围，回放状态显示 `partial`。[Crossref REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api) · [Europe PMC REST API](https://dev.europepmc.org/RestfulWebService)
+
 ## 运行示例
 
 ```sh

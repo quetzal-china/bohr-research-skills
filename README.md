@@ -17,7 +17,7 @@
 |---|---|---|
 | [引文与事实核验](projects/citation-audit/README.md) | 把稿件原句与来源摘录定位到可重查的文本位置，标出部分支持和待补证项。 | [题面](https://play.bohrium.com/challenge/challenge-cbe96f01) |
 | [科研数据清洗](projects/data-cleaning/README.md) | 按字段字典换算单位，区分零值与检出限；用行级台账对账。 | [题面](https://play.bohrium.com/challenge/challenge-a0e888fa) |
-| [多库联合文献检索](projects/federated-search/README.md) | 对保留的检索响应做离线回放，追溯每次合并或来源缺失。 | [题面](https://play.bohrium.com/challenge/challenge-5c918ff0) |
+| [多库联合文献检索](projects/federated-search/README.md) | 跨库收集小页元数据，再离线回放并追溯合并及未读取的结果。 | [题面](https://play.bohrium.com/challenge/challenge-5c918ff0) |
 | [论文公式核读](projects/formula-reading/README.md) | 从 MathML 保留公式结构，对有来源的代入值检查量纲和定义域。 | [题面](https://play.bohrium.com/challenge/challenge-7c37626c) |
 | [文献与资料分类](projects/library-classifier/README.md) | 按来源信息整理文件，通过哈希核实复用和恢复。 | [题面](https://play.bohrium.com/challenge/challenge-666fefb0) |
 | [LaTeX 写作与编译](projects/latex-build/README.md) | 编译并检查交叉引用、公式与可阅读的 PDF。 | [题面](https://play.bohrium.com/challenge/product-arena-07-865de7e4) |
