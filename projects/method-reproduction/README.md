@@ -12,6 +12,21 @@ The example uses the same 16 rows, 6 predictors and intercept from [NIST's Longl
 
 ## Observed example
 
-Both implementations completed in CPython 3.13.17 on Windows x86-64 using only the standard library. Unscaled normal equations matched 3/10 targets, while unscaled Householder QR matched 10/10. All seven normal-equation coefficients were outside tolerance despite agreement of R², residual sum of squares and residual standard deviation. Because the design matrix, response, parameters and metric calculation were held fixed, this experiment isolates the solver path. Forming the Gram matrix squares the 2-norm condition number, which explains why this solver path can amplify rounding; the experiment does not separately apportion that effect versus the floating-point elimination steps.
+Both solvers completed on the same unscaled design matrix and response in CPython 3.13.17 on Windows x86-64. Normal equations matched **3/10** NIST targets and Householder QR matched **10/10**. Both produced R² of approximately **0.9954790045773**, yet all seven normal-equation coefficients exceeded their predeclared bounds.
+
+| NIST metric | Allowed absolute error | Normal equations error | Householder QR error |
+| --- | ---: | ---: | ---: |
+| B0 | 3.48e-4 | **1.93e-2** | 1.00e-9 |
+| B1 | 1.51e-9 | **4.06e-7** | 6.60e-14 |
+| B2 | 4.58e-12 | **5.98e-10** | 6.00e-17 |
+| B3 | 2.03e-10 | **8.91e-9** | 5.70e-15 |
+| B4 | 1.04e-10 | **2.58e-9** | 5.00e-16 |
+| B5 | 6.11e-12 | **2.05e-9** | 4.65e-16 |
+| B6 | 1.83e-7 | **9.86e-6** | 3.80e-12 |
+| R² | 1.01e-10 | 5.00e-16 | 2.60e-15 |
+
+Bold errors exceed `1e-12 + 1e-10 × abs(NIST certified value)`. These rounded display values come from the `limit` and `absolute_error` fields in the re-run JSON. The other two NIST targets, residual sum of squares and residual standard deviation, also matched for both solvers.
+
+The design matrix, response, parameters and metric calculation were held fixed. Forming the Gram matrix squares the 2-norm condition number, so the normal-equation path can amplify rounding. This experiment does not separate the effects of forming that matrix and solving its system in floating point.
 
 This is one reproducible comparison on a published problem. It does not reconstruct the author's software environment or estimate a baseline Agent's gain on the three official cases. The organizers provide their own cases and required result contract.

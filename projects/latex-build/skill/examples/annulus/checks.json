@@ -1,0 +1,11 @@
+{
+  "labels": {"eq:area": "1", "tab:values": "1"},
+  "citations": {"derivation": "1"},
+  "pdf_text": [
+    "Equation (1) gives the values in Table 1.",
+    "geometry note [1].",
+    "A 5 3 16",
+    "B 8 6 28"
+  ],
+  "pages": 1
+}
