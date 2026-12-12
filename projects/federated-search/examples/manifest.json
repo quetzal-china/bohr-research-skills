@@ -1,0 +1,34 @@
+{
+  "case_id": "demo-bibliometrics",
+  "question": "Reconcile supplied known-item lookups for two bibliometrics studies.",
+  "queries": [
+    {
+      "id": "crossref-1",
+      "source": "crossref",
+      "request": "https://api.crossref.org/works/10.1371/journal.pone.0265545",
+      "path": "retained/crossref-1.json",
+      "captured_at": "2026-12-12T11:30:10.213423+00:00"
+    },
+    {
+      "id": "europepmc-1",
+      "source": "europepmc",
+      "request": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI%3A%2210.1371%2Fjournal.pone.0265545%22&format=json&resultType=lite",
+      "captured_at": "2026-12-12T11:33:37.927573+00:00",
+      "path": "retained/europepmc-1.json"
+    },
+    {
+      "id": "publisher-1",
+      "source": "publisher",
+      "request": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0265545",
+      "path": "retained/publisher-1.json",
+      "captured_at": "2026-12-12T11:30:10.504024+00:00"
+    },
+    {
+      "id": "publisher-2",
+      "source": "publisher",
+      "request": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0127390",
+      "path": "retained/publisher-2.json",
+      "captured_at": "2026-12-12T11:30:10.921136+00:00"
+    }
+  ]
+}

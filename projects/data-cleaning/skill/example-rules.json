@@ -1,0 +1,20 @@
+{
+  "encoding": "utf-8-sig",
+  "delimiter": ",",
+  "keys": ["station", "day"],
+  "fields": {
+    "station": {"type": "text", "trim": true, "casefold": true},
+    "day": {"type": "datetime", "format": "%Y-%m-%d"},
+    "nitrate": {
+      "type": "decimal",
+      "trim": true,
+      "missing": {"": "blank", "-999": "missing", "ND": "not_detected", "NM": "not_measured"},
+      "censored": true,
+      "unit_column": "unit",
+      "unit": "mg/L",
+      "factors": {"mg/L": "1", "µg/L": "0.001"},
+      "min": "0",
+      "max": "20"
+    }
+  }
+}

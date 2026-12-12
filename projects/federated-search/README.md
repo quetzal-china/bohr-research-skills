@@ -1,0 +1,26 @@
+# 多数据库联合检索
+
+[玻尔 2026 年 12 月产品赛 · challenge-5c918ff0](https://play.bohrium.com/challenge/challenge-5c918ff0/guide)
+
+Federated Literature Replay 把保留的学术数据库响应和出版商元数据归并为有来源证据的候选集。每条记录都能沿来源、请求、文件、原始字段和合并判断回查，便于复核多库独有记录和缺失字段。执行阶段只读本地文件。
+
+## 运行示例
+
+```sh
+python examples/demo.py
+python skill/scripts/replay.py examples/manifest.json --out build/demo.json
+python tools/pack_check.py
+python -m pytest -q -p no:cacheprovider
+```
+
+运行需要 Python 3.10+，测试需要 pytest。一键演示写入 `build/demo/`。成功案例从 Crossref、Europe PMC、PLOS 读取 4 条保留记录，按 DOI 合并为 2 项实际作品。三源共有的论文从 Europe PMC 补齐 PMID 和 PMCID，另一项只出现在示例的出版商查询范围内。负向案例回放原始失败请求。其路径误用了大写 `/EuropePMC/`，HTTP 404 使回放状态为 `partial`。结果可用示例清单中的来源、时间戳和输出中的 JSON 指针复核。示例使用公开书目元数据。
+
+- Crossref 的保留响应仅含用到的书目字段，字段名和原始值保持原样。[Crossref 记录](https://api.crossref.org/works/10.1371/journal.pone.0265545)
+- Europe PMC 的保留响应来自官方小写 `/europepmc/` 路径，对同一 DOI 的精确查询返回一条记录。[官方接口说明](https://dev.europepmc.org/RestfulWebService) · [保留响应](examples/retained/europepmc-1.json)
+- PLOS 快照保留源页面的引用元数据，移除了 HTML 布局和正文。[论文一](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0265545) · [论文二](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0127390)
+
+## Skill 使用
+
+入口见 [skill/SKILL.md](skill/SKILL.md)，字段映射及离线输入格式见 [skill/REPLAY.md](skill/REPLAY.md)。`skill/` 是 Harbor 提交目录。平台按实际案例运行程序，目录中只包含 Skill 与其运行说明。
+
+运行时为每个来源保留真实查询及其返回页，使用本地路径装配清单。手工适配其他格式时，保留原始数据位置和字段对应关系。只对可信的共同标识符自动归并。标题经规范化后相同但身份未确认，以及标识符冲突，都会进入复核。复核所需的论文或完整数据由实际任务提供。公开示例测量重放结果，平台固定案例与评测成绩有待正式运行确认。

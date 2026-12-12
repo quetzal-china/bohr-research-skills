@@ -1,0 +1,16 @@
+# 科研工作流 Skills
+
+每个作品在自己的目录中提供使用说明、可复现的示例、测试和可独立使用的 Skill。示例使用的材料和验证范围见各项目 README。
+
+## 作品
+
+<!-- projects -->
+
+| 项目及使用说明 | 可复核的产物 | 官方赛题 |
+|---|---|---|
+| [引文与事实核验](projects/citation-audit/README.md) | 把稿件原句与来源摘录定位到可重查的文本位置，标出部分支持和待补证项。 | [题面](https://play.bohrium.com/challenge/challenge-cbe96f01) |
+| [科研数据清洗](projects/data-cleaning/README.md) | 按字段字典换算单位，区分零值与检出限；用行级台账对账。 | [题面](https://play.bohrium.com/challenge/challenge-a0e888fa) |
+| [多库联合文献检索](projects/federated-search/README.md) | 对保留的检索响应做离线回放，追溯每次合并或来源缺失。 | [题面](https://play.bohrium.com/challenge/challenge-5c918ff0) |
+| [论文公式核读](projects/formula-reading/README.md) | 从 MathML 保留公式结构，对有来源的代入值检查量纲和定义域。 | [题面](https://play.bohrium.com/challenge/challenge-7c37626c) |
+| [文献与资料分类](projects/library-classifier/README.md) | 按来源信息整理文件，通过哈希核实复用和恢复。 | [题面](https://play.bohrium.com/challenge/challenge-666fefb0) |
+| [实验参数的约束与敏感性](projects/parameter-advisor/README.md) | 在有来源的有限参数范围中核对预算、误差和候选方案。 | [题面](https://play.bohrium.com/challenge/challenge-ec02b694) |

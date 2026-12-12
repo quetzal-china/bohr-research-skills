@@ -1,0 +1,38 @@
+# Offline replay reference
+
+Input is a UTF-8 JSON manifest. Every query needs an ID unique across the manifest, a source label, and an optional adapter override. Supply the captured request as a string or structured object and the date if known. Paths are relative to the manifest and remain within its directory tree. Keep a failed request without a path and with its observed status and reason. For a truncated page or unknown continuation, set `"complete": false` and describe the observed bound. Query scope and timestamps should come from the actual case evidence.
+
+```json
+{
+  "case_id": "example-only",
+  "question": "Reconcile the supplied publication lookup",
+  "queries": [
+    {
+      "id": "lookup-1",
+      "source": "crossref",
+      "request": {"method": "GET", "parameters": {"rows": 10}},
+      "path": "crossref.json",
+      "complete": false
+    },
+    {
+      "id": "lookup-2",
+      "source": "europepmc",
+      "status": "unavailable",
+      "detail": "Example source failure"
+    }
+  ]
+}
+```
+
+| Adapter | Response layout | Mapped fields |
+|---|---|---|
+| `crossref` | `message.items[]` or a single `message` work | DOI, title, authors, published then issued year, journal, URL, type |
+| `europepmc` | `resultList.result[]` | DOI, PMID, PMCID, title, author string, year, journal, available type list |
+| `publisher` | Object of HTML citation meta names to ordered arrays of contents | DOI, PMID, title, authors, journal, publication date or citation date, URL |
+| `normalized` | `records[]` with lowercase field names | DOI, PMID, PMCID, title, authors, journal, year, URL, type |
+
+A normalized row derived from another file can carry an `original_locator` such as `{"path":"source.json","pointer":"/hits/7"}`. The script records it alongside the returned field observation. For fields transformed from a different key, the agent should also attach the original field locator in the final output.
+
+Every query records the status of the replay, retained file hash where available, and valid row count. Every selected field retains the source label, query ID, response path, JSON pointer and raw value. Default preference for display fields is publisher, Crossref, then Europe PMC. Crossref leads for DOI, and Europe PMC for PMID and PMCID. Unknown source labels follow known sources. Publisher metadata can have its own gaps or errors. Field differences are literal normalized value differences, which can include harmless display variants.
+
+The query log attaches any supplied pagination and errors as-is. Source counts are computed over covered snapshots and cannot be interpreted as coverage of a live index. `complete` denotes a completed local replay with no identified source or identity-review gap. `empty` denotes successful observed responses with no rows. `partial` denotes a source or identity-review gap. A malformed manifest exits with code 2.

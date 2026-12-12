@@ -1,0 +1,11 @@
+station,day,nitrate,unit
+River-A,2026-05-01,0.240,mg/L
+ river-a ,2026-05-01,240,µg/L
+River-A,2026-05-02,<50,µg/L
+River-B,2026-05-01,0,mg/L
+River-B,2026-05-02,-999,mg/L
+River-C,2026-05-01,21.10,mg/L
+River-D,2026-05-01,1.2,mg/L
+River-D,2026-05-01,1.5,mg/L
+River-E,2026-05-01,1.0,unknown
+River-F,2026-05-01,ND,mg/L

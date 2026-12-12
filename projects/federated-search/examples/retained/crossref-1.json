@@ -1,0 +1,98 @@
+{
+  "status": "ok",
+  "message-type": "work",
+  "message-version": "1.0.0",
+  "message": {
+    "DOI": "10.1371/journal.pone.0265545",
+    "type": "journal-article",
+    "title": [
+      "The effect of data sources on the measurement of open access: A comparison of Dimensions and the Web of Science"
+    ],
+    "author": [
+      {
+        "ORCID": "https://orcid.org/0000-0001-6150-3208",
+        "authenticated-orcid": true,
+        "given": "Isabel",
+        "family": "Basson",
+        "sequence": "first",
+        "affiliation": [],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Marc-André",
+        "family": "Simard",
+        "sequence": "additional",
+        "affiliation": [],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Zoé Aubierge",
+        "family": "Ouangré",
+        "sequence": "additional",
+        "affiliation": [],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Cassidy R.",
+        "family": "Sugimoto",
+        "sequence": "additional",
+        "affiliation": [],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Vincent",
+        "family": "Larivière",
+        "sequence": "additional",
+        "affiliation": [],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      }
+    ],
+    "container-title": [
+      "PLOS ONE"
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2022,
+          3,
+          31
+        ]
+      ]
+    },
+    "URL": "https://doi.org/10.1371/journal.pone.0265545",
+    "published": {
+      "date-parts": [
+        [
+          2022,
+          3,
+          31
+        ]
+      ]
+    }
+  }
+}
