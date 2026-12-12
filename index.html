@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="浏览可复查的科研工作流示例与原始材料。">
+  <title>科研工作台 · Research Skills</title>
+  <link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="header wrap">
+    <a class="brand" href="./">科研工作台</a>
+    <nav aria-label="主导航">
+      <a href="#projects">全部工具</a>
+      <a href="https://github.com/quetzal-china/bohr-research-skills">GitHub 源码 ↗</a>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <p class="category" lang="en">RESEARCH SKILLS</p>
+        <h1 id="hero-title">科研工作流<span>从结果查回证据</span></h1>
+        <p class="intro">打开实跑示例，核对清洗后的读数、复现结果、演示稿和选题依据。每个工具都有可复用的 Skill 与使用说明。</p>
+        <a class="button" href="projects/data-cleaning/examples/evidence.html">打开数据证据浏览器 <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="ledger">
+        <div class="ledger-heading">
+          <h2>河流监测记录</h2>
+          <span>合成示例</span>
+        </div>
+        <dl>
+          <dt>来源行 4<span>低于检出限</span></dt>
+          <dd><code>&lt;50 µg/L</code><span aria-hidden="true">→</span><code>&lt;0.05 mg/L</code></dd>
+          <dt>来源行 5<span>实测零</span></dt>
+          <dd><code>0</code><span aria-hidden="true">→</span><code>0 mg/L</code></dd>
+        </dl>
+        <p>在浏览器中选取来源行，查看原值、单位因子和处置记录。</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="examples">
+      <h2 id="examples">打开一份结果</h2>
+      <div class="cards">
+        <article class="card">
+          <a class="slide-preview" href="projects/slide-adapter/assets/preview.png" aria-label="打开四页 PowerPoint 导出预览">
+            <img src="projects/slide-adapter/assets/preview.png" width="1044" height="792" alt="四页复合梯形公式演示稿，第三页的柱图显示网格越细，绝对误差越低。">
+          </a>
+          <div class="card-body">
+            <h3>学术演示文稿模板适配</h3>
+            <p>查看 PowerPoint 的四页实际导出，核对原生图表和目标模板的保留情况。</p>
+            <div class="card-links">
+              <a href="projects/slide-adapter/assets/preview.png">打开四页预览 ↗</a>
+              <a href="https://github.com/quetzal-china/bohr-research-skills/blob/main/projects/slide-adapter/DEMO_VALIDATION.md">验收记录 ↗</a>
+            </div>
+          </div>
+        </article>
+        <article class="card card-text">
+          <div class="card-body">
+            <p class="category" lang="en">NIST LONGLEY</p>
+            <h3>论文方法复现与核验</h3>
+            <p>回归模型的 R² 一致时，系数仍可能偏离参考值。这个算例按七个系数核对认证值和容差。</p>
+            <div class="card-links">
+              <a href="projects/method-reproduction/examples/compare.html">打开 Longley 复现实验 →</a>
+              <a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/method-reproduction">使用说明 ↗</a>
+            </div>
+          </div>
+        </article>
+        <article class="card card-text">
+          <div class="card-body">
+            <p class="category" lang="en">MATERIALS RESEARCH</p>
+            <h3>科研选题与创新性核查</h3>
+            <p>查看材料性质预测选题的直接先例、近邻工作与待补证据，追溯每条判断对应的来源。</p>
+            <div class="card-links">
+              <a href="https://github.com/quetzal-china/bohr-research-skills/blob/main/projects/research-novelty/examples/materials-assessment.md">打开材料研究报告 ↗</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section related" aria-labelledby="related-title">
+      <h2 id="related-title">写作与科研绘图工具</h2>
+      <ul class="projects">
+        <li><a href="https://github.com/quetzal-china/bohr-w02-faithful-rewrite">科研写作保真改写 <span aria-hidden="true">↗</span></a><p>对照原稿检查事实、术语和限定条件</p></li>
+        <li><a href="https://github.com/quetzal-china/bohr-g04-bilingual-labels">科研图中英双语排版 <span aria-hidden="true">↗</span></a><p>修改图中文字并复核受保护区域</p></li>
+        <li><a href="https://github.com/quetzal-china/bohr-g03-local-edit-protect">局部修图与连续版本保护 <span aria-hidden="true">↗</span></a><p>在多轮修改中核对指定区域和既有内容</p></li>
+      </ul>
+    </section>
+
+    <section class="section directory" aria-labelledby="projects">
+      <h2 id="projects">全部工具</h2>
+      <ul class="projects">
+        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/citation-audit">引文与事实核验 <span aria-hidden="true">↗</span></a><p>定位稿件主张和来源摘录</p></li>
+        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/data-cleaning">科研数据清洗 <span aria-hidden="true">↗</span></a><p>换算单位，回查逐行处置</p></li>
+        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/federated-search">多库联合文献检索 <span aria-hidden="true">↗</span></a><p>追溯文献合并与未读取的结果</p></li>
+        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/formula-reading">论文公式核读 <span aria-hidden="true">↗</span></a><p>保留公式结构并检查量纲</p></li>
+        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/library-classifier">文献与资料分类 <span aria-hidden="true">↗</span></a><p>核实文件复用与恢复</p></li>
+        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/latex-build">LaTeX 写作与编译 <span aria-hidden="true">↗</span></a><p>编译并检查交叉引用与公式</p></li>
+        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/method-reproduction">论文方法复现与核验 <span aria-hidden="true">↗</span></a><p>对照来源明确的参考量与容差</p></li>
+        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/parameter-advisor">实验参数的约束与敏感性 <span aria-hidden="true">↗</span></a><p>对照预算、误差与候选方案</p></li>
+        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/research-novelty">科研选题与创新性核查 <span aria-hidden="true">↗</span></a><p>比较拟议课题和相关研究</p></li>
+        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/slide-adapter">学术演示文稿模板适配 <span aria-hidden="true">↗</span></a><p>回读目标母版、版式和实际导出</p></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer wrap">
+    <span>科研工作台</span>
+    <a href="https://github.com/quetzal-china/bohr-research-skills/blob/main/index.html">查看本页源码 ↗</a>
+  </footer>
+</body>
+</html>

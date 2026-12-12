@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Method Replay · Tolerance Explorer</title>
+<style>
+:root{color-scheme:dark;--bg:#141724;--panel:#1b2030;--line:#363e55;--ink:#eef2ff;--muted:#b7c0d8;--a:#b9bcff;--yes:#86edc8;--no:#ffb4a3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1120px;padding:clamp(20px,5vw,58px);margin:auto}
+h1,h2,p{margin:0} h1{font-size:clamp(2rem,5vw,3.65rem);line-height:1.03;letter-spacing:-.04em} h2{font-size:1.1rem}
+header p{max-width:700px;margin-top:1rem;color:var(--muted)}
+.controls,.summary{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 14px}
+.controls{align-items:flex-end}.control{display:grid;gap:5px}
+button,input{font:inherit;color:inherit;background:#252b40;border:1px solid #58617d;border-radius:7px;padding:.45rem .7rem}
+button{cursor:pointer} :focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.secondary{background:transparent}.controls input[type=number]{width:8rem}
+.chip{border:1px solid var(--line);border-radius:8px;padding:.7rem .9rem;background:var(--panel);min-width:180px}
+.chip strong{display:block}.chip span,.help,.context{color:var(--muted)}
+.table-shell{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:.75rem}
+table{width:100%;border-collapse:collapse;background:var(--panel);font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.6rem .8rem;border-bottom:1px solid var(--line)}
+thead th{color:var(--muted);font-size:.85rem;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}.number{font-family:ui-monospace,monospace;white-space:nowrap}
+.good{color:var(--yes)}.bad,#notice.error{color:var(--no)}
+#notice{min-height:1.55em;margin:.4rem 0}.section{margin-top:2rem}
+.chart-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(110px,2fr) 84px;align-items:center;gap:8px;padding:.3rem 0}
+.track{background:#252b40;height:.65rem;position:relative;border-radius:6px;overflow:hidden}
+.track::after{content:"";position:absolute;left:50%;height:100%;border-left:1px solid #fff}
+.track span{position:absolute;height:70%;top:15%;width:8px;border-radius:100px;background:var(--a);transform:translateX(-50%)}
+#chart{padding:1rem}.small{font-size:.85rem}.copy{margin-top:.6rem}
+@media (max-width:640px){th,td{padding:.55rem}.chip{flex-grow:1} .controls input[type=file]{max-width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Tolerance explorer</h1>
+    <p>Inspect a numerical comparison report. Test a different bound without changing the observed errors or the original decision.</p>
+  </header>
+  <section class="controls" aria-label="Report and sensitivity controls">
+    <label class="control">Open comparison JSON <input id="file" type="file" accept=".json,application/json"></label>
+    <button id="demo" type="button" class="secondary">Load Longley example</button>
+    <label class="control">Bound multiplier <input id="factor" type="number" min="0" max="1000000" step="any" value="1"></label>
+    <button id="reset" type="button" class="secondary">Reset to 1×</button>
+  </section>
+  <div aria-label="Sensitivity presets">
+    <button type="button" class="secondary preset" data-factor="0">Exact · 0×</button>
+    <button type="button" class="secondary preset" data-factor="0.1">Tighter · 0.1×</button>
+    <button type="button" class="secondary preset" data-factor="10">Wider · 10×</button>
+    <button type="button" class="secondary preset" data-factor="1000">Wider · 1,000×</button>
+  </div>
+  <p class="help small">The trial bound is the frozen bound multiplied by the selected value. It is a sensitivity check and does not change accuracy. Files stay in this browser.</p>
+  <p id="notice" role="status"></p>
+  <h2 id="report-title"></h2>
+  <p id="context" class="context small"></p>
+  <div id="summary" class="summary" aria-live="polite"></div>
+  <div class="controls" aria-label="View">
+    <button id="table-button" type="button" aria-pressed="true">Table</button>
+    <button id="chart-button" type="button" aria-pressed="false" class="secondary">Error plot</button>
+  </div>
+  <section id="table-shell" class="table-shell">
+    <table>
+      <thead><tr><th scope="col">Metric</th><th scope="col">Method</th><th scope="col">Abs. error</th><th scope="col">Frozen bound</th><th scope="col">Original</th><th scope="col">Trial bound</th><th scope="col">Trial</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <section id="chart-shell" class="table-shell" hidden>
+    <div id="chart"></div>
+  </section>
+  <section class="section">
+    <h2>Review note</h2>
+    <p id="note" class="help"></p>
+    <button id="copy" type="button" class="secondary copy">Copy review note</button>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const MAX_BYTES = 4_000_000;
+const MAX_ROWS = 2000;
+const example = [
+  ["B0","0.000348225864459582","0.019294719","1E-9"],
+  ["B1","1.50718722713733E-9","4.05897316E-7","6.6E-14"],
+  ["B2","4.5819179292591E-12","5.9767882E-10","6E-17"],
+  ["B3","2.03022980381683E-10","8.9114423E-9","5.7E-15"],
+  ["B4","1.04322686717359E-10","2.5758065E-9","5E-16"],
+  ["B5","6.11041056535807E-12","2.053343835E-9","4.65E-16"],
+  ["B6","1.82916146461355E-7","9.8640218E-6","3.8E-12"],
+  ["Residual standard deviation","3.04864073561965E-8","9E-13","7.297E-11"],
+  ["R²","1.005479004577296E-10","5E-16","2.6E-15"],
+  ["Residual sum of squares","0.0000836424065505915","5.7E-9","4.01E-7"]
+];
+const state = {name:"", context:"", methods:[], factor:null, view:"table", importId:0};
+function normalize(n, exponent) {
+  if (!n) return {n:0n, exponent:0};
+  while (n % 10n === 0n) { n /= 10n; exponent++; }
+  return {n, exponent};
+}
+function decimal(value) {
+  const text = typeof value === "string" || typeof value === "number" ? String(value) : "";
+  const match = /^\+?(\d+)(?:\.(\d+))?(?:e([+-]?\d{1,3}))?$/i.exec(text);
+  if (!match || text.length > 90) throw Error("Invalid nonnegative decimal in comparison.");
+  const fraction = match[2] || "";
+  return normalize(BigInt(match[1] + fraction), Number(match[3] || 0) - fraction.length);
+}
+function compare(a, b) {
+  const e = Math.min(a.exponent, b.exponent);
+  const x = a.n * 10n ** BigInt(a.exponent - e);
+  const y = b.n * 10n ** BigInt(b.exponent - e);
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+function multiply(a,b) { return normalize(a.n*b.n, a.exponent+b.exponent); }
+function format(value) {
+  if (!value) return "—";
+  if (!value.n) return "0";
+  const digits = String(value.n), exponent = value.exponent + digits.length - 1;
+  return digits[0] + (digits.length > 1 ? "." + digits.slice(1) : "") + "e" + exponent;
+}
+function object(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
+function own(value,key) { return Object.hasOwn(value,key); }
+function importReport(document) {
+  if (!object(document)) throw Error("The file must contain a comparison object.");
+  const entries = own(document,"methods") && object(document.methods) ?
+    Object.entries(document.methods) : [["Comparison",document]];
+  if (!entries.length || entries.length > 24) throw Error("Expected 1–24 methods.");
+  let total = 0;
+  const methods = entries.map(([name,report]) => {
+    if (!object(report) || !object(report.comparisons)) throw Error("Expected a comparisons object.");
+    const rows = Object.entries(report.comparisons).map(([metric, item]) => {
+      if (++total > MAX_ROWS) throw Error("This viewer accepts up to 2,000 metrics.");
+      if (!object(item) || !["match","mismatch","missing","invalid"].includes(item.status)) throw Error("Unknown metric status.");
+      const bound = decimal(item.limit);
+      const error = ["match","mismatch"].includes(item.status) ? decimal(item.absolute_error) : null;
+      return {metric:metric.slice(0,150), bound, error, original:item.status};
+    });
+    return {name:name.slice(0,110), rows, failed:report.execution === "failed"};
+  });
+  if (!total) throw Error("The file contains no comparable metric rows.");
+  return methods;
+}
+function loadExample() {
+  state.importId++;
+  state.name = "Longley · NIST certified comparison";
+  state.context = "Same 16 observations, six predictors and intercept. Only derived error and tolerance values are embedded.";
+  state.methods = ["Normal equations","Householder QR"].map((name, index) => ({
+    name, rows:example.map(row => {
+      const bound = decimal(row[1]), error = decimal(row[2+index]);
+      return {metric:row[0], bound, error, original:compare(error,bound)<=0?"match":"mismatch"};
+    })
+  }));
+  $("file").value = "";
+  setFactor("1");
+}
+function setFactor(text) { $("factor").value=text; readFactor(); }
+function notice(text, failure=false) { $("notice").textContent=text; $("notice").classList.toggle("error",failure); }
+function readFactor() {
+  try {
+    const value = decimal($("factor").value);
+    if (compare(value,decimal("1000000")) > 0) throw Error("Outside range");
+    state.factor = value;
+    notice("");
+    render();
+  } catch {
+    notice("Enter a multiplier between 0 and 1,000,000.",true);
+  }
+}
+function make(tag, text, style) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (style) node.className = style;
+  return node;
+}
+function statusClass(status) { return status === "match" ? "good" : status === "mismatch" ? "bad" : ""; }
+function trial(row) {
+  const bound = multiply(row.bound,state.factor);
+  return {bound, status:row.error ? (compare(row.error,bound)<=0?"match":"mismatch") : row.original};
+}
+function logNumber(v) {
+  const digits = String(v.n);
+  return Math.log10(Number(digits[0] + "." + digits.slice(1,15))) + v.exponent + digits.length - 1;
+}
+function plot(row, method, result) {
+  const container = make("div","","chart-row");
+  container.append(make("span",row.metric),make("div","","track"));
+  const track = container.children[1];
+  if (row.error) {
+    const ratioLog = !row.error.n ? -Infinity : !result.bound.n ? Infinity : logNumber(row.error) - logNumber(result.bound);
+    const marker = make("span","");
+    marker.style.left = Math.max(1,Math.min(99,50+12.5*ratioLog)) + "%";
+    marker.title = method + " · error " + format(row.error) + " · trial bound " + format(result.bound);
+    track.append(marker);
+  }
+  container.append(make("span",result.status,statusClass(result.status)));
+  return container;
+}
+function render() {
+  $("report-title").textContent = state.name;
+  $("context").textContent = state.context;
+  const summary = [], rows = [], plots = [
+    make("p","Dot position: absolute error divided by the trial bound, on a log scale. The center is 1×. Extreme ratios are clipped at the edges.","help small")
+  ];
+  const notes = [];
+  for (const method of state.methods) {
+    let originalMatches=0, trialMatches=0;
+    plots.push(make("h2",method.name));
+    for (const row of method.rows) {
+      const result = trial(row);
+      originalMatches += Number(row.original === "match");
+      trialMatches += Number(result.status === "match");
+      if (state.view === "plot") plots.push(plot(row,method.name,result));
+      const tr = make("tr","");
+      tr.append(make("td",row.metric),make("td",method.name),make("td",format(row.error),"number"),
+        make("td",format(row.bound),"number"),make("td",row.original,statusClass(row.original)),
+        make("td",format(result.bound),"number"),make("td",result.status,statusClass(result.status)));
+      rows.push(tr);
+    }
+    const card = make("div","","chip");
+    const n = method.rows.length;
+    const line = n ? `Original ${originalMatches}/${n} · Trial ${trialMatches}/${n}` :
+      (method.failed ? "Execution failed" : "No reported metrics");
+    card.append(make("strong",method.name),make("span",line));
+    summary.push(card);
+    notes.push(method.name + ": " + line + ".");
+  }
+  $("summary").replaceChildren(...summary);
+  $("rows").replaceChildren(...rows);
+  $("chart").replaceChildren(...plots);
+  $("table-shell").hidden=state.view!=="table";
+  $("chart-shell").hidden=state.view!=="plot";
+  $("table-button").setAttribute("aria-pressed",state.view==="table");
+  $("chart-button").setAttribute("aria-pressed",state.view==="plot");
+  const factorText = compare(state.factor,decimal("1")) === 0 ? "The trial uses the original bound." :
+    `The trial multiplies the original bound by ${format(state.factor)}. Treat changed decisions as sensitivity to the bound.`;
+  $("note").textContent = `Review ${state.name}. ${notes.join(" ")} ${factorText} Verify the reference, input and metric definitions before treating a match as reproduction.`;
+}
+$("demo").addEventListener("click",loadExample);
+$("factor").addEventListener("input",readFactor);
+$("reset").addEventListener("click",()=>setFactor("1"));
+for (const button of document.querySelectorAll(".preset")) button.addEventListener("click",()=>setFactor(button.dataset.factor));
+$("table-button").addEventListener("click",()=>{state.view="table";render();});
+$("chart-button").addEventListener("click",()=>{state.view="plot";render();});
+$("file").addEventListener("change",async event=>{
+  const file = event.target.files[0];
+  const id = ++state.importId;
+  if (!file) return;
+  try {
+    if (file.size > MAX_BYTES) throw Error("Choose a comparison JSON smaller than 4 MB.");
+    const document = JSON.parse(await file.text());
+    if (id !== state.importId) return;
+    const methods = importReport(document);
+    state.name=file.name.slice(0,130);
+    state.context="Original decisions come from the imported report. Trial decisions use its numeric error and bound.";
+    state.methods=methods;
+    setFactor("1");
+  } catch (error) {
+    if (id === state.importId) notice(error instanceof SyntaxError ? "The file is not valid JSON." : error.message,true);
+    if (id === state.importId) event.target.value="";
+  }
+});
+$("copy").addEventListener("click",async ()=>{
+  try {
+    await navigator.clipboard.writeText($("note").textContent);
+    notice("Copied review note.");
+  } catch {
+    const selection=window.getSelection(), range=document.createRange();
+    range.selectNodeContents($("note")); selection.removeAllRanges(); selection.addRange(range);
+    notice("Review note selected. Press Ctrl+C or Command+C to copy it.");
+  }
+});
+loadExample();
+</script>
+</body>
+</html>

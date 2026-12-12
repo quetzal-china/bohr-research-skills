@@ -8,6 +8,8 @@ This Skill supports [Paper Reproduction and Method Validation](https://play.bohr
 2. Run `python examples/demo.py /path/to/Longley.dat --out longley-comparison.json` from this project. The same command works offline once the file is present. It records Python/version, platform, model, the file fingerprint and all comparisons.
 3. Run `python -m pytest -q` and `python tools/pack_check.py`. Set `NIST_LONGLEY_PATH` to the downloaded file to include the real-data integration test.
 
+Open [`examples/compare.html`](examples/compare.html) in a browser from a local checkout. It includes the Longley comparison derived from the demonstration and reads the demo JSON or JSON from the metric comparator. The table and plot work offline. The multiplier explores trial bounds while keeping the original report decisions and measured errors visible.
+
 The example uses the same 16 rows, 6 predictors and intercept from [NIST's Longley dataset](https://www.itl.nist.gov/div898/strd/lls/data/Longley.shtml), referencing James W. Longley (1967), *Journal of the American Statistical Association* 62, pp. 819–841. The ten targets and their benchmark values come from [NIST's certification](https://www.itl.nist.gov/div898/strd/lls/data/LINKS/v-Longley.shtml). The comparison tolerance is specified in code before either method runs. It is an example acceptance rule, not an official contest threshold. See [NIST's licensing statement](https://www.nist.gov/open/license). This repository links to the original data and paper citation without republishing either source.
 
 ## Observed example
