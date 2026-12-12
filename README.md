@@ -2,6 +2,13 @@
 
 每个作品在自己的目录中提供使用说明、可复现的示例、测试和可独立使用的 Skill。示例使用的材料和验证范围见各项目 README。
 
+## 看一份实际结果
+
+- **一个空白读数代表什么？** 下载[离线证据浏览器](projects/data-cleaning/examples/evidence.html)到本地打开，选择一行即可回看原始读数、换算因子和检出限。也可以导入自己用清洗工具导出的台账与测量表。
+- **排版迁移后图表还可编辑吗？** [四页演示稿预览](projects/slide-adapter/assets/preview.png)和[双渲染器验收记录](projects/slide-adapter/DEMO_VALIDATION.md)展示同一算例在 PowerPoint 和 LibreOffice 中的结果。
+- **代码跑通、R² 一致，回归系数就对了吗？** [NIST Longley 复现实验](projects/method-reproduction/README.md)逐项列出七个系数和容差，可用下载的认证数据复算。
+- **候选选题与哪些研究已经重合？** [材料研究的近邻比较报告](projects/research-novelty/examples/materials-assessment.md)列出直接先例、部分重合项和未取得全文的证据缺口。
+
 ## 作品
 
 <!-- projects -->
