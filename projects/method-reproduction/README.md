@@ -1,5 +1,7 @@
 # Reproducing numerical methods with certified references
 
+[Open the live tolerance explorer](https://quetzal-china.github.io/bohr-research-skills/projects/method-reproduction/examples/compare.html) to inspect all ten checks. Choose B1 and compare each solver's error with the original tolerance, or open a local comparison report.
+
 This Skill supports [Paper Reproduction and Method Validation](https://play.bohrium.com/challenge/challenge-da62e8d4/guide). It keeps execution status separate from metric agreement and requires comparable inputs, parameter provenance, advance tolerances and a reproducible cause check.
 
 ## Run the Longley demonstration

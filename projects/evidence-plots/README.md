@@ -1,5 +1,7 @@
 # 科研图表与数据证据
 
+在浏览器中对照[正常的日序列图](https://quetzal-china.github.io/bohr-research-skills/projects/evidence-plots/examples/daily.svg)和[跨越缺测日期的反例](https://quetzal-china.github.io/bohr-research-skills/projects/evidence-plots/examples/misleading.svg)。两张图来自同一张观测表。
+
 把实际数据画成可编辑 SVG，并把每个点、连线或误差标记连接到原始记录。示例取自 1973 年 5–9 月纽约罗斯福岛日臭氧观测。
 
 ## 一分钟验图

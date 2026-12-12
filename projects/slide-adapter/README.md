@@ -1,5 +1,7 @@
 # 学术 PPT 模板适配
 
+[直接查看四页导出预览](https://quetzal-china.github.io/bohr-research-skills/projects/slide-adapter/assets/preview.png)。第三页的柱图来自可编辑数据工作簿，两种渲染器的字体与柱色差异见[验收记录](DEMO_VALIDATION.md)。
+
 把已有研究材料或演示稿里的主张映射到真实 PowerPoint 模板的占位符，交付可编辑 PPTX、实际 PDF 和可复核的页级来源。
 
 ![复合梯形公式四页示例的 PowerPoint 导出预览](assets/preview.png)

@@ -1,5 +1,7 @@
 # 科研数据清洗与处理
 
+[直接打开证据浏览器](https://quetzal-china.github.io/bohr-research-skills/projects/data-cleaning/examples/evidence.html)，选一条低于检出限的记录，再与实际测得的零比较。也可从本机导入清洗台账与测量表。
+
 将仪器或科研记录的分隔文本表按数据字典清洗，每一条保留、去重和待核验记录都能追溯至原始单元格。适用于已有明确观测主键、单位字典和缺失标记的表格。
 
 ## 一分钟浏览清洗证据

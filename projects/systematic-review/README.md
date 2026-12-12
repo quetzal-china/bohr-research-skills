@@ -1,5 +1,7 @@
 # 逐条可复核的系统性文献综述
 
+[直接打开证据浏览器](https://quetzal-china.github.io/bohr-research-skills/projects/systematic-review/examples/flow.html)，从九条题录展开到五项研究，查看 PINO 的原文表号和三组对照。也可在浏览器中核对本机的 `review.json`。
+
 用事前规则和逐条证据检查，回答哪些研究真正符合题目、每个数字来自哪里，以及它们能够支持什么结论。支持公开检索和给定题录材料。题目为玻尔 AI 产品挑战赛 12 月赛「系统性文献综述」。[官方题面](https://play.bohrium.com/challenge/challenge-51977f9b/guide)
 
 ## 现场复跑
