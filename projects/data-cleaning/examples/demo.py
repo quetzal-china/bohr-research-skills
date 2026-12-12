@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import sys
+from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -24,6 +25,13 @@ def demo(output):
     assert rows[2]["nitrate"] == "0"
     assert rows[4]["nitrate"] == "21.1"
     assert ledger[2]["fields"]["nitrate"]["limit"] == "0.05"
+    with (output / "measurements.csv").open(encoding="utf-8", newline="") as handle:
+        measurements = list(csv.DictReader(handle))
+    exact = [Decimal(row["value"]) for row in measurements if row["observation_type"] == "measured"]
+    assert exact == [Decimal("0.24"), Decimal("0"), Decimal("21.1")]
+    assert measurements[1]["operator"] == "<" and measurements[1]["limit"] == "0.05"
+    print(f"Measured nitrate values (mg/L): {', '.join(map(str, exact))}; "
+          f"{len(measurements) - len(exact)} records without a measured value.")
     raw_rows = list(csv.reader(io.StringIO(fixture.read_text(encoding="utf-8"))))[1:]
     raw_unique = len({tuple(row) for row in raw_rows})
     print(f"Raw exact-row deduplication keeps {raw_unique} rows; rule-based cleaning keeps {len(rows)}.")

@@ -1,0 +1,2 @@
+a redundancy reduction algorithm for material datasets. Applying MD-HIT to composition- and structure-based formation energy and band gap prediction problems
+Materials Project (MP)

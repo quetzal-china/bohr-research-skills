@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -27,7 +28,7 @@ def test_example_replays_and_totals_match(tmp_path):
     right = tmp_path / "right"
     quality = run(source, rules, left)
     assert run(source, rules, right) == quality
-    for name in ("clean.csv", "ledger.jsonl", "quality.json"):
+    for name in ("clean.csv", "ledger.jsonl", "quality.json", "measurements.csv"):
         assert (left / name).read_bytes() == (right / name).read_bytes()
     assert quality["input_rows"] == 10
     assert quality["output_rows"] == 6
@@ -108,3 +109,49 @@ def test_output_parses_as_csv_without_changing_passthrough_columns():
     raw = b'id,note\na,"words, words"\n'
     _, rows, _, _ = clean(raw, {"keys": ["id"], "fields": {}})
     assert rows == list(csv.DictReader(io.StringIO(raw.decode())))
+
+
+def test_measurement_table_has_joinable_unambiguous_states(tmp_path):
+    source = tmp_path / "meter.csv"
+    source.write_text(
+        'station,day,nitrate,unit,note\n'
+        'a,2026-01-01,<50,µg/L,"first\ncontinued"\n'
+        'a,2026-01-01,<0.05,mg/L,"first\ncontinued"\n'
+        'b,2026-01-01,≤0.02,mg/L,second\n'
+        'c,2026-01-01,>400,µg/L,third\n'
+        'd,2026-01-01,0,mg/L,zero\n'
+        'e,2026-01-01,NM,mg/L,no measurement\n'
+        'f,2026-01-01,ND,mg/L,no detection\n'
+        'g,2026-01-01,1,mg/L,conflict\n'
+        'g,2026-01-01,2,mg/L,conflict\n'
+        'h,2026-01-01,21,mg/L,outside\n',
+        encoding="utf-8",
+    )
+    output = tmp_path / "result"
+    subprocess.run(
+        [sys.executable, "-B", str(SKILL / "clean.py"), str(source),
+         str(SKILL / "example-rules.json"), str(output)],
+        check=True,
+        capture_output=True,
+    )
+    with (output / "clean.csv").open(encoding="utf-8", newline="") as handle:
+        cleaned = list(csv.DictReader(handle))
+    with (output / "measurements.csv").open(encoding="utf-8", newline="") as handle:
+        measured = list(csv.DictReader(handle))
+    assert len(cleaned) == len(measured) == 7
+    joined = {
+        cleaned[int(row["clean_row"]) - 1]["station"]: (
+            row["source_line_end"], row["observation_type"], row["value"],
+            row["operator"], row["limit"], row["unit"], row["flags"],
+        )
+        for row in measured
+    }
+    assert joined == {
+        "a": ("3", "censored", "", "<", "0.05", "mg/L", "censored"),
+        "b": ("6", "censored", "", "<=", "0.02", "mg/L", "censored"),
+        "c": ("7", "censored", "", ">", "0.4", "mg/L", "censored"),
+        "d": ("8", "measured", "0", "", "", "mg/L", ""),
+        "e": ("9", "not_measured", "", "", "", "mg/L", "not_measured"),
+        "f": ("10", "not_detected", "", "", "", "mg/L", "not_detected"),
+        "h": ("13", "measured", "21", "", "", "mg/L", "outside_range"),
+    }

@@ -1,0 +1,1 @@
+ML models trained on Materials Project 2018 can have severely degraded performance on new compounds in Materials Project 2021

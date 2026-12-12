@@ -1,2 +1,2 @@
 # Project evidence is released byte-for-byte from the verified source revision.
-projects/** -text whitespace=cr-at-eol
+projects/** -text whitespace=cr-at-eol,-blank-at-eof

@@ -224,7 +224,7 @@ def run(source, rules, output):
     if output.exists() or output.is_symlink():
         raise ValueError("output must be a fresh directory")
     output.parent.mkdir(parents=True, exist_ok=True)
-    names = ["clean.csv", "ledger.jsonl", "quality.json"]
+    names = ["clean.csv", "ledger.jsonl", "quality.json", "measurements.csv"]
     with TemporaryDirectory(dir=output.parent) as temp:
         staging = Path(temp) / "run"
         staging.mkdir()
@@ -238,6 +238,29 @@ def run(source, rules, output):
         (staging / names[2]).write_text(
             json.dumps(quality, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
+        with (staging / names[3]).open("w", encoding="utf-8", newline="") as handle:
+            fields = ["clean_row", "source_line_end", "field", "observation_type",
+                      "value", "operator", "limit", "unit", "flags"]
+            writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
+            writer.writeheader()
+            kept = (entry for entry in ledger if entry["disposition"] == "kept")
+            for clean_row, entry in enumerate(kept, start=1):
+                for field, rule in config["fields"].items():
+                    if rule.get("type") != "decimal":
+                        continue
+                    evidence = entry["fields"][field]
+                    state = evidence["state"]
+                    writer.writerow({
+                        "clean_row": clean_row,
+                        "source_line_end": entry["line_end"],
+                        "field": field,
+                        "observation_type": "measured" if state == "valid" else state,
+                        "value": entry["cleaned"][field] if state == "valid" else "",
+                        "operator": evidence.get("operator", ""),
+                        "limit": evidence.get("limit", ""),
+                        "unit": rule.get("unit", ""),
+                        "flags": "|".join(evidence["flags"]),
+                    })
         staging.rename(output)
     return quality
 
