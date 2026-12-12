@@ -1,0 +1,6 @@
+record_id	pdf_sha256	pdf_page	publisher_or_repository_url
+R-FNO	6cd2645d4a50d1a61a261529b33747c674d78851bdbe6993b0961f81a17dc6f2	15	https://arxiv.org/pdf/2010.08895v3
+R-UNO	3893cb712238dd58cae615045298ef900484e5d5f41d7680d936f8e20ae443db	9	https://arxiv.org/pdf/2204.11127
+R-PDE	756882062e8e62f70ffdb4339b7f0824201783b336c876c873d83a89cf646386	31	https://arxiv.org/pdf/2210.07182
+R-PINO	bc7fbaddfc6f87d5afeb8af7fe757d2224b30ff0d7e9e8f5be38495f46b9985d	7,12,13	https://arxiv.org/pdf/2111.03794
+R-DELFT	c4be5ecf367a32ab588bc2f299af622fb61a4a2e3fa1af6cbfd1c80ff228c2fe	10,21	https://repository.tudelft.nl/file/File_2ef614e3-4424-4fd2-850d-797386ba7efa?preview=1

@@ -1,5 +1,7 @@
 # 科研工作流 Skills
 
+[打开科研工作台](https://quetzal-china.github.io/bohr-research-skills/)可直接查看清洗证据、比较数值误差与容差，或打开演示稿预览。两个交互工具都在浏览器本地读取所选 JSON，也可下载单文件离线使用。
+
 每个作品在自己的目录中提供使用说明、可复现的示例、测试和可独立使用的 Skill。示例使用的材料和验证范围见各项目 README。
 
 ## 看一份实际结果
@@ -22,6 +24,8 @@
 | [文献与资料分类](projects/library-classifier/README.md) | 按来源信息整理文件，通过哈希核实复用和恢复。 | [题面](https://play.bohrium.com/challenge/challenge-666fefb0) |
 | [LaTeX 写作与编译](projects/latex-build/README.md) | 编译并检查交叉引用、公式与可阅读的 PDF。 | [题面](https://play.bohrium.com/challenge/product-arena-07-865de7e4) |
 | [论文方法复现与核验](projects/method-reproduction/README.md) | 将实际计算结果与有来源的参考量和容差逐项核对。 | [题面](https://play.bohrium.com/challenge/challenge-da62e8d4) |
+| [研究设计与统计审查](projects/methods-review/README.md) | 按实验单位复核重复测量与配对证据。 | [题面](https://play.bohrium.com/challenge/challenge-9e7302fd) |
 | [实验参数的约束与敏感性](projects/parameter-advisor/README.md) | 在有来源的有限参数范围中核对预算、误差和候选方案。 | [题面](https://play.bohrium.com/challenge/challenge-ec02b694) |
 | [科研选题与创新性核查](projects/research-novelty/README.md) | 将备选课题与近邻工作比较，区分已覆盖问题和仍需验证的假设。 | [题面](https://play.bohrium.com/challenge/challenge-041f89c5) |
 | [学术演示文稿模板适配](projects/slide-adapter/README.md) | 迁移可编辑的演示内容，检查目标母版、版式和导出预览。 | [题面](https://play.bohrium.com/challenge/ppt-710fbc72) |
+| [系统性文献综述](projects/systematic-review/README.md) | 区分文献记录、报告与研究，复核筛选计数、纳排理由和证据表。 | [题面](https://play.bohrium.com/challenge/challenge-51977f9b) |
