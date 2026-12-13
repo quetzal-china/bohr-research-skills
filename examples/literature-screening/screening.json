@@ -1,0 +1,20 @@
+{
+  "version": "demo-1",
+  "question": "哪些对书目数据库的实证比较直接衡量了开放获取覆盖？",
+  "records": {
+    "10.1371/journal.pone.0265545": {
+      "primary_record": "publisher-1:1",
+      "title_decision": "retain",
+      "rule_id": "title-direct",
+      "reason": "标题明确提到开放获取的测量，并比较 Dimensions 与 Web of Science，值得查阅全文。",
+      "expected_title_fragment": "measurement of open access"
+    },
+    "10.1371/journal.pone.0127390": {
+      "primary_record": "publisher-2:1",
+      "title_decision": "pending",
+      "rule_id": "title-unclear",
+      "reason": "标题表明比较科学数据库的一致性。保留的题录没有证据判断分析是否涉及开放获取覆盖。",
+      "expected_title_fragment": "Consistency of Scientific Databases"
+    }
+  }
+}
