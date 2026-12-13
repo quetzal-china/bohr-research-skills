@@ -1,0 +1,29 @@
+{
+  "records": [
+    {
+      "title": "Adam: A Method for Stochastic Optimization",
+      "url": "https://arxiv.org/abs/1412.6980v1",
+      "doi": "https://doi.org/10.48550/arXiv.1412.6980",
+      "original_locator": {
+        "url": "https://arxiv.org/abs/1412.6980v1"
+      },
+      "original_field_locators": {
+        "title": {
+          "url": "https://arxiv.org/abs/1412.6980v1",
+          "selector": "meta[name=\"citation_title\"]",
+          "attribute": "content"
+        },
+        "url": {
+          "url": "https://arxiv.org/abs/1412.6980v1",
+          "selector": "td.arxividv a",
+          "attribute": "href"
+        },
+        "doi": {
+          "url": "https://arxiv.org/abs/1412.6980v1",
+          "selector": "a#arxiv-doi-link",
+          "attribute": "href"
+        }
+      }
+    }
+  ]
+}

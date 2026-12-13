@@ -6,6 +6,16 @@
 
 将 [skill/](skill/) 加载给 Agent，提供稿件、审查范围和可用的补充材料。对于有记录可核对的两条件配对数据，用 [核算工具](skill/paired-audit.md) 汇总。完整配对时，每个独立单位只贡献一个变化量。缺少独立抽样或分配证据、配对依据或数据时，报告缺口，暂缓推断。运行只依赖 Python 3.10+ 标准库。
 
+## 复核公开鞋底磨损实验
+
+[SCA 手册第 7.2 节表 1](https://scausa.com/SCADocs/SCA_GSA.pdf#page=162) 给出 10 位穿用者的两种鞋底材料磨损量，材料随机分配给左右脚。[配对数据](examples/sole_wear.csv) 保留表中穿用者编号，以 after 表示 A、before 表示 B，仅用于编码 A−B，无时间先后含义。每人贡献一个差值。以下命令按原文配对 t 检验复核平均磨损差，推断需 SciPy。
+
+```sh
+python skill/scripts/audit_paired_units.py examples/sole_wear.csv --unit-evidence "SCA 7.2 Table 1 wearer" --repeat-evidence "Table 1 matched A minus B" --paired-t-evidence "SCA 7.2 paired t replay, independent wearers and approximately normal differences assumed"
+```
+
+复算均值差 −0.410，t(9) = −3.349，95% 置信区间 [−0.687, −0.133]，与手册所列精度一致。双侧 p ≈ 0.00854。若只核对差值的方向，2 正、8 负的双侧符号检验 p = 0.109375。后者不能用来判定原文的均值检验有误。应先查原文的研究目标和检验方法，再核算相应统计量。这里复现的是公开算例，独立性及差值分布仍依赖研究设计与模型假设。
+
 ## 合成工程演示
 
 在六部假设独立的仪器上，各取处理前后四个对应读数。数值和仪器均为合成，用于展示同一检验在两种计数方式下的差别。

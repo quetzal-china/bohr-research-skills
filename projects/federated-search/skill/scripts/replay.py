@@ -23,6 +23,10 @@ CITATION_FIELDS = {
     "year": "citation_publication_date", "url": "citation_public_url",
 }
 DOI = re.compile(r"10\.\d{4,9}/[^\s]+", re.I)
+ARXIV_REVISION = re.compile(
+    r"https?://(?:www\.)?arxiv\.org/(?:abs|pdf|html)/"
+    r"((?:\d{4}\.\d{4,5}|[a-z.-]+/\d{7})v[1-9]\d*)(?:\.pdf)?/?(?:[?#].*)?", re.I
+)
 
 
 def normalize_doi(value):
@@ -156,10 +160,17 @@ def read_query(query, base):
             invalid.append(pointer)
             continue
         row_id = f"{query['id']}:{index + 1}"
+        locators = item.get("original_field_locators")
+        if isinstance(locators, dict):
+            for name, field in fields.items():
+                if name in locators:
+                    field["original_field_locator"] = locators[name]
+        revision = ARXIV_REVISION.fullmatch(str(fields.get("url", {}).get("value", "")))
         rows.append({
             "row_id": row_id, "query_id": query["id"], "source": query["source"],
             "path": query["path"], "pointer": pointer,
             "fields": fields, "original_locator": item.get("original_locator"),
+            "revision": revision[1].lower() if revision else None,
         })
     if invalid:
         report["invalid_record_pointers"] = invalid
@@ -185,15 +196,26 @@ def groups_for(rows):
     events = []
     # DOI groups are established before weaker identifiers can link them.
     for field in ("doi", "pmid", "pmcid"):
-        by_identifier = defaultdict(list)
+        partitions = defaultdict(lambda: defaultdict(list))
         for group in groups:
             for item_value in sorted({identity(row)[field] for row in group if field in identity(row)}):
-                by_identifier[item_value].append(group)
-        for value, candidates in by_identifier.items():
+                revision = group[0]["revision"]
+                partitions[item_value][revision].append(group)
+        repeated = []
+        for value, parts in partitions.items():
+            repeated.extend((value, rev) for rev, matches in parts.items() if len(matches) > 1)
+            if len(parts) > 1:
+                split = [{"arxiv_revision": key, "rows": [r["row_id"] for g in matches for r in g]}
+                         for key, matches in parts.items()]
+                events.append({
+                    "action": "review_revision", "matching_field": field, "matching_value": value,
+                    "rows": [row for part in split for row in part["rows"]], "partitions": split,
+                })
+        for value, revision in repeated:
             current = [
                 group for group in groups
-                if any(identity(row).get(field) == value for row in group)
-            ] if len(candidates) > 1 else []
+                if group[0]["revision"] == revision and any(identity(row).get(field) == value for row in group)
+            ]
             if len(current) < 2:
                 continue
             joined = [row for group in current for row in group]
@@ -212,11 +234,16 @@ def groups_for(rows):
     for group in groups:
         for title in {normalized_title(row) for row in group} - {""}:
             title_groups[title].append(group)
+    revision_reviews = {frozenset(e["rows"]) for e in events if e["action"] == "review_revision"}
     for title, matches in sorted(title_groups.items()):
         if len(matches) > 1:
+            # Don't request a second review for the exact same set of rows.
+            row_ids = [row["row_id"] for group in matches for row in group]
+            if frozenset(row_ids) in revision_reviews:
+                continue
             events.append({
                 "action": "review_title_only", "matching_field": "title", "matching_value": title,
-                "rows": [row["row_id"] for group in matches for row in group],
+                "rows": row_ids,
             })
     return groups, events
 
@@ -247,6 +274,8 @@ def merge(group):
     ids = {name: fields[name]["value"] for name in ("doi", "pmid", "pmcid") if name in fields}
     fallback = min(row["row_id"] for row in group)
     work_id = next((f"{key}:{value}" for key, value in ids.items()), f"unresolved:{fallback}")
+    if group[0]["revision"]:
+        work_id += "#arxiv:" + group[0]["revision"]
     return {
         "work_id": work_id, "identifiers": ids, "fields": fields,
         "field_differences": conflicts, "missing_fields": sorted(set(FIELDS) - fields.keys()),

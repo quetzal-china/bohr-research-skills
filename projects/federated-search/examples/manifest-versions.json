@@ -1,0 +1,22 @@
+{
+  "case_id": "arxiv-revisions",
+  "question": "Which distinct revisions appear in these retained arXiv records?",
+  "queries": [
+    {
+      "id": "1412.6980v1",
+      "source": "arxiv",
+      "adapter": "normalized",
+      "request": "https://arxiv.org/abs/1412.6980v1",
+      "captured_at": "2026-12-13T02:41:12.479310+00:00",
+      "path": "retained/1412.6980v1.json"
+    },
+    {
+      "id": "1412.6980v9",
+      "source": "arxiv",
+      "adapter": "normalized",
+      "request": "https://arxiv.org/abs/1412.6980v9",
+      "captured_at": "2026-12-13T02:41:13.115106+00:00",
+      "path": "retained/1412.6980v9.json"
+    }
+  ]
+}

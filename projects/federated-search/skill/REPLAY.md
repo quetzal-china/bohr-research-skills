@@ -31,7 +31,9 @@ Input is a UTF-8 JSON manifest. Every query needs an ID unique across the manife
 | `publisher` | Object of HTML citation meta names to ordered arrays of contents | DOI, PMID, title, authors, journal, publication date or citation date, URL |
 | `normalized` | `records[]` with lowercase field names | DOI, PMID, PMCID, title, authors, journal, year, URL, type |
 
-A normalized row derived from another file can carry an `original_locator` such as `{"path":"source.json","pointer":"/hits/7"}`. The script records it alongside the returned field observation. For fields transformed from a different key, the agent should also attach the original field locator in the final output.
+A normalized row derived from another file can carry an `original_locator` such as `{"path":"source.json","pointer":"/hits/7"}`. The script records it alongside the returned field observation. Use `original_field_locators` to carry field-specific references, e.g. `{"doi":{"path":"source.json","pointer":"/hits/7/DOI"}}`. Each mapped observation passes through its own `original_field_locator`. Verify these supplied references against the original before delivery.
+
+Version-specific arXiv abs, pdf and html URLs distinguish explicit revisions within shared DOI, PMID and PMCID groups. Different revisions and unversioned rows remain separate for review (`review_revision`). The revision suffix in `work_id` identifies the retained version. Counts measure reconciled records, not independent studies. Other version schemes require manual review.
 
 Every query records the status of the replay, retained file hash where available, and valid row count. Every selected field retains the source label, query ID, response path, JSON pointer and raw value. Default preference for display fields is publisher, Crossref, then Europe PMC. Crossref leads for DOI, and Europe PMC for PMID and PMCID. Unknown source labels follow known sources. Publisher metadata can have its own gaps or errors. Field differences are literal normalized value differences, which can include harmless display variants.
 

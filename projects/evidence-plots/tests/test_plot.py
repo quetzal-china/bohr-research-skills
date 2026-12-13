@@ -1,3 +1,4 @@
+import csv
 import json
 import math
 import subprocess
@@ -156,3 +157,51 @@ def test_opt_in_mean_preserves_every_raw_record_and_missing_slots(tmp_path):
 def test_invalid_input_leaves_no_output(tmp_path, source, mode):
     out, result = call(tmp_path, source, mode)
     assert result.returncode == 2 and not out.exists()
+
+
+@pytest.mark.parametrize("months", [range(1, 13), range(4, 7)])
+def test_noaa_decimal_year_and_monthly_co2_are_readable(tmp_path, months):
+    table = PLOT.parents[1] / "examples" / "mauna-loa-2024.csv"
+    with table.open(encoding="utf-8", newline="") as stream:
+        rows = [row for row in csv.DictReader(stream) if int(row["month"]) in months]
+    source = "id,x,y\n" + "".join(
+        f"{row['month']},{row['decimal date']},{row['average']}\n" for row in rows)
+    out, result = call(tmp_path, source, "time", "--time-type", "numeric", "--max-gap", ".09")
+    assert result.returncode == 0, result.stderr
+    report, svg = audit(out)
+    scale = report["scale"]
+    left, top, right, bottom = scale["plot_box"]
+    texts = svg.findall("{*}text")
+    x_labels = [t.text for t in texts if t.get("y") == str(bottom + 25)]
+    y_labels = [t.text for t in texts if t.get("x") == str(left - 12) and float(t.get("y")) <= bottom + 5]
+    assert len(set(x_labels)) == len(x_labels) == 6
+    assert len(set(y_labels)) == len(y_labels) == 4
+    for axis, labels in (("x", x_labels), ("y", y_labels)):
+        assert scale[axis + "_tick_offset"] == 0
+        ticks = scale[axis + "_ticks"]
+        assert [label for _, label in ticks] == labels
+        step = ticks[1][0] - ticks[0][0]
+        assert all(abs(float(label) - value) <= step * .01 for value, label in ticks)
+
+    # Read only the final vector marks and visible endpoints to recover the observations.
+    points = svg.findall("{*}g/{*}circle")
+    assert len(points) == len(rows)
+    for row, point in zip(rows, points):
+        x = (float(point.get("cx")) - left) / (right - left)
+        y = (bottom - float(point.get("cy"))) / (bottom - top)
+        year = (1-x) * float(x_labels[0]) + x * float(x_labels[-1])
+        co2 = (1-y) * float(y_labels[0]) + y * float(y_labels[-1])
+        assert abs(year - float(row["decimal date"])) < .0005
+        assert abs(co2 - float(row["average"])) < .00001
+
+
+def test_large_offsets_are_printed_and_reversible(tmp_path):
+    out, result = call(tmp_path, "id,x,y\na,1700000000,1000000.0001\nb,1700000005,1000000.0005\n", "scatter")
+    assert result.returncode == 0, result.stderr
+    report, svg = audit(out)
+    texts = [node.text for node in svg.findall("{*}text")]
+    for axis in ("x", "y"):
+        offset = report["scale"][axis + "_tick_offset"]
+        assert offset and f"{axis.upper()} = {offset} + tick" in texts
+        for value, label in report["scale"][axis + "_ticks"]:
+            assert abs(value - (offset + float(label))) < 1e-8

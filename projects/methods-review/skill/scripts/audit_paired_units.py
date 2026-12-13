@@ -7,8 +7,9 @@ from fractions import Fraction
 import hashlib
 import io
 import json
+import math
 from pathlib import Path
-from statistics import mean, median
+from statistics import mean, median, variance
 
 
 def read_measurements(text, *, label="condition", allowed_labels=("before", "after")):
@@ -60,7 +61,35 @@ def summarize(differences):
     }
 
 
-def audit(text, unit_evidence="", repeat_evidence=""):
+def paired_mean(differences):
+    """One change per independent unit, including zero changes."""
+    n = len(differences)
+    estimate = mean(differences)
+    se = math.sqrt(variance(differences) / n)
+    result = {
+        "n_differences": n, "mean_change": exact_text(estimate),
+        "standard_error": se, "df": n - 1, "inference": None,
+    }
+    if not se:
+        result["status"] = "zero_observed_variance"
+        return result
+    try:
+        from scipy.stats import t
+    except ImportError:
+        result["status"] = "scipy_unavailable"
+        return result
+    delta = float(estimate)
+    statistic = delta / se
+    margin = float(t.ppf(0.975, n - 1)) * se
+    result["status"] = "paired_t_computed"
+    result["inference"] = {
+        "t": statistic, "two_sided_p": float(2 * t.sf(abs(statistic), n - 1)),
+        "confidence_level": 0.95, "confidence_interval": [delta - margin, delta + margin],
+    }
+    return result
+
+
+def audit(text, unit_evidence="", repeat_evidence="", *, paired_t_evidence=None):
     units, n_rows = read_measurements(text)
     if not units:
         raise ValueError("CSV contains no measurements")
@@ -86,17 +115,24 @@ def audit(text, unit_evidence="", repeat_evidence=""):
         missing_evidence.append("Missing or unmatched technical repeats and handling plan")
     if len(units) < 2:
         missing_evidence.append("At least two independent paired units")
+    if paired_t_evidence is not None and not paired_t_evidence.strip():
+        missing_evidence.append("Documented paired mean analysis and assumptions")
     report = {
         "status": "needs_review" if missing_evidence else "computed",
         "observations": n_rows, "candidate_units": len(units), "unit_table": counts,
         "evidence": {"independent_unit": unit_evidence, "repeat_pairing": repeat_evidence},
         "evidence_needed": missing_evidence,
     }
+    if paired_t_evidence is not None:
+        report["evidence"]["paired_t"] = paired_t_evidence
     if missing_evidence:
         return report
     per_unit = [mean(differences) for differences in paired.values()]
     for row, change in zip(counts, per_unit):
         row["mean_paired_change"] = exact_text(change)
+    if paired_t_evidence is not None:
+        report["paired_mean_test"] = paired_mean(per_unit)
+        return report
     report["independent_unit_summary"] = summarize(per_unit)
     repeats = [change for differences in paired.values() for change in differences]
     if len(repeats) > len(per_unit):
@@ -109,18 +145,20 @@ def main():
     parser.add_argument("csv_file", type=Path)
     parser.add_argument("--unit-evidence", default="", help="Exact source locator supporting independent unit IDs")
     parser.add_argument("--repeat-evidence", default="", help="Exact source locator supporting technical-repeat pairing")
+    parser.add_argument("--paired-t-evidence", help="Select paired mean t check only. Cite analysis and assumptions.")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     try:
         raw = args.csv_file.read_bytes()
-        result = audit(raw.decode("utf-8-sig"), args.unit_evidence, args.repeat_evidence)
+        result = audit(raw.decode("utf-8-sig"), args.unit_evidence, args.repeat_evidence,
+                       paired_t_evidence=args.paired_t_evidence)
         result["input_sha256"] = hashlib.sha256(raw).hexdigest()
-        payload = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
+        payload = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         if args.out:
             args.out.write_text(payload, encoding="utf-8")
         else:
             print(payload, end="")
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, OverflowError) as error:
         parser.exit(2, f"Input or output error: {error}\n")
 
 

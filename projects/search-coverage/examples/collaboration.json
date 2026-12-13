@@ -1,0 +1,212 @@
+{
+  "case_id": "collaboration-2010-14",
+  "question": "Which 2010–14 papers in references 20–27 address scientific collaboration or co-authorship networks?",
+  "reference_version": "PLOS 0127390 refs 20–27 v1",
+  "seed_sha256": "427ef7f65df9953ea530a5be29c169422c4344ef1d48f508d2b9181e6b013029",
+  "references": [
+    {
+      "id": "R20",
+      "title": "Growth and structure of Slovenia’s scientific collaboration network",
+      "doi": "10.1016/j.joi.2010.04.003",
+      "origin": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0127390&type=manuscript#pone.0127390.ref020",
+      "year": 2010,
+      "author": "Perc",
+      "reason": "Slovenian collaboration network growth"
+    },
+    {
+      "id": "R21",
+      "title": "Community Structure and the Evolution of Interdisciplinarity in Slovenia’s Scientific Collaboration Network",
+      "doi": "10.1371/journal.pone.0094429",
+      "origin": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0127390&type=manuscript#pone.0127390.ref021",
+      "year": 2014,
+      "author": "Levnajić",
+      "reason": "Slovenian collaboration communities"
+    },
+    {
+      "id": "R22",
+      "title": "Motifs in co-authorship networks and their relation to the impact of scientific publications",
+      "doi": "10.1140/epjb/e2011-10746-5",
+      "origin": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0127390&type=manuscript#pone.0127390.ref022",
+      "year": 2011,
+      "author": "Krumov",
+      "reason": "Co-author motifs and impact"
+    },
+    {
+      "id": "R23",
+      "title": "Communities and patterns of scientific collaboration",
+      "doi": "10.1007/s11192-011-0439-1",
+      "origin": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0127390&type=manuscript#pone.0127390.ref023",
+      "year": 2011,
+      "author": "Evans",
+      "reason": "Scientific collaboration communities"
+    },
+    {
+      "id": "R24",
+      "title": "The strength of strong ties in scientific collaboration networks",
+      "doi": "10.1209/0295-5075/97/18007",
+      "origin": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0127390&type=manuscript#pone.0127390.ref024",
+      "year": 2012,
+      "author": "Pan",
+      "reason": "Strength of collaboration ties"
+    },
+    {
+      "id": "R25",
+      "title": "Characterizing and modeling citation dynamics",
+      "doi": "10.1371/journal.pone.0024926",
+      "origin": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0127390&type=manuscript#pone.0127390.ref025",
+      "year": 2011,
+      "author": "Eom",
+      "reason": "Citation dynamics",
+      "exclude_reason": "Outside the collaboration network scope based on title"
+    },
+    {
+      "id": "R26",
+      "title": "Betweenness centrality as a driver of preferential attachment in the evolution of research collaboration networks",
+      "doi": "10.1016/j.joi.2012.01.002",
+      "origin": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0127390&type=manuscript#pone.0127390.ref026",
+      "year": 2012,
+      "author": "Abbasi",
+      "reason": "Research collaboration and centrality"
+    },
+    {
+      "id": "R27",
+      "title": "Network-based statistical comparison of citation topology of bibliographic databases",
+      "doi": "10.1038/srep06496",
+      "origin": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0127390&type=manuscript#pone.0127390.ref027",
+      "year": 2014,
+      "author": "Šubelj",
+      "reason": "Citation topology across bibliographic databases",
+      "exclude_reason": "Outside the collaboration network scope based on title"
+    }
+  ],
+  "sources": {
+    "Crossref": {
+      "status": "partial",
+      "records": [
+        {
+          "doi": "10.1073/pnas.98.2.404",
+          "title": "The structure of scientific collaboration networks",
+          "author": "Newman",
+          "year": 2001,
+          "locator": "https://api.crossref.org/works/10.1073/pnas.98.2.404#/message",
+          "response_sha256": "d582a4d5c3d6070a27c120c560df29b3a7570bfd412f8c38fb557bcbd48fccda",
+          "captured": "2026-12-13T02:41:49.115559+00:00"
+        },
+        {
+          "doi": "10.1016/j.joi.2010.04.003",
+          "title": "Growth and structure of Slovenia’s scientific collaboration network",
+          "author": "Perc",
+          "year": 2010,
+          "locator": "https://api.crossref.org/works/10.1016/j.joi.2010.04.003#/message",
+          "response_sha256": "ca005d9b2a791199ebcc134a13198d04fbdaaa78ee6f7a0d0e66092de762d5f5",
+          "captured": "2026-12-13T02:41:49.131256+00:00"
+        },
+        {
+          "doi": "10.1371/journal.pone.0094429",
+          "title": "Community Structure and the Evolution of Interdisciplinarity in Slovenia's Scientific Collaboration Network",
+          "author": "Lužar",
+          "year": 2014,
+          "locator": "https://api.crossref.org/works/10.1371/journal.pone.0094429#/message",
+          "response_sha256": "8e57a3c027675d94a96c7bde58afe0dbb06547e2ea716f8843bbe8c33ecf647f",
+          "captured": "2026-12-13T02:41:49.123635+00:00"
+        },
+        {
+          "doi": "10.1140/epjb/e2011-10746-5",
+          "title": "Motifs in co-authorship networks and their relation to the impact of scientific publications",
+          "author": "Krumov",
+          "year": 2011,
+          "locator": "https://api.crossref.org/works/10.1140/epjb/e2011-10746-5#/message",
+          "response_sha256": "44e97af8eb80778d48d435b647f33343e4b54d210213f0d48eddaea6a353c148",
+          "captured": "2026-12-13T02:41:49.747343+00:00"
+        },
+        {
+          "doi": "10.1007/s11192-011-0439-1",
+          "title": "Community structure and patterns of scientific collaboration in Business and Management",
+          "author": "Evans",
+          "year": 2011,
+          "locator": "https://api.crossref.org/works/10.1007/s11192-011-0439-1#/message",
+          "response_sha256": "6114fbbeeb4618fdb13f23b2738ca582a0e9019ac8edd680569f411472957b1f",
+          "captured": "2026-12-13T02:41:49.801084+00:00"
+        },
+        {
+          "doi": "10.1209/0295-5075/97/18007",
+          "title": "The strength of strong ties in scientific collaboration networks",
+          "author": "Pan",
+          "year": 2012,
+          "locator": "https://api.crossref.org/works/10.1209/0295-5075/97/18007#/message",
+          "response_sha256": "9d1438e2568f1919dbab609acf64ffe05d62212c3a667632969556e76a46b810",
+          "captured": "2026-12-13T02:41:49.729597+00:00"
+        },
+        {
+          "doi": "10.1371/journal.pone.0024926",
+          "title": "Characterizing and Modeling Citation Dynamics",
+          "author": "Eom",
+          "year": 2011,
+          "locator": "https://api.crossref.org/works/10.1371/journal.pone.0024926#/message",
+          "response_sha256": "51b3f04a7afe6bffc2b1aa8be1690278fc954f83f2b9b5e6e57672e9bfcf30e0",
+          "captured": "2026-12-13T02:41:50.495822+00:00"
+        },
+        {
+          "doi": "10.1016/j.joi.2012.01.002",
+          "title": "Betweenness centrality as a driver of preferential attachment in the evolution of research collaboration networks",
+          "author": "Abbasi",
+          "year": 2012,
+          "locator": "https://api.crossref.org/works/10.1016/j.joi.2012.01.002#/message",
+          "response_sha256": "92d48fba2b3091a336fc3d62d8427990a746e6a29c33ff4dff1fc547e5b1bc7a",
+          "captured": "2026-12-13T02:41:50.337416+00:00"
+        },
+        {
+          "doi": "10.1038/30918",
+          "title": "Collective dynamics of ‘small-world’ networks",
+          "author": "Watts",
+          "year": 1998,
+          "locator": "https://api.crossref.org/works/10.1038/30918#/message",
+          "response_sha256": "101572f64dba961ba4b6b9dfbedf8b3893f0a778f8239cf7ab2e83868be36140",
+          "captured": "2026-12-13T02:41:50.968572+00:00"
+        },
+        {
+          "doi": "10.1007/s11192-010-0326-1",
+          "title": "Mining citation information from CiteSeer data",
+          "author": "Fiala",
+          "year": 2010,
+          "locator": "https://api.crossref.org/works/10.1007/s11192-010-0326-1#/message",
+          "response_sha256": "94052913aa14b8bdd2a54f5a36549543f24cc08c701db9d922558796fc71adc9",
+          "captured": "2026-12-13T02:41:50.949867+00:00"
+        }
+      ],
+      "detail": "10.1038/srep06496 (R27) HTTP 429. Other ten DOI lookups retained."
+    }
+  },
+  "queries": [
+    {
+      "id": "Q1",
+      "source": "Crossref",
+      "fields": [
+        "title"
+      ],
+      "terms": [
+        "scientific collaboration"
+      ],
+      "years": [
+        2010,
+        2014
+      ]
+    },
+    {
+      "id": "Q2",
+      "source": "Crossref",
+      "fields": [
+        "title"
+      ],
+      "terms": [
+        "co-authorship",
+        "research collaboration"
+      ],
+      "years": [
+        2010,
+        2014
+      ]
+    }
+  ],
+  "baseline_queries": 1
+}

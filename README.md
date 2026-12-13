@@ -34,3 +34,7 @@
 | [科研选题与创新性核查](projects/research-novelty/README.md) | 将备选课题与近邻工作比较，区分已覆盖问题和仍需验证的假设。 | [题面](https://play.bohrium.com/challenge/challenge-041f89c5) |
 | [学术演示文稿模板适配](projects/slide-adapter/README.md) | 迁移可编辑的演示内容，检查目标母版、版式和导出预览。 | [题面](https://play.bohrium.com/challenge/ppt-710fbc72) |
 | [系统性文献综述](projects/systematic-review/README.md) | 区分文献记录、报告与研究，复核筛选计数、纳排理由和证据表。 | [题面](https://play.bohrium.com/challenge/challenge-51977f9b) |
+| [批注与版本核对](projects/reading-annotations/README.md) | 回查同一论文的首页摘要和第八页，区分换版和同版内部数值冲突。 | [题面](https://play.bohrium.com/challenge/challenge-c050aaed) |
+| [实验异常与重复测量](projects/experiment-anomaly/README.md) | 用 NIST 载荷传感器数据辨别最大读数与最大重复测量差异。 | [题面](https://play.bohrium.com/challenge/challenge-8354c69a) |
+| [检索覆盖与遗漏分析](projects/search-coverage/README.md) | 用独立参考集对照两轮补检，单列已返回但身份有争议的文献。 | [题面](https://play.bohrium.com/challenge/challenge-0467f5db) |
+| [论文论证审查](projects/argument-review/README.md) | 对照两个公开版本的摘要，逐处检验引文归属。 | [题面](https://play.bohrium.com/challenge/challenge-16d4414d) |

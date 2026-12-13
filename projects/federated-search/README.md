@@ -28,8 +28,16 @@ python -m pytest -q -p no:cacheprovider
 - Europe PMC 的保留响应来自官方小写 `/europepmc/` 路径，对同一 DOI 的精确查询返回一条记录。[官方接口说明](https://dev.europepmc.org/RestfulWebService) · [保留响应](examples/retained/europepmc-1.json)
 - PLOS 快照保留源页面的引用元数据，移除了 HTML 布局和正文。[论文一](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0265545) · [论文二](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0127390)
 
+## 同一 DOI 下的版本核对
+
+```sh
+python skill/scripts/replay.py examples/manifest-versions.json --out build/versions.json
+```
+
+[Adam v1](https://arxiv.org/abs/1412.6980v1) 和 [Adam v9](https://arxiv.org/abs/1412.6980v9) 的页面共用 DOI。示例从每页摘录题名、版本链接和 DOI，附原始网页元素定位。查看 `deduplication` 下的 `review_revision`，两版分别保留，状态为 `partial`，需要按研究问题决定是否合并计数。记录中的 `pointer` 指向保留的 JSON，`original_field_locator` 指向原网页。脚本识别 arXiv 版本链接，其他版本体系仍需人工判断。
+
 ## Skill 使用
 
 入口见 [skill/SKILL.md](skill/SKILL.md)，字段映射及离线输入格式见 [skill/REPLAY.md](skill/REPLAY.md)。`skill/` 是 Harbor 提交目录。平台按实际案例运行程序，目录中只包含 Skill 与其运行说明。
 
-运行时为每个来源保留真实查询及其返回页，使用本地路径装配清单。手工适配其他格式时，保留原始数据位置和字段对应关系。只对可信的共同标识符自动归并。标题经规范化后相同但身份未确认，以及标识符冲突，都会进入复核。复核所需的论文或完整数据由实际任务提供。公开示例测量重放结果，平台固定案例与评测成绩有待正式运行确认。
+运行时为每个来源保留真实查询及其返回页，使用本地路径装配清单。手工适配其他格式时，保留原始数据位置和字段对应关系。只对可信的共同标识符自动归并。标题经规范化后相同但身份未确认，以及标识符冲突，都会进入复核。复核所需的论文或完整数据由实际任务提供。公开示例仅测量本地重放结果。

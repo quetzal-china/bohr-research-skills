@@ -12,6 +12,16 @@
 2. 打开[月度均值和样本 SD 图](examples/monthly.svg)及[月度标记证据](examples/monthly-evidence.json)，搜索 `"x": "Jun"`。6 月有 9/30 条有效日记录。按其 `keys` 查回 [原始 CSV](examples/airquality.csv) 的 `rownames` 并重算，均值为 29.444 ppb，样本标准差为 18.208 ppb。误差线表达日测值离散度。
 3. 运行 `python -B examples/demo.py --out demo-output` 复画三张图。脚本独立统计 116 个实测、37 个缺测和 17 条反例的跨越连线，并读取最终 SVG 坐标逆算 6 月均值。SVG 可用浏览器直接打开，也可在矢量编辑器中编辑。
 
+## 相邻刻度能读出不同的数吗？
+
+[Mauna Loa 的 2024 年月均 CO₂ 观测](examples/mauna-loa-2024.csv)使用小数年份。第二季度三个观测分别为 426.51、426.90、426.91 ppm。把坐标统一舍入到三位有效数字，横轴六个读数都会变成同一个值，纵轴也会出现重复。程序按相邻刻度的间距选择显示精度。对于较大基数上的微小变化，若轴上另列了偏移量，须按轴上公式加回该数。
+
+```sh
+python -B skill/plot.py examples/mauna-loa-2024.csv co2-figure --mode time --time-type numeric --x 'decimal date' --y average --key month --max-gap 0.09 --xlabel 'Decimal year' --ylabel 'CO2 (ppm)' --title 'Mauna Loa monthly CO2'
+```
+
+回归测试分别绘制全年和第二季度，从最终 SVG 的可见刻度和圆点位置逆算时间及浓度。示例保留 NOAA Global Monitoring Laboratory [Mauna Loa 月均数据](https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.csv)原表表头及 2024 年 12 行，使用 `average` 列。数据提供方为 NOAA GML（Xin Lan 等），[观测与处理说明](https://gml.noaa.gov/ccgg/trends/)。源文件会修订，所用整表 SHA-256 为 `163cadae3baa6dec7d3ae066108b50d1018a78447b1b6fc2b6e3936465549d16`。
+
 ## 自己的数据
 
 ```sh

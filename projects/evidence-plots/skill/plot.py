@@ -155,6 +155,28 @@ def data_marks(rows, mode, max_gap, comparison=False, aggregate=None):
     return marks
 
 
+def numeric_ticks(values, max_chars):
+    """Resolve adjacent ticks and bound rounding error to 1% of one interval."""
+    values = sorted(set(values))
+    gap = min((b - a for a, b in zip(values, values[1:])), default=0)
+
+    def labels_for(offset):
+        for precision in range(3, 18):
+            labels = [format(value - offset, f".{precision}g") for value in values]
+            if all(abs(float(label) + offset - value) <= gap * .01
+                   for value, label in zip(values, labels)):
+                return labels
+        return [repr(value - offset) for value in values]
+
+    labels = labels_for(0)
+    offset = 0
+    if gap and max(map(len, labels)) > max_chars and abs(values[0]) > 100 * gap:
+        relative = labels_for(values[0])
+        if max(map(len, relative)) < max(map(len, labels)):
+            offset, labels = values[0], relative
+    return list(zip(values, labels)), offset
+
+
 def svg_plot(rows, marks, mode, title, xlabel, ylabel, width_mm, comparison=False, time_type="date", aggregate=None):
     series = list(dict.fromkeys(row["series"] for row in rows))
     series_positions = {name: i for i, name in enumerate(series)}
@@ -228,6 +250,7 @@ def svg_plot(rows, marks, mode, title, xlabel, ylabel, width_mm, comparison=Fals
         y_max += step
     y = lambda value: bottom - (value - y_min) / (y_max - y_min) * (bottom - top)
 
+    x_offset = 0
     if mode == "group":
         positions = {name: left + (i + .5) * (right - left) / len(categories) for i, name in enumerate(categories)}
         x = positions.__getitem__
@@ -244,13 +267,18 @@ def svg_plot(rows, marks, mode, title, xlabel, ylabel, width_mm, comparison=Fals
             compact = date.fromordinal(days[0]).year == date.fromordinal(days[-1]).year
             xticks = [(value, date.fromordinal(value).isoformat()[5 if compact else 0:]) for value in days]
         else:
-            xticks = [(value, f"{value:.3g}") for value in ticks]
+            xticks, x_offset = numeric_ticks(ticks, 9)
 
-    for i in range(round((y_max - y_min) / step) + 1):
-        value = y_min + i * step
+    yticks, y_offset = numeric_ticks(
+        [y_min + i * step for i in range(round((y_max - y_min) / step) + 1)], 7)
+    if x_offset:
+        text(right, 98, f"X = {x_offset} + tick", 14, text_anchor="end")
+    if y_offset:
+        text(left, 98, f"Y = {y_offset} + tick", 14)
+    for value, label in yticks:
         py = y(value)
         line(svg, left, py, right, py, GRID)
-        text(left - 12, py + 5, f"{value:.3g}", 14, text_anchor="end")
+        text(left - 12, py + 5, label, 14, text_anchor="end")
     line(svg, left, top, left, bottom, INK)
     line(svg, left, bottom, right, bottom, INK)
     for pos, label in xticks:
@@ -317,7 +345,8 @@ def svg_plot(rows, marks, mode, title, xlabel, ylabel, width_mm, comparison=Fals
         for label in group_lines:
             text(left, py, label, 14)
             py += 22
-    scales = {"plot_box": [left, top, right, bottom], "y_limits": [y_min, y_max], "x_ticks": xticks}
+    scales = {"plot_box": [left, top, right, bottom], "y_limits": [y_min, y_max],
+              "x_ticks": xticks, "y_ticks": yticks, "x_tick_offset": x_offset, "y_tick_offset": y_offset}
     if mode == "group":
         scales["group_x"] = positions
     else:

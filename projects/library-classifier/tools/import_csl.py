@@ -25,7 +25,8 @@ BODY = re.compile(
     r"^(?:(?:\d+(?:\.\d+)*\.?\s+)?(?:introduction|references|bibliography|literature cited)"
     r"\s*(?:[:：.]|$)|(?:abstract|摘要|参考文献)(?:\s|[:：.]|$))", re.I
 )
-CSL_KINDS = {"article-journal": "paper", "paper-conference": "conference", "thesis": "thesis",
+CSL_KINDS = {"article-journal": "paper", "journal-article": "paper",
+             "paper-conference": "conference", "thesis": "thesis",
              "dataset": "data", "software": "code"}
 
 
@@ -79,7 +80,7 @@ def front_text(path):
         if (program := shutil.which("pdftotext")) is None:
             return None, "pdftotext_not_available"
         result = subprocess.run(
-            [program, "-f", "1", "-l", "1", "-enc", "UTF-8", "-layout", str(path), "-"],
+            [program, "-f", "1", "-l", "1", "-enc", "UTF-8", "-raw", str(path), "-"],
             capture_output=True, check=False, timeout=15,
         )
         if result.returncode:
@@ -88,6 +89,18 @@ def front_text(path):
     else:
         with path.open("rb") as file:
             raw = file.read(MAX_TEXT_BYTES + 1)
+    # Poppler's raw reading order keeps narrow DOI sidebars separate.
+    # The rotated arXiv stamp appears after body text. Accept only a complete
+    # version/category/date stamp at the end of the first page.
+    stamp = None
+    if path.suffix.lower() == ".pdf":
+        page = raw.decode("utf-8-sig").rstrip().splitlines()
+        if len(page) >= 5:
+            tail = " ".join(part.strip() for part in page[-5:])
+            pattern = rf"arXiv:({ARXIV_VALUE}) \[[a-zA-Z.-]+\] \d{{1,2}} [A-Za-z]{{3}} \d{{4}}"
+            if match := re.fullmatch(pattern, tail, flags=re.I):
+                if re.search(r"v\d+$", match[1], flags=re.I):
+                    stamp = (len(page) - 4, page[-5].strip())
     if len(raw) > MAX_TEXT_BYTES:
         # Never decode a split character or accept a clipped DOI as a whole line.
         end = max(raw.rfind(b"\n", 0, MAX_TEXT_BYTES), raw.rfind(b"\r", 0, MAX_TEXT_BYTES))
@@ -100,6 +113,8 @@ def front_text(path):
             break
         if line:
             lines.append((number, line))
+    if stamp and stamp not in lines:
+        lines.append(stamp)
     return lines, None if lines else "no_front_matter_text"
 
 
@@ -113,7 +128,7 @@ def signatures(lines):
 
 
 def file_locator(path, line):
-    area = "page 1 extracted text" if path.suffix.lower() == ".pdf" else "text"
+    area = "page 1 pdftotext -raw" if path.suffix.lower() == ".pdf" else "text"
     return f"{path.as_posix()}#{area}, line {line}"
 
 
@@ -295,9 +310,17 @@ def import_csl(source, csl, output):
         title_rows = {i for start in range(len(title_lines))
                       for end in range(start + 1, min(start + 3, len(title_lines)) + 1)
                       if " ".join(title_lines[start:end]) == title for i in range(start, end)}
+        def corroborates(line):
+            if in_front(words(first), words(line)):
+                return True
+            # Superscript affiliation numbers touch the surname in raw PDFs.
+            if path.suffix.lower() != ".pdf":
+                return False
+            return bool(re.search(rf"(?:^| ){re.escape(words(first))}[0-9]{{1,2}}(?: |$)", words(line)))
+
         author_line = next((number for i, (number, line) in enumerate(lines[:12])
                             if i not in title_rows and number not in ids.values()
-                            and words(first) and in_front(words(first), words(line))), None)
+                            and words(first) and corroborates(line)), None)
         if (len(title.replace(" ", "")) < 8 or not first or title not in visible_titles
                 or author_line is None):
             entry["status"] = "title_or_author_not_corroborated"

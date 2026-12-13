@@ -37,7 +37,7 @@ python tools/import_csl.py --source incoming --csl library-export.json --out cat
 python skill/scripts/organize.py plan --source incoming --metadata catalog-import/inventory.json --output organized
 ```
 
-先打开 `catalog-import/import-review.json`，逐条查看已关联文献和待核对项。导入器要求首页前部有明确的 DOI 或 arXiv 标识，同时核对标题，并在标题和标识之外查找登记的第一作者姓氏或机构名。该线索无法证明作者顺序。从摘要、引言或参考文献标记起的内容不参与匹配。相同标题可以作为核对提示。同一标识对应多条登记、版本不符、缺少证据和扫描件均保留待核对。找到有效关联后，书目信息来自 CSL-JSON，每个字段附导出位置与文档关联证据。工具在新目录写入索引，输入文件和原有登记数据不发生变化。[CSL-JSON 格式](https://github.com/citation-style-language/schema/blob/master/schemas/input/csl-data.json)
+先打开 `catalog-import/import-review.json`，逐条查看已关联文献和待核对项。导入器要求首页前部有明确的 DOI 或 arXiv 标识，同时核对标题，并在标题和标识之外查找登记的第一作者姓氏或机构名。该线索无法证明作者顺序。遇到摘要、引言或参考文献标记后停止读取正文。PDF 另核对首页末尾的完整 arXiv 版本、分类与日期印章。PDF 行号对应 pdftotext -raw 的输出。相同标题可以作为核对提示。同一标识对应多条登记、版本不符、缺少证据和扫描件均保留待核对。找到有效关联后，书目信息来自 CSL-JSON，每个字段附导出位置与文档关联证据。工具在新目录写入索引，输入文件和原有登记数据不发生变化。[CSL-JSON 格式](https://github.com/citation-style-language/schema/blob/master/schemas/input/csl-data.json)
 
 可以复跑一组有公开书目出处、用自编卡片模拟本地文件的冷启动对照。6 份文件中，前部标识明确的 2 份关联成功，整理索引从 0 个增加到 14 个可核对字段，另外 4 份存为待核对。示例还核验了所有源文件的哈希。也可传入自己保存的 arXiv v1 原文检查 PDF 提取。[arXiv v1](https://arxiv.org/abs/1706.03762v1) · [NeurIPS](https://papers.nips.cc/paper_files/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html) · [Crossref](https://api.crossref.org/works/10.1145/1327452.1327492) · [ACL Anthology](https://aclanthology.org/N19-1423/)
 

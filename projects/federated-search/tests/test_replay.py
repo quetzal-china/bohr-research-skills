@@ -98,3 +98,44 @@ def test_mixed_and_missing_local_sources(tmp_path):
 def test_exact_doi_normalization():
     assert normalize_doi(" https://dx.doi.org/10.12345/TEST%3A2 ") == "10.12345/test:2"
     assert normalize_doi("described in 10.1234/abc") is None
+
+
+def test_public_revision_pages_retain_original_field_locations():
+    result = replay(ROOT / "examples" / "manifest-versions.json")
+    assert result["status"] == "partial"
+    assert result["coverage"]["unique_works"] == 2
+    assert result["uncertainty"]["identity_review_count"] == 1
+    event, = result["deduplication"]
+    assert event["action"] == "review_revision"
+    assert {p["arxiv_revision"] for p in event["partitions"]} == {"1412.6980v1", "1412.6980v9"}
+    for work in result["works"]:
+        fields = work["fields"]
+        assert work["identifiers"]["doi"] == "10.48550/arxiv.1412.6980"
+        assert work["work_id"].endswith("#arxiv:" + fields["url"]["value"].split("/")[-1])
+        for name, field in fields.items():
+            obs = field["selected"]
+            data = json.loads((ROOT / "examples" / obs["snapshot_path"]).read_text(encoding="utf-8"))
+            assert obs["pointer"] == "/records/0/" + name
+            assert data["records"][0][name] == obs["raw"]
+            assert obs["original_field_locator"]["url"] == fields["url"]["value"]
+        assert fields["doi"]["selected"]["original_field_locator"]["selector"] == "a#arxiv-doi-link"
+
+
+def test_same_revision_merges_but_unknown_does_not_bridge_revisions(tmp_path):
+    ids = {"doi": "10.48550/arxiv.1412.6980", "pmid": "1", "pmcid": "PMC2"}
+    records = [
+        {**ids, "url": "https://arxiv.org/abs/1412.6980v1"},
+        {**ids, "url": "https://arxiv.org/pdf/1412.6980v1.pdf?x=1"},
+        {**ids, "url": "https://arxiv.org/html/1412.6980v9#x"},
+        {**ids, "url": "https://arxiv.org/abs/1412.6980"},
+    ]
+    queries = [{"id": "revision", "source": "normalized", "path": "records.json"}]
+    for order in [records, records[::-1]]:
+        write_json(tmp_path / "records.json", {"records": order})
+        result = run_manifest(tmp_path, queries)
+        assert result["status"] == "partial"
+        assert {w["work_id"]: len(w["row_ids"]) for w in result["works"]} == {
+            "doi:10.48550/arxiv.1412.6980#arxiv:1412.6980v1": 2,
+            "doi:10.48550/arxiv.1412.6980#arxiv:1412.6980v9": 1,
+            "doi:10.48550/arxiv.1412.6980": 1,
+        }

@@ -1,0 +1,30 @@
+# 检索补充后，哪篇论文真的找回来了？
+
+[工作流](skill/SKILL.md) · [输入模板与判断口径](skill/METHOD.md) · [示例原始字段与来源](examples/collaboration.json)
+
+用独立的已知文献清单核对检索结果。每篇论文都留下一条查询历史，能看出检索条件挡掉了哪些记录，以及哪些身份冲突需要人来判断。离线运行，Python 3.10+。测试另需 pytest。
+
+```sh
+python examples/demo.py
+python skill/scripts/audit.py examples/collaboration.json --out reports/coverage.json
+python tools/pack_check.py
+python -m pytest -q
+```
+
+## 用真实书目复盘一次漏检
+
+研究问题限定在 [Šubelj 等的论文](https://doi.org/10.1371/journal.pone.0127390)参考文献 20–27 中，哪些 2010–2014 年的工作涉及科研合作或合著网络？先按[出版商 XML](https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0127390&type=manuscript)逐项核对题名，冻结 20、21、22、23、24、26 六条。25 关注引用动力学，27 关注数据库引文拓扑，均不纳入。这里按题录层面判断相关性。
+
+另按 DOI 获取 Crossref 元数据，范围为 11、20–27、32、35。第 27 条请求返回 HTTP 429，其余十条的题名、首作者、年份、DOI、原始响应哈希与访问时间均在示例 JSON。可按每条 locator 的 URL 重新获取，字段路径见 METHOD.md。在线数据可能更新。仅在这十条快照上做本地标题筛选，年份限定 2010–2014。语料有意包含已知项，不能据此推断真实数据库检索覆盖率。
+
+| 路径 | 标题短语，任选其一 | 新增确认 | 累计 |
+|---|---|---|---|
+| 初查 | scientific collaboration | 20、24 | 2/6 |
+| 初查后选择 A | scientific cooperation、collaboration network | 26 | 3/6 |
+| 初查后选择 B | co-authorship、research collaboration | 22、26 | 4/6 |
+
+两条路径各用两轮、三个短语，复用同一个参考集、同一批元数据。B 针对遗漏题名回顾性设计。[第 22 条](https://doi.org/10.1140/epjb/e2011-10746-5)使用合著网络的说法，A 的短语都没出现。第 26 条用 research collaboration，两个补检方案都能找到。补检 B 新增 2/6，较 A 多 1/6。本例展示诊断方法，没有以盲测验证泛化。
+
+**为什么有两条仍待核？** 初查返回四行，只有两行得到确认。[第 21 条](https://doi.org/10.1371/journal.pone.0094429)的引文首作者 Levnajić 与 Crossref 所列 Lužar 不同。[第 23 条](https://doi.org/10.1007/s11192-011-0439-1)的同一 DOI 对应两种题名。继续换词不能解除这两处歧义。先查原文署名页、出版记录与勘误，再记录裁决。审计报告中的 residual 是尚未确认项，包含这两条已返回的记录。
+
+换用自己的数据时，从 METHOD.md 的最小示例开始。保留独立参考清单及原始定位，分开保存查询结果、筛选依据与人工裁决。命令行仅写新文件。
