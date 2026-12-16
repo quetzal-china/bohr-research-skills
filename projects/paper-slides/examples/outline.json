@@ -1,0 +1,119 @@
+{
+  "audience": "Natural language processing seminar",
+  "max_slides": 5,
+  "seconds": 180,
+  "slides": [
+    {
+      "role": "research question",
+      "seconds": 18,
+      "fields": {
+        "Title": "What did BERT learn from each task?",
+        "Subtitle": "A closer look at the ablation study on the development set",
+        "Source": "Devlin et al. (2019), BERT, version 2, section 5.1 and Table 5"
+      },
+      "notes": "Ask the audience which task they expect to depend most on access to context from both sides of a token.",
+      "refs": [
+        "method"
+      ]
+    },
+    {
+      "role": "design",
+      "seconds": 38,
+      "fields": {
+        "Title": "The first comparison removes one task",
+        "Subtitle": "The authors kept the training data, model size and fine-tuning procedure fixed",
+        "Reading": "How much does next sentence prediction help?",
+        "Caveat": "The No NSP model learns to predict masked words without predicting whether one sentence follows another.",
+        "Source": "Devlin et al. (2019), BERT, version 2, page 8, section 5.1"
+      },
+      "refs": [
+        "method"
+      ],
+      "notes": "Compare the first two rows of the ablation table. Start with a sentence pair task, then check whether the same pattern appears in question answering."
+    },
+    {
+      "role": "primary contrast",
+      "seconds": 48,
+      "fields": {
+        "Title": "QNLI accuracy fell by [[a1 minus b1]] percentage points",
+        "Subtitle": "Removing next sentence prediction also cost [[a4 minus b4]] F1 points on SQuAD",
+        "Caveat": "QNLI scores sentence selection. SQuAD scores the answer span. Each row compares the two models on one task.",
+        "Source": "Devlin et al. (2019), BERT, version 2, Table 5, rows 1 and 2"
+      },
+      "matrix": {
+        "label": "Development metric",
+        "conditions": [
+          "BERT base",
+          "No NSP"
+        ],
+        "rows": {
+          "QNLI accuracy (%)": [
+            "a1",
+            "b1"
+          ],
+          "SQuAD F1": [
+            "a4",
+            "b4"
+          ]
+        }
+      },
+      "notes": "Read each row across. The difference is absolute within that metric. The table gives no confidence interval for these differences.",
+      "limits": [
+        "Do not pool F1 points and percentage points."
+      ]
+    },
+    {
+      "role": "competing explanation",
+      "seconds": 43,
+      "fields": {
+        "Title": "Adding a BiLSTM raised SQuAD F1 by [[d4 minus c4]] points",
+        "Subtitle": "Both variants use left-to-right pretraining without next sentence prediction",
+        "Caveat": "The BiLSTM enters at fine-tuning. QNLI accuracy fell by [[c1 minus d1]] percentage points.",
+        "Source": "Devlin et al. (2019), BERT, version 2, Table 5, rows 3 and 4"
+      },
+      "matrix": {
+        "label": "Development metric",
+        "conditions": [
+          "LTR + no NSP",
+          "+ BiLSTM"
+        ],
+        "rows": {
+          "QNLI accuracy (%)": [
+            "c1",
+            "d1"
+          ],
+          "SQuAD F1": [
+            "c4",
+            "d4"
+          ]
+        }
+      },
+      "notes": "Both values of [[b1]] appear in the source. The previous slide used this number for QNLI accuracy. Here the same value is a SQuAD F1 score under a different model.",
+      "refs": [
+        "d4",
+        "method"
+      ]
+    },
+    {
+      "role": "limits",
+      "seconds": 33,
+      "fields": {
+        "Title": "The added layer recovered part of the SQuAD loss",
+        "Subtitle": "The left-to-right model with a BiLSTM scored [[d4]] on SQuAD, compared with [[b4]] for the bidirectional model without next sentence prediction",
+        "Reading": "The remaining gap was [[b4 minus d4]] F1 points",
+        "Caveat": "These models differ in pretraining objective and context. A new experiment would need to separate the two effects.",
+        "Source": "Devlin et al. (2019), BERT, version 2, section 5.1 and Table 5"
+      },
+      "notes": "Ask which change could isolate the role of right context. Keep the data and evaluation split fixed in a follow-up experiment.",
+      "refs": [
+        "method"
+      ],
+      "limits": [
+        "A descriptive gap between these systems cannot isolate a single mechanism."
+      ]
+    }
+  ],
+  "source_versions": {
+    "https://arxiv.org/pdf/1810.04805v2": "v2"
+  }
+}

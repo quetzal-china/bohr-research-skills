@@ -1,0 +1,50 @@
+{
+  "id": "periodic-guard-v1",
+  "hypothesis": "At the stated ceiling, an extra grid selected from the finite menu can remove all undetected aliasing in the declared single-mode family.",
+  "low": 1,
+  "high": 64,
+  "primary": [
+    8,
+    16
+  ],
+  "extra_min": 9,
+  "extra_max": 32,
+  "controls": [
+    0,
+    1,
+    16
+  ],
+  "plans": {
+    "A": [],
+    "B": [
+      24
+    ]
+  },
+  "phases": [
+    0,
+    0.37
+  ],
+  "outside": [
+    0.5,
+    48.5,
+    176,
+    352
+  ],
+  "tolerance": 1e-10,
+  "cap": 48,
+  "slot": [
+    0,
+    48
+  ],
+  "fixed_unit": "one fresh function evaluation; serial per input, no reuse",
+  "objective": [
+    "missed severe modes",
+    "other referrals",
+    "cost",
+    "id"
+  ],
+  "decision": "Return the 16-grid result only when all grid means agree to tolerance. Count every disagreement as referral, recording separately the ones with correct primary output.",
+  "gold": "For integer k and zero phase, the n-point mean equals 1 if n divides k and otherwise 0. True integral is 0 for k>0 and 1 for k=0.",
+  "stop": "Abort on nonfinite, unexpected control, or in-domain disagreement with analytic oracle.",
+  "note": "Locally frozen teaching design, no external registry. No wall time, precision certification or cash costs inferred."
+}

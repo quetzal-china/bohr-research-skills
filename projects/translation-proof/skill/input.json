@@ -1,0 +1,9 @@
+{
+  "document": "Illustrative notebook, page 3",
+  "revision": "2026-01",
+  "terms": [{"en":"layer", "zh":["薄层","层"]}],
+  "segments": [
+    {"id":"P1", "locator":"p. 3, sentence 1", "source":"The layer could be thinner than 5 μm [2]."},
+    {"id":"P2", "locator":"p. 3, sentence 2", "source":"The limit is x < 5.", "fixed":["x < 5"]}
+  ]
+}

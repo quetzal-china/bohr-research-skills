@@ -1,0 +1,71 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BERT 表 5 的两处 84.9</title>
+<style>
+*{box-sizing:border-box}
+body{color:#18383b;background:#fbfaf7;max-width:960px;margin:auto;padding:5vw 24px;font:17px/1.75 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{font-size:14px;border-bottom:1px solid;padding-bottom:.55em}
+h1{font:600 clamp(29px,4vw,46px)/1.4 "Songti SC",serif;margin:.65em 0 .23em}
+h2{font-size:1.15em}p{margin:.5em 0 1em}
+button,select{font:inherit;color:inherit;background:transparent;border:1px solid #7a9c93;padding:.32em .7em;cursor:pointer}
+button[aria-pressed=true]{background:#10654f;color:#fff}button:hover,select:hover{outline:1px solid #10654f}
+fieldset{border:none;margin:1.5em 0;padding:0;display:flex;gap:.5rem;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:clamp(14px,2vw,19px)}
+th,td{padding:10px 12px;border-bottom:1px solid #adc8c4}
+th:first-child{text-align:left}
+thead{color:white;background:#18383b}
+.focus{background:#d6eae3;font-weight:650}.other{background:#f3e4d0}
+article{padding:.8em 1em;margin:1.3em 0;background:#edf4f1}
+article[data-status="mismatch"]{background:#f6ecdc}
+article h2{margin:0}aside{font-size:.9em}
+a{color:#10654f}
+@media(max-width:630px){
+ body{padding:28px 16px}th,td{padding:7px 4px;font-size:12px}th{font-weight:550}thead th:nth-child(4),thead th:nth-child(5),tbody td:nth-child(4),tbody td:nth-child(5){display:none}button{font-size:15px}
+}
+</style>
+<header>BERT　/　开发集消融实验　/　表 5</header>
+<h1>两页都写了 84.9，出处相同吗？</h1>
+<p>第 3 页讨论去掉下一句预测的影响，第 4 页考察加上 BiLSTM 后的变化。切换页码看原始单元，试试把两处数字对调。</p>
+<fieldset><legend>演示页</legend>
+<button aria-pressed="true" type="button" id="p3">第 3 页 · QNLI</button>
+<button aria-pressed="false" type="button" id="p4">第 4 页 · SQuAD</button>
+<label>论文版本 <select id="rev"><option value="2">v2</option><option value="1">v1</option></select></label>
+</fieldset>
+<table aria-label="BERT 开发集指标"><thead><tr><th>模型条件</th><th>MNLI-m<br>准确率</th><th>QNLI<br>准确率</th><th>MRPC<br>准确率</th><th>SST-2<br>准确率</th><th>SQuAD<br>F1</th></tr></thead><tbody id="grid"></tbody></table>
+<small>准确率列单位均为 %。窄屏省略 MRPC、SST-2 两列。绿色为当前引用位置，浅棕色标记另一处 84.9。</small>
+<p><label><input type="checkbox" id="swap"> 模拟错引另一处 84.9</label></p>
+<article aria-live="polite" id="answer"><h2 id="title"></h2><div id="reason"></div></article>
+<aside>出处　<a id="link" target="_blank" rel="noreferrer"></a>。两版表格逐项相同，页码不同。示例用人工错位检验来源键，不估算实际误差率。</aside>
+<script>
+const rows=[["BERT base",84.4,88.4,86.7,92.7,88.5],["No NSP",83.9,84.9,86.5,92.6,87.9],["LTR + no NSP",82.1,84.3,77.5,92.1,77.8],["+ BiLSTM",82.1,84.1,75.7,91.6,84.9]]
+const $=id=>document.getElementById(id)
+let mode=0
+function show(){
+ const v=$('rev').value, page=v==='1'?11:8, wrong=$('swap').checked
+ $('p3').setAttribute('aria-pressed',mode===0)
+ $('p4').setAttribute('aria-pressed',mode===1)
+ const [r,c]=[[1,2],[3,5]][wrong?1-mode:mode]
+ const body=$('grid')
+ body.replaceChildren()
+ for(const [i,arr] of rows.entries()){
+  const tr=document.createElement('tr')
+  for(const [j,val] of arr.entries()){
+   const cell=document.createElement(j===0?'th':'td')
+   cell.textContent=val
+   if(val===84.9)cell.className=(r===i&&c===j)?'focus':'other'
+   tr.append(cell)
+  }
+  body.append(tr)
+ }
+ const model=rows[r][0],metric=c===2?'QNLI 准确率':'SQuAD F1'
+ $('answer').dataset.status=wrong?'mismatch':'match'
+ $('title').textContent=wrong?'数字相同，但模型和指标都错了':mode===0?'QNLI 准确率下降 3.5 个百分点':'SQuAD F1 提高 7.1 分'
+ $('reason').textContent='当前引用 '+model+' 的 '+metric+'。'+(wrong?'这条来源无法支持第 '+(3+mode)+' 页的结论。':mode===0?'88.4% 减去 84.9%，得到 3.5 个百分点。':'84.9 减去 77.8，得到 7.1 分。')
+ $('link').href='https://arxiv.org/pdf/1810.04805v'+v+'#page='+page
+ $('link').textContent='Devlin 等，BERT v'+v+'，第 '+page+' 页，表 5'
+}
+$('p3').onclick=()=>{mode=0;show()}
+$('p4').onclick=()=>{mode=1;show()}
+$('rev').onchange=$('swap').onchange=show
+show()
+</script></html>

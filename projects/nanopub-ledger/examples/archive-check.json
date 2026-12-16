@@ -1,0 +1,286 @@
+{
+  "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+pl_name%2Cpl_rade%2Cpl_radeerr1%2Cpl_radeerr2%2Cpl_masse%2Cpl_masseerr1%2Cpl_masseerr2%2Cpl_refname+from+ps+where+hostname%3D%27TRAPPIST-1%27+order+by+pl_name%2Cpl_refname&format=json",
+  "sha256": "3a2b39f5b37f6b6188eb6ef0e638e59549155803c1d5711cca8432bff9a107ce",
+  "comparisons": [
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 b",
+      "locator": "/6/pl_masse",
+      "values": [
+        "1.01700000",
+        "0.14300000",
+        "0.15400000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 b",
+      "locator": "/6/pl_rade",
+      "values": [
+        "1.12100000",
+        "0.03200000",
+        "0.03100000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 c",
+      "locator": "/14/pl_masse",
+      "values": [
+        "1.15600000",
+        "0.13100000",
+        "0.14200000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 c",
+      "locator": "/14/pl_rade",
+      "values": [
+        "1.09500000",
+        "0.03100000",
+        "0.03000000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 d",
+      "locator": "/19/pl_masse",
+      "values": [
+        "0.29700000",
+        "0.03500000",
+        "0.03900000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 d",
+      "locator": "/19/pl_rade",
+      "values": [
+        "0.78400000",
+        "0.02300000",
+        "0.02300000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 e",
+      "locator": "/24/pl_masse",
+      "values": [
+        "0.77200000",
+        "0.07500000",
+        "0.07900000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 e",
+      "locator": "/24/pl_rade",
+      "values": [
+        "0.91000000",
+        "0.02700000",
+        "0.02600000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 f",
+      "locator": "/29/pl_masse",
+      "values": [
+        "0.93400000",
+        "0.07800000",
+        "0.08000000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 f",
+      "locator": "/29/pl_rade",
+      "values": [
+        "1.04600000",
+        "0.03000000",
+        "0.02900000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 g",
+      "locator": "/34/pl_masse",
+      "values": [
+        "1.14800000",
+        "0.09500000",
+        "0.09800000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 g",
+      "locator": "/34/pl_rade",
+      "values": [
+        "1.14800000",
+        "0.03300000",
+        "0.03200000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 h",
+      "locator": "/38/pl_masse",
+      "values": [
+        "0.33100000",
+        "0.04900000",
+        "0.05600000"
+      ]
+    },
+    {
+      "source": "grimm",
+      "subject": "TRAPPIST-1 h",
+      "locator": "/38/pl_rade",
+      "values": [
+        "0.77300000",
+        "0.02700000",
+        "0.02600000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 b",
+      "locator": "/0/pl_masse",
+      "values": [
+        "1.37400000",
+        "0.06900000",
+        "0.06900000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 b",
+      "locator": "/0/pl_rade",
+      "values": [
+        "1.11600000",
+        "0.01200000",
+        "0.01400000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 c",
+      "locator": "/9/pl_masse",
+      "values": [
+        "1.30800000",
+        "0.05600000",
+        "0.05600000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 c",
+      "locator": "/9/pl_rade",
+      "values": [
+        "1.09700000",
+        "0.01200000",
+        "0.01400000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 d",
+      "locator": "/16/pl_masse",
+      "values": [
+        "0.38800000",
+        "0.01200000",
+        "0.01200000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 d",
+      "locator": "/16/pl_rade",
+      "values": [
+        "0.78800000",
+        "0.01000000",
+        "0.01100000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 e",
+      "locator": "/21/pl_masse",
+      "values": [
+        "0.69200000",
+        "0.02200000",
+        "0.02200000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 e",
+      "locator": "/21/pl_rade",
+      "values": [
+        "0.92000000",
+        "0.01200000",
+        "0.01300000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 f",
+      "locator": "/26/pl_masse",
+      "values": [
+        "1.03900000",
+        "0.03100000",
+        "0.03100000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 f",
+      "locator": "/26/pl_rade",
+      "values": [
+        "1.04500000",
+        "0.01200000",
+        "0.01300000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 g",
+      "locator": "/31/pl_masse",
+      "values": [
+        "1.32100000",
+        "0.03800000",
+        "0.03800000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 g",
+      "locator": "/31/pl_rade",
+      "values": [
+        "1.12900000",
+        "0.01300000",
+        "0.01500000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 h",
+      "locator": "/35/pl_masse",
+      "values": [
+        "0.32600000",
+        "0.02000000",
+        "0.02000000"
+      ]
+    },
+    {
+      "source": "agol",
+      "subject": "TRAPPIST-1 h",
+      "locator": "/35/pl_rade",
+      "values": [
+        "0.75500000",
+        "0.01400000",
+        "0.01400000"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "budget": 9,
+  "time_unit": "minute",
+  "cost_unit": "credits",
+  "source": "Illustrative numerical classroom reservation, not an external quote",
+  "parallel_policy": "serial",
+  "must_detect": [
+    "reference-drift",
+    "rounding"
+  ],
+  "other": [
+    "normal"
+  ],
+  "required_roles": [
+    "reference",
+    "test"
+  ],
+  "steps": {
+    "cal": {
+      "duration": 2,
+      "cost": 2,
+      "slots": [
+        [
+          0,
+          2
+        ]
+      ],
+      "role": "reference",
+      "flags": [
+        "reference-drift"
+      ],
+      "basis": "illustrative reference run"
+    },
+    "coarse": {
+      "duration": 4,
+      "cost": 4,
+      "slots": [
+        [
+          2,
+          10
+        ]
+      ],
+      "role": "test",
+      "flags": [],
+      "basis": "illustrative coarse test"
+    },
+    "full": {
+      "duration": 9,
+      "cost": 8,
+      "slots": [
+        [
+          2,
+          10
+        ]
+      ],
+      "role": "test",
+      "flags": [
+        "rounding"
+      ],
+      "basis": "illustrative exhaustive run"
+    },
+    "split": {
+      "duration": 5,
+      "cost": 5,
+      "slots": [
+        [
+          3,
+          8
+        ]
+      ],
+      "role": "test",
+      "flags": [
+        "rounding"
+      ],
+      "basis": "illustrative targeted test"
+    }
+  },
+  "plans": {
+    "v1": [
+      "cal",
+      "coarse"
+    ],
+    "v2": [
+      "cal",
+      "full"
+    ],
+    "v3": [
+      "cal",
+      "split"
+    ]
+  }
+}

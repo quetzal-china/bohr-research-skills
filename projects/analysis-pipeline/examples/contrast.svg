@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 268" role="img">
+<rect width="820" height="268" fill="#f8f8f5"/>
+<g font-family="sans-serif" font-size="16" fill="#193c39">
+<text x="22" y="32">Second level minus first (MPa)</text>
+<path d="M414 55v178" stroke="#637579"/>
+<text x="414" y="252" text-anchor="middle">0</text>
+<text x="22" y="87">All rows</text>
+<line x1="414" x2="209.0000" y1="82" y2="82" stroke="#a33117" stroke-width="2"/>
+<circle id="record" cx="209.0000" cy="82" r="7" fill="#a33117"><title>-4.221281632934479</title></circle>
+<text x="790" y="87" text-anchor="end">-4.22128</text>
+<text x="22" y="147">Each key per level</text>
+<line x1="414" x2="278.7967" y1="142" y2="142" stroke="#a33117" stroke-width="2"/>
+<circle id="within_level" cx="278.7967" cy="142" r="7" fill="#a33117"><title>-2.784054749826693</title></circle>
+<text x="790" y="147" text-anchor="end">-2.78405</text>
+<text x="22" y="207">Common keys</text>
+<line x1="414" x2="614.3462" y1="202" y2="202" stroke="#006b64" stroke-width="2"/>
+<circle id="common_key" cx="614.3462" cy="202" r="7" fill="#006b64"><title>4.125453127692308</title></circle>
+<text x="790" y="207" text-anchor="end">+4.12545</text>
+</g></svg>

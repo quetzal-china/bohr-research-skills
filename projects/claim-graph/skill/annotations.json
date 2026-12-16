@@ -1,0 +1,11 @@
+{
+  "case_id": "illustration",
+  "nodes": [
+    {"id":"A.t","kind":"sample","label":"短文本","mentions":[{"source_id":"A","paragraph_id":"p7","quote":"短文本"}]},
+    {"id":"A.m","kind":"method","label":"方法甲","mentions":[{"source_id":"A","paragraph_id":"p7","quote":"方法甲"}]}
+  ],
+  "claims": [
+    {"id":"E","from":"A.t","predicate":"uses","to":"A.m","role":"direct","condition":"示意实验","evidence":{"source_id":"A","paragraph_id":"p7","quote":"示意实验在短文本上使用方法甲。"}}
+  ],
+  "queries": [{"id":"Q","node":"A.m","predicate":"uses","direction":"to","question":"谁在使用方法甲？"}]
+}
