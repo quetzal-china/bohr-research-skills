@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同一组断纱数据，九个比较</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ee;color:#1c3739;font-family:system-ui,sans-serif;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.65}
+main{margin:0 auto;padding:26px clamp(14px,4vw,54px);max-width:1040px}
+header{display:flex;justify-content:space-between;border-bottom:2px solid;padding-bottom:10px;font:600 13px/1.6 monospace;letter-spacing:.05em}
+h1{font-family:Georgia,"Songti SC",serif;font-size:clamp(26px,4.2vw,44px);margin:.55em 0 .15em}p{margin:.5em 0 1em}
+fieldset{display:flex;gap:1em;flex-wrap:wrap;border:0;margin:0;padding:0;font-weight:600}
+input{accent-color:#146659}label{cursor:pointer}button{font:inherit;color:inherit}
+#headline{font-size:1.12em;font-weight:bold;padding:10px 0;color:#91410f}
+.row{background:transparent;width:100%;display:grid;grid-template-columns:150px 1fr 220px 82px;align-items:center;border:0;border-bottom:1px solid #cfdbd6;text-align:right;padding:8px 0;font-size:15px}
+button.row{cursor:pointer}button.row:hover,button[aria-pressed=true]{background:#dceae3}
+.row span:first-child{text-align:left;padding-left:5px}
+.head{border-top:1px solid #365550;font-size:14px;font-weight:bold}.axis{display:flex;justify-content:space-between;font-weight:400}
+.chart{position:relative;height:26px;background:linear-gradient(90deg,transparent calc(50% - .5px), #627472 calc(50% - .5px),#627472 calc(50% + .5px),transparent calc(50% + .5px))}
+.chart b{position:absolute;top:12px;height:3px;background:currentColor;color:#176a64}
+.chart i{position:absolute;top:8px;width:11px;height:11px;border-radius:50%;background:currentColor;color:#176a64;transform:translateX(-50%)}
+.mark b,.mark i{color:#ad480c}.number,.prob{padding-right:5px}
+aside{padding:14px;margin:16px 0 12px;background:#ebeee3;border-left:3px solid #166156}aside p{margin:.5em 0}ul{padding-left:20px}small{display:block}a{color:#165c56}h2{font-size:1.1em;margin:.2em 0}
+@media(max-width:720px){.row{grid-template-columns:106px 1fr 60px;font-size:13px}.number{grid-column:1/4;grid-row:2;padding-right:5px}.head .number{display:none}.axis{font-size:12px}.name{font-weight:600}body{font-size:15px}fieldset{gap:.4em}header{font-size:11px}}
+</style>
+<main>
+<header><span>WEAVING · 断纱记录</span><span>54 台织机 / 6 组</span></header>
+<h1>区间为何变宽了？</h1>
+<p>每格 9 台织机，织造长度固定。比较低（L）、中（M）、高（H）张力的均值差，另用差中差检查羊毛 B 与 A 的张力差异是否相同。切换后，点估计与原始读数保持不变。</p>
+<fieldset aria-label="区间口径">
+<label><input type="radio" name="scope" value="single">每项单独 95%</label>
+<label><input type="radio" name="scope" value="family" checked>9 项同时 95%（Bonferroni）</label>
+</fieldset>
+<div id="headline" aria-live="polite"></div>
+<div class="row head"><span>羊毛 / 张力差</span><span class="axis"><span>−50</span><span>0</span><span>+50</span></span><span class="number">估计和区间（次/台）</span><span id="phead">校正 p</span></div>
+<div id="rows"></div>
+<small>横线为区间，圆点为估计，橙色表示当前区间未跨零。点击任意行回查读数。B−A 行比较两种羊毛中各自的张力差。</small>
+<aside id="detail" aria-live="polite"></aside>
+<small>数据源为 R <a href="https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/warpbreaks.html">warpbreaks</a>。均值差按独立单元和 Welch–Satterthwaite 近似计算。样本小且为计数，区间的标称覆盖依赖模型假设。包含 0 不能证明相等。此次回放未预设实际意义界值，不作因果判断。</small>
+</main>
+<script type="application/json" id="study">{"rows":[{"row":1,"id":"1","stratum":"A","group":"L","raw":"26","unit":"warp breaks per loom","status":"used","value":26.0,"outside_fence":false},{"row":2,"id":"2","stratum":"A","group":"L","raw":"30","unit":"warp breaks per loom","status":"used","value":30.0,"outside_fence":false},{"row":3,"id":"3","stratum":"A","group":"L","raw":"54","unit":"warp breaks per loom","status":"used","value":54.0,"outside_fence":false},{"row":4,"id":"4","stratum":"A","group":"L","raw":"25","unit":"warp breaks per loom","status":"used","value":25.0,"outside_fence":false},{"row":5,"id":"5","stratum":"A","group":"L","raw":"70","unit":"warp breaks per loom","status":"used","value":70.0,"outside_fence":false},{"row":6,"id":"6","stratum":"A","group":"L","raw":"52","unit":"warp breaks per loom","status":"used","value":52.0,"outside_fence":false},{"row":7,"id":"7","stratum":"A","group":"L","raw":"51","unit":"warp breaks per loom","status":"used","value":51.0,"outside_fence":false},{"row":8,"id":"8","stratum":"A","group":"L","raw":"26","unit":"warp breaks per loom","status":"used","value":26.0,"outside_fence":false},{"row":9,"id":"9","stratum":"A","group":"L","raw":"67","unit":"warp breaks per loom","status":"used","value":67.0,"outside_fence":false},{"row":10,"id":"10","stratum":"A","group":"M","raw":"18","unit":"warp breaks per loom","status":"used","value":18.0,"outside_fence":false},{"row":11,"id":"11","stratum":"A","group":"M","raw":"21","unit":"warp breaks per loom","status":"used","value":21.0,"outside_fence":false},{"row":12,"id":"12","stratum":"A","group":"M","raw":"29","unit":"warp breaks per loom","status":"used","value":29.0,"outside_fence":false},{"row":13,"id":"13","stratum":"A","group":"M","raw":"17","unit":"warp breaks per loom","status":"used","value":17.0,"outside_fence":false},{"row":14,"id":"14","stratum":"A","group":"M","raw":"12","unit":"warp breaks per loom","status":"used","value":12.0,"outside_fence":false},{"row":15,"id":"15","stratum":"A","group":"M","raw":"18","unit":"warp breaks per loom","status":"used","value":18.0,"outside_fence":false},{"row":16,"id":"16","stratum":"A","group":"M","raw":"35","unit":"warp breaks per loom","status":"used","value":35.0,"outside_fence":false},{"row":17,"id":"17","stratum":"A","group":"M","raw":"30","unit":"warp breaks per loom","status":"used","value":30.0,"outside_fence":false},{"row":18,"id":"18","stratum":"A","group":"M","raw":"36","unit":"warp breaks per loom","status":"used","value":36.0,"outside_fence":false},{"row":19,"id":"19","stratum":"A","group":"H","raw":"36","unit":"warp breaks per loom","status":"used","value":36.0,"outside_fence":false},{"row":20,"id":"20","stratum":"A","group":"H","raw":"21","unit":"warp breaks per loom","status":"used","value":21.0,"outside_fence":false},{"row":21,"id":"21","stratum":"A","group":"H","raw":"24","unit":"warp breaks per loom","status":"used","value":24.0,"outside_fence":false},{"row":22,"id":"22","stratum":"A","group":"H","raw":"18","unit":"warp breaks per loom","status":"used","value":18.0,"outside_fence":false},{"row":23,"id":"23","stratum":"A","group":"H","raw":"10","unit":"warp breaks per loom","status":"used","value":10.0,"outside_fence":false},{"row":24,"id":"24","stratum":"A","group":"H","raw":"43","unit":"warp breaks per loom","status":"used","value":43.0,"outside_fence":false},{"row":25,"id":"25","stratum":"A","group":"H","raw":"28","unit":"warp breaks per loom","status":"used","value":28.0,"outside_fence":false},{"row":26,"id":"26","stratum":"A","group":"H","raw":"15","unit":"warp breaks per loom","status":"used","value":15.0,"outside_fence":false},{"row":27,"id":"27","stratum":"A","group":"H","raw":"26","unit":"warp breaks per loom","status":"used","value":26.0,"outside_fence":false},{"row":28,"id":"28","stratum":"B","group":"L","raw":"27","unit":"warp breaks per loom","status":"used","value":27.0,"outside_fence":false},{"row":29,"id":"29","stratum":"B","group":"L","raw":"14","unit":"warp breaks per loom","status":"used","value":14.0,"outside_fence":false},{"row":30,"id":"30","stratum":"B","group":"L","raw":"29","unit":"warp breaks per loom","status":"used","value":29.0,"outside_fence":false},{"row":31,"id":"31","stratum":"B","group":"L","raw":"19","unit":"warp breaks per loom","status":"used","value":19.0,"outside_fence":false},{"row":32,"id":"32","stratum":"B","group":"L","raw":"29","unit":"warp breaks per loom","status":"used","value":29.0,"outside_fence":false},{"row":33,"id":"33","stratum":"B","group":"L","raw":"31","unit":"warp breaks per loom","status":"used","value":31.0,"outside_fence":false},{"row":34,"id":"34","stratum":"B","group":"L","raw":"41","unit":"warp breaks per loom","status":"used","value":41.0,"outside_fence":false},{"row":35,"id":"35","stratum":"B","group":"L","raw":"20","unit":"warp breaks per loom","status":"used","value":20.0,"outside_fence":false},{"row":36,"id":"36","stratum":"B","group":"L","raw":"44","unit":"warp breaks per loom","status":"used","value":44.0,"outside_fence":false},{"row":37,"id":"37","stratum":"B","group":"M","raw":"42","unit":"warp breaks per loom","status":"used","value":42.0,"outside_fence":false},{"row":38,"id":"38","stratum":"B","group":"M","raw":"26","unit":"warp breaks per loom","status":"used","value":26.0,"outside_fence":false},{"row":39,"id":"39","stratum":"B","group":"M","raw":"19","unit":"warp breaks per loom","status":"used","value":19.0,"outside_fence":false},{"row":40,"id":"40","stratum":"B","group":"M","raw":"16","unit":"warp breaks per loom","status":"used","value":16.0,"outside_fence":false},{"row":41,"id":"41","stratum":"B","group":"M","raw":"39","unit":"warp breaks per loom","status":"used","value":39.0,"outside_fence":false},{"row":42,"id":"42","stratum":"B","group":"M","raw":"28","unit":"warp breaks per loom","status":"used","value":28.0,"outside_fence":false},{"row":43,"id":"43","stratum":"B","group":"M","raw":"21","unit":"warp breaks per loom","status":"used","value":21.0,"outside_fence":false},{"row":44,"id":"44","stratum":"B","group":"M","raw":"39","unit":"warp breaks per loom","status":"used","value":39.0,"outside_fence":false},{"row":45,"id":"45","stratum":"B","group":"M","raw":"29","unit":"warp breaks per loom","status":"used","value":29.0,"outside_fence":false},{"row":46,"id":"46","stratum":"B","group":"H","raw":"20","unit":"warp breaks per loom","status":"used","value":20.0,"outside_fence":false},{"row":47,"id":"47","stratum":"B","group":"H","raw":"21","unit":"warp breaks per loom","status":"used","value":21.0,"outside_fence":false},{"row":48,"id":"48","stratum":"B","group":"H","raw":"24","unit":"warp breaks per loom","status":"used","value":24.0,"outside_fence":false},{"row":49,"id":"49","stratum":"B","group":"H","raw":"17","unit":"warp breaks per loom","status":"used","value":17.0,"outside_fence":false},{"row":50,"id":"50","stratum":"B","group":"H","raw":"13","unit":"warp breaks per loom","status":"used","value":13.0,"outside_fence":false},{"row":51,"id":"51","stratum":"B","group":"H","raw":"15","unit":"warp breaks per loom","status":"used","value":15.0,"outside_fence":false},{"row":52,"id":"52","stratum":"B","group":"H","raw":"15","unit":"warp breaks per loom","status":"used","value":15.0,"outside_fence":false},{"row":53,"id":"53","stratum":"B","group":"H","raw":"16","unit":"warp breaks per loom","status":"used","value":16.0,"outside_fence":false},{"row":54,"id":"54","stratum":"B","group":"H","raw":"28","unit":"warp breaks per loom","status":"used","value":28.0,"outside_fence":false}],"results":[{"terms":[{"stratum":"A","group":"M","weight":1,"n":9},{"stratum":"A","group":"L","weight":-1,"n":9}],"estimate":-20.555555555555557,"se":6.687698306740168,"t":-3.073636789930959,"df":11.481268952041416,"p":0.010113563012529572,"p_adjusted":0.09102206711276614,"marginal_ci":[-35.20015020533447,-5.910960905776644],"simultaneous_ci":[-43.31830700613679,2.2071958950256807],"reject_adjusted":false,"type":"difference","exchangeability_sensitivity":{"assignments":48620,"extreme":430,"p":0.008844097079391197}},{"terms":[{"stratum":"B","group":"M","weight":1,"n":9},{"stratum":"B","group":"L","weight":-1,"n":9}],"estimate":0.5555555555555571,"se":4.547757553501737,"t":0.12216032825403893,"df":15.968630951415163,"p":0.9042961936320474,"p_adjusted":1,"marginal_ci":[-9.086799200251896,10.19791031136301],"simultaneous_ci":[-14.01022923162032,15.121340342731434],"reject_adjusted":false,"type":"difference","exchangeability_sensitivity":{"assignments":48620,"extreme":45014,"p":0.9258329905388729}},{"terms":[{"stratum":"B","group":"M","weight":1,"n":9},{"stratum":"B","group":"L","weight":-1,"n":9},{"stratum":"A","group":"M","weight":-1,"n":9},{"stratum":"A","group":"L","weight":1,"n":9}],"estimate":21.111111111111114,"se":8.087484615590153,"t":2.610343279097615,"df":21.282700790859806,"p":0.016234017195370452,"p_adjusted":0.14610615475833408,"marginal_ci":[4.305858956719742,37.91636326550248],"simultaneous_ci":[-3.837894068645557,46.06011629086778],"reject_adjusted":false,"type":"interaction"},{"terms":[{"stratum":"A","group":"H","weight":1,"n":9},{"stratum":"A","group":"L","weight":-1,"n":9}],"estimate":-20.0,"se":6.936662306226048,"t":-2.883231029143348,"df":12.670296891930507,"p":0.013102595169275606,"p_adjusted":0.11792335652348045,"marginal_ci":[-35.025484632754136,-4.974515367245866],"simultaneous_ci":[-43.12894465115614,3.1289446511561394],"reject_adjusted":false,"type":"difference","exchangeability_sensitivity":{"assignments":48620,"extreme":598,"p":0.01229946524064171}},{"terms":[{"stratum":"B","group":"H","weight":1,"n":9},{"stratum":"B","group":"L","weight":-1,"n":9}],"estimate":-9.444444444444443,"se":3.668770440244235,"t":-2.5742805657297305,"df":11.716158999911059,"p":0.024749861937317354,"p_adjusted":0.22274875743585618,"marginal_ci":[-17.459539674679604,-1.4293492142092816],"simultaneous_ci":[-21.876638251837257,2.987749362948371],"reject_adjusted":false,"type":"difference","exchangeability_sensitivity":{"assignments":48620,"extreme":1000,"p":0.020567667626491155}},{"terms":[{"stratum":"B","group":"H","weight":1,"n":9},{"stratum":"B","group":"L","weight":-1,"n":9},{"stratum":"A","group":"H","weight":-1,"n":9},{"stratum":"A","group":"L","weight":1,"n":9}],"estimate":10.555555555555557,"se":7.847111601973503,"t":1.345151705616229,"df":19.131350578076237,"p":0.1943057534775636,"p_adjusted":1,"marginal_ci":[-5.861008935983865,26.97212004709498],"simultaneous_ci":[-13.958007108314987,35.0691182194261],"reject_adjusted":false,"type":"interaction"},{"terms":[{"stratum":"A","group":"H","weight":1,"n":9},{"stratum":"A","group":"M","weight":-1,"n":9}],"estimate":0.5555555555555571,"se":4.478687528206075,"t":0.12404427682367991,"df":15.555186924318361,"p":0.9028689739689194,"p_adjusted":1,"marginal_ci":[-8.960951262030612,10.072062373141726],"simultaneous_ci":[-13.847297448184332,14.958408559295446],"reject_adjusted":false,"type":"difference","exchangeability_sensitivity":{"assignments":48620,"extreme":44788,"p":0.9211846976552859}},{"terms":[{"stratum":"B","group":"H","weight":1,"n":9},{"stratum":"B","group":"M","weight":-1,"n":9}],"estimate":-10.0,"se":3.541639433446495,"t":-2.8235511231217134,"df":12.016241766892378,"p":0.015340778755643833,"p_adjusted":0.1380670088007945,"marginal_ci":[-17.71541279873834,-2.2845872012616617],"simultaneous_ci":[-21.93698025202618,1.9369802520261796],"reject_adjusted":false,"type":"difference","exchangeability_sensitivity":{"assignments":48620,"extreme":676,"p":0.013903743315508022}},{"terms":[{"stratum":"B","group":"H","weight":1,"n":9},{"stratum":"B","group":"M","weight":-1,"n":9},{"stratum":"A","group":"H","weight":-1,"n":9},{"stratum":"A","group":"M","weight":1,"n":9}],"estimate":-10.555555555555557,"se":5.7098031359979355,"t":-1.8486724155176502,"df":27.281892499809512,"p":0.07537086686643084,"p_adjusted":0.6783378017978775,"marginal_ci":[-22.265442343709083,1.1543312325979684],"simultaneous_ci":[-27.747988892291648,6.636877781180534],"reject_adjusted":false,"type":"interaction"}]}</script>
+<script>
+const el=id=>document.getElementById(id)
+const data=JSON.parse(el('study').textContent)
+let selected=0
+const labels=r=>(r.terms.length===4?'B−A':r.terms[0].stratum)+' · '+r.terms[0].group+'−'+r.terms[1].group
+const fmt=x=>x.toFixed(2).replace('-','−')
+function explain(){
+ const it=data.results[selected], list=el('detail')
+ list.replaceChildren()
+ const title=document.createElement('h2')
+ title.textContent=labels(it)+'　'+fmt(it.estimate)+' 次/台'
+ list.append(title)
+ const desc=document.createElement('p')
+ desc.textContent='均值加权相加，t = '+fmt(it.t)+'，自由度 '+fmt(it.df)+'，原始 p = '+it.p.toFixed(5)+'，校正 p = '+it.p_adjusted.toFixed(5)
+ list.append(desc)
+ for(const t of it.terms){
+   const values=data.rows.filter(v=>v.stratum===t.stratum&&v.group===t.group).map(v=>v.value)
+   const p=document.createElement('p')
+   p.textContent=(t.weight===1?'＋':'−')+' '+t.stratum+t.group+'  均值 '+fmt(values.reduce((a,b)=>a+b)/values.length)+'　原始读数 '+values.join('、')
+   list.append(p)
+ }
+ document.querySelectorAll('button.row').forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===selected)))
+}
+function draw(){
+ const family=document.querySelector('input:checked').value==='family'
+ el('rows').replaceChildren()
+ el('phead').textContent=family?'校正 p':'原始 p'
+ let count=0
+ data.results.forEach((r,i)=>{
+  const pair=family?r.simultaneous_ci:r.marginal_ci
+  const prob=family?r.p_adjusted:r.p
+  const mark=pair[0]>0||pair[1]<0
+  if(mark)count++
+  const btn=document.createElement('button')
+  btn.className='row'
+  btn.innerHTML='<span class="name"></span><span aria-hidden="true" class="chart"><b></b><i></i></span><span class="number"></span><span class="prob"></span>'
+  btn.querySelector('.name').textContent=labels(r)
+  const chart=btn.querySelector('.chart')
+  if(mark)chart.classList.add('mark')
+  chart.querySelector('b').style.left=50+pair[0]+'%'
+  chart.querySelector('b').style.width=pair[1]-pair[0]+'%'
+  chart.querySelector('i').style.left=50+r.estimate+'%'
+  btn.querySelector('.number').textContent=fmt(r.estimate)+' ['+fmt(pair[0])+', '+fmt(pair[1])+']'
+  btn.querySelector('.prob').textContent=prob.toFixed(4)
+  btn.addEventListener('click',()=>{selected=i;explain()})
+  el('rows').append(btn)
+ })
+ el('headline').textContent=count+' / 9 项区间未跨零。'+(family?'每项按双侧 0.05 / 9 分配误差。':'每项双侧 0.05，未控制九项整体误报率。')
+ explain()
+}
+document.addEventListener('change',draw)
+draw()
+</script>
+</html>

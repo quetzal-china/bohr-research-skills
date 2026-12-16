@@ -1,0 +1,158 @@
+{
+  "panel": "MLO-recent",
+  "source": "https://gml.noaa.gov/webdata/ccgg/trends/co2_trend_mlo.png (image stamped 2026-11-19). Series meanings from https://gml.noaa.gov/ccgg/trends/",
+  "size": [
+    800,
+    600
+  ],
+  "axes": {
+    "time": {
+      "ticks": [
+        [
+          126,
+          2021
+        ],
+        [
+          230,
+          2022
+        ],
+        [
+          334,
+          2023
+        ],
+        [
+          439,
+          2024
+        ],
+        [
+          543,
+          2025
+        ],
+        [
+          647,
+          2026
+        ],
+        [
+          752,
+          2027
+        ]
+      ],
+      "unit": "year",
+      "scale": "linear",
+      "tick_px": 1
+    },
+    "co2": {
+      "ticks": [
+        [
+          530,
+          412.5
+        ],
+        [
+          475,
+          415
+        ],
+        [
+          420,
+          417.5
+        ],
+        [
+          365,
+          420
+        ],
+        [
+          310,
+          422.5
+        ],
+        [
+          255,
+          425
+        ],
+        [
+          200,
+          427.5
+        ],
+        [
+          144,
+          430
+        ],
+        [
+          89,
+          432.5
+        ]
+      ],
+      "unit": "ppm",
+      "scale": "linear",
+      "tick_px": 1
+    }
+  },
+  "series": [
+    {
+      "id": "average",
+      "axes": [
+        "time",
+        "co2"
+      ],
+      "roi": [
+        114,
+        80,
+        743,
+        528
+      ],
+      "rgb": [
+        [
+          121,
+          255
+        ],
+        [
+          0,
+          99
+        ],
+        [
+          0,
+          99
+        ]
+      ],
+      "read_px": 1.5,
+      "core_px": 3,
+      "core_area": [
+        3,
+        24
+      ],
+      "max_span": 6
+    },
+    {
+      "id": "deseasonalized",
+      "axes": [
+        "time",
+        "co2"
+      ],
+      "roi": [
+        114,
+        80,
+        743,
+        528
+      ],
+      "rgb": [
+        [
+          0,
+          87
+        ],
+        [
+          0,
+          87
+        ],
+        [
+          0,
+          87
+        ]
+      ],
+      "read_px": 1.5,
+      "core_px": 3,
+      "core_area": [
+        3,
+        24
+      ],
+      "max_span": 6
+    }
+  ]
+}

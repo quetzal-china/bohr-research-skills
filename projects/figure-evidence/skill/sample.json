@@ -1,0 +1,62 @@
+{
+  "panel": "Example-a",
+  "size": [
+    201,
+    201
+  ],
+  "source": "Synthetic test card, no original paper",
+  "axes": {
+    "time": {
+      "unit": "s",
+      "ticks": [
+        [
+          0,
+          0
+        ],
+        [
+          100,
+          10
+        ],
+        [
+          200,
+          20
+        ]
+      ]
+    },
+    "voltage": {
+      "unit": "mV",
+      "ticks": [
+        [
+          0,
+          10
+        ],
+        [
+          100,
+          1
+        ],
+        [
+          200,
+          0.1
+        ]
+      ]
+    }
+  },
+  "series": [
+    {
+      "id": "A",
+      "axes": [
+        "time",
+        "voltage"
+      ],
+      "read_px": 1,
+      "points": [
+        {
+          "pixel": [
+            100,
+            100
+          ]
+        }
+      ]
+    }
+  ]
+}

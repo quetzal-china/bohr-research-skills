@@ -1,0 +1,18 @@
+{
+  "document": {
+    "id": "example",
+    "version": "1",
+    "source": "self-written minimal demo, no real experimental data",
+    "units": {"Methods/2": "We report only the best of six runs."}
+  },
+  "claim": "Can the maximum be used as a typical single run?",
+  "checks": [
+    {"id":"selection","dimension":"selection","question":"Is there selection?","critical":true},
+    {"id":"dispersion","dimension":"reporting","question":"Is the spread available?","critical":true}
+  ],
+  "votes": [
+    {"check":"selection","reviewer":"demo","status":"observed","why":"A maximum is selected. It does not estimate the mean without assumptions.",
+     "anchors":[{"doc":"example","version":"1","locator":"Methods/2","quote":"only the best of six runs"}]},
+    {"check":"dispersion","reviewer":"demo","status":"unknown","why":"No spread in the supplied excerpt.","need":"Inspect the run log and supplement."}
+  ]
+}

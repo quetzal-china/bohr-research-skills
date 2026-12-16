@@ -1,0 +1,281 @@
+{
+  "case_id": "pen-versions",
+  "query": {
+    "field": "publication",
+    "number": "US 12,275,269 B2",
+    "patent_groups": [
+      [
+        "thermochromic"
+      ],
+      [
+        "writing instrument",
+        "writing implement"
+      ],
+      [
+        "friction unit",
+        "friction body"
+      ],
+      [
+        "B43K 29/02"
+      ]
+    ],
+    "paper_groups": [
+      [
+        "thermochromic",
+        "FriXion"
+      ],
+      [
+        "pens",
+        "pen"
+      ]
+    ],
+    "current_status": true
+  },
+  "records": [
+    {
+      "type": "patent",
+      "access": "shareable_metadata",
+      "authority": "facsimile",
+      "source": "USPTO",
+      "checked": "2026-12-16T21:02:19.631875+08:00",
+      "version": "application publication",
+      "title": "Thermochromic Writing Instrument",
+      "locator": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/20230150294 | physical p.1 (10)(21)(22)(30)(43)(54)(86)",
+      "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/20230150294",
+      "source_sha256": "3d7351077587efe33c481936192de46869d9910c5b86361ca85b1ff84e98ff3a",
+      "publication": "US 2023/0150294 A1",
+      "publication_date": "2023-05-18",
+      "claim_count": 11,
+      "claim_locator": "physical pages 23-24 / printed 16-17 / claims 1-11",
+      "terms": "metallic luster pigment | friction unit | B43K 29/02",
+      "application": "US 17/915,815",
+      "pct": "PCT/JP2021/012246",
+      "priorities": [
+        "JP2020-065330"
+      ],
+      "priority_dates": [
+        "2020-03-31"
+      ],
+      "filing_date": "2021-03-24",
+      "page_count": 24,
+      "display_hashes": {
+        "1": "c3869cf5f3e93a9d7697b1dba31fdb77fe96b3cfa9e354bbec2a0afcec044b18",
+        "23": "22c53296dfa6d6346a16a47c1cdd9f5d877e346351fdb943562713ef41a2cf37",
+        "24": "a7da674692e791a77137af13c895c3071f83a9697fd3f704bc2f1712cfd39f93"
+      }
+    },
+    {
+      "type": "patent",
+      "access": "shareable_metadata",
+      "authority": "facsimile",
+      "source": "USPTO",
+      "checked": "2026-12-16T21:02:11.222302+08:00",
+      "version": "issued document",
+      "title": "Thermochromic Writing Instrument",
+      "locator": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12275269 | physical p.1 (10)(21)(22)(30)(45)(54)(65)(86)(87)",
+      "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12275269",
+      "source_sha256": "9bf868c625640830ef66761461a9f36cac7f6ce61dab1eeaaa6a64bcf2853cc7",
+      "publication": "US 12,275,269 B2",
+      "publication_date": "2025-04-15",
+      "prior_publication": "US 2023/0150294 A1",
+      "wo_reference": "WO2021/200474",
+      "terms": "metallic luster pigment | friction unit | B43K 29/02",
+      "claim_count": 10,
+      "claim_locator": "physical pages 23-24 / columns 29-32 / claims 1-10",
+      "certificate_page": 25,
+      "corrections": [
+        {
+          "section": "abstract",
+          "issued": "2025-07-15",
+          "locator": "physical p.25 / title page col.2 lines 13 and 15",
+          "change": "Two pairs of missing inequality signs restored in abstract only.",
+          "claims": [],
+          "publication": "US 12,275,269 B2",
+          "page": 25
+        }
+      ],
+      "application": "US 17/915,815",
+      "pct": "PCT/JP2021/012246",
+      "priorities": [
+        "JP2020-065330"
+      ],
+      "priority_dates": [
+        "2020-03-31"
+      ],
+      "filing_date": "2021-03-24",
+      "page_count": 25,
+      "display_hashes": {
+        "1": "8209030e711457a54e9ffd2ffd20ab9bc6b562b0c9cace99647aff67e55846b8",
+        "23": "85834966797c929599f88f8b00c68037b2bf75e107f405a15c7ea69a53ac53d4",
+        "24": "68cb89e43afd2ef7e8fb321c5d35e7aeb6070e6a3ce7e24aed1925421e1322dd",
+        "25": "a0f1e210bc6dcd375621f7b83f2810e0fdee7bba1c1c25617d52eee06ddbf136"
+      }
+    },
+    {
+      "type": "patent",
+      "access": "shareable_metadata",
+      "authority": "official_xml",
+      "source": "EPO",
+      "checked": "2026-12-16T20:47:20.856219+08:00",
+      "version": "A1 XML",
+      "title": "Thermochromic writing implement",
+      "locator": "https://data.epo.org/publication-server/rest/v1.2/publication-dates/20230208/patents/EP4129710NWA1/document.xml | SDOBI/B100,B200,B300,B500,B800/B860,B870",
+      "url": "https://data.epo.org/publication-server/rest/v1.2/publication-dates/20230208/patents/EP4129710NWA1/document.xml",
+      "source_sha256": "2883b7447dacb0ae280dac3963a892d97d3c61a2eda797df07d213e77ef32b71",
+      "publication": "EP4129710A1",
+      "application": "EP21781286.6",
+      "publication_date": "2023-02-08",
+      "pct": "PCT/JP2021/012246",
+      "filing_date": "2021-03-24",
+      "priorities": [
+        "JP2020065330"
+      ],
+      "priority_dates": [
+        "2020-03-31"
+      ],
+      "wo_reference": "WO2021200474",
+      "claim_count": 11,
+      "terms": "metallic luster pigment | friction unit",
+      "claim_locator": "claims/claim[@id='c-en-0001'] through c-en-0011"
+    },
+    {
+      "type": "patent",
+      "access": "shareable_metadata",
+      "authority": "aggregator",
+      "source": "Google Patents",
+      "checked": "2026-12-16T20:36:20.038487+08:00",
+      "version": "English displayed title",
+      "title": "Thermochromic writing implement",
+      "locator": "https://patents.google.com/patent/WO2021200474A1/en | title, applicationNumber, filingDate, publicationDate",
+      "url": "https://patents.google.com/patent/WO2021200474A1/en",
+      "source_sha256": "36d2c76953dd6af00f39f38c2616129d620b32d1ff8011023c29308aee9644ca",
+      "publication": "WO2021200474A1",
+      "pct": "PCT/JP2021/012246",
+      "filing_date": "2021-03-24",
+      "publication_date": "2021-10-07"
+    },
+    {
+      "type": "patent",
+      "access": "shareable_metadata",
+      "authority": "facsimile",
+      "source": "USPTO",
+      "checked": "2026-12-16T21:04:58.899879+08:00",
+      "version": "issued document",
+      "title": "Friction body unit and thermochromic writing instrument",
+      "locator": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12179510 | physical p.1 (10)(21)(22)(30)(45)(54)(65)(86)(87)",
+      "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12179510",
+      "source_sha256": "b83bd0b89114eed2fde3c9813a10fbd89c561e926d726b301d836dd359e9e22c",
+      "publication": "US12,179,510B2",
+      "application": "US18/280,984",
+      "pct": "PCT/JP2022/008753",
+      "publication_date": "2024-12-31",
+      "prior_publication": "US2024/0149605A1",
+      "wo_reference": "WO2022/190974",
+      "filing_date": "2022-03-02",
+      "priorities": [
+        "JP2021-036876",
+        "JP2021-076905"
+      ],
+      "priority_dates": [
+        "2021-03-09",
+        "2021-04-29"
+      ],
+      "terms": "friction unit | B43K 29/02",
+      "claim_count": 7,
+      "claim_locator": "physical p.1 claim count, pp.36-37 / cols.24-26, certificate p.38",
+      "certificate_page": 38,
+      "corrections": [
+        {
+          "section": "claims",
+          "issued": "2025-03-04",
+          "locator": "physical p.38 / col.24 lines 37,49 and col.26 line 16",
+          "change": "Three textual edits, dependent references still require review.",
+          "claims": [
+            1,
+            7
+          ],
+          "publication": "US12,179,510B2",
+          "page": 38
+        }
+      ],
+      "page_count": 38,
+      "display_hashes": {
+        "1": "ba755a453a73f3cb5e8ce273e7ed6ee0f5848f459ef6b6f23017e48af757ff97",
+        "36": "0694206e7a66f9d491c2ade06523c5dfad925787d5e15ecb600a7a60ebbd4d56",
+        "37": "af3af72b444f13bf8f16a56acfa08498e668e04f79adc6ac8c2481a9c3cceacf",
+        "38": "0d67fc32f9c416619398f258f28350eb356282ea963f941cc678a7016bfaed4c"
+      },
+      "claim_parents": {
+        "2": [
+          1
+        ],
+        "3": [
+          1
+        ],
+        "4": [
+          1
+        ],
+        "5": [
+          4
+        ],
+        "6": [
+          1
+        ],
+        "7": [
+          1
+        ]
+      }
+    },
+    {
+      "type": "patent",
+      "access": "shareable_metadata",
+      "authority": "aggregator",
+      "source": "Google Patents",
+      "checked": "2026-12-16T20:37:07.325077+08:00",
+      "version": "English displayed title",
+      "title": "Friction body unit and thermochromic writing instrument",
+      "locator": "https://patents.google.com/patent/WO2022190974A1/en | title, applicationNumber, filingDate, publicationDate",
+      "url": "https://patents.google.com/patent/WO2022190974A1/en",
+      "source_sha256": "5b37f4fafde963b2cfd26b1e8a78450ebee14476a81a7ffa727017a75723b064",
+      "publication": "WO2022190974A1",
+      "pct": "PCT/JP2022/008753",
+      "publication_date": "2022-09-15",
+      "filing_date": "2022-03-02"
+    },
+    {
+      "type": "paper",
+      "access": "shareable_metadata",
+      "authority": "deposited_metadata",
+      "source": "Crossref",
+      "checked": "2026-12-16T20:47:06.639024+08:00",
+      "version": "works metadata",
+      "title": "Demonstration of Thermodynamics and Kinetics Using FriXion Erasable Pens",
+      "locator": "https://api.crossref.org/works/10.1021/ed100831p | message.title[0], DOI, issued.date-parts",
+      "url": "https://api.crossref.org/works/10.1021/ed100831p",
+      "source_sha256": "68fab4b6ecfe84754544d2a719577d115d99c0aa972d824efbb7cb4a437bd3a9",
+      "doi": "10.1021/ed100831p",
+      "issued": [
+        2012,
+        2,
+        10
+      ]
+    },
+    {
+      "type": "paper",
+      "access": "shareable_metadata",
+      "authority": "deposited_metadata",
+      "source": "Crossref",
+      "checked": "2026-12-16T20:47:03.284667+08:00",
+      "version": "works metadata",
+      "title": "Characterizing pen strokes produced using various commercially available thermochromic inks",
+      "locator": "https://api.crossref.org/works/10.1093/fsr/owae055 | message.title[0], DOI, issued.date-parts",
+      "url": "https://api.crossref.org/works/10.1093/fsr/owae055",
+      "source_sha256": "37d837bc8f0619731177c192cbdff2aea6dcac51fcc878ed3c374f1d83bc899f",
+      "doi": "10.1093/fsr/owae055",
+      "issued": [
+        2024,
+        12
+      ]
+    }
+  ]
+}

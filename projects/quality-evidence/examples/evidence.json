@@ -1,0 +1,538 @@
+[
+  {
+    "claim": "在指定实验内部判断峰值能否代表典型单次运行表现。对照 GLUE 主结果和规模消融。",
+    "document": {
+      "id": "bert2",
+      "version": "v2",
+      "source": "https://arxiv.org/pdf/1810.04805v2",
+      "units": {
+        "p1/摘要": "GLUE score to 80.5%",
+        "p6/GLUE 方法": "several random restarts",
+        "p6/GLUE 方法择优": "best model on the Dev set",
+        "p8/规模消融表 6": "Dev Set accuracy from 5",
+        "p6/表 1": "GLUE Test results",
+        "p6/表 1 口径": "exclude the problematic WNLI"
+      },
+      "pdf_sha256": "5692a5514787a8c6727b4ff3b726a3385798bc68e12138d1d4af83947e2acf6e"
+    },
+    "checks": [
+      {
+        "id": "1",
+        "dimension": "设计",
+        "question": "所用设计能区分择优和单次结果吗？",
+        "critical": true
+      },
+      {
+        "id": "2",
+        "dimension": "抽样",
+        "question": "抽样单位和重复次数能复原吗？",
+        "critical": false
+      },
+      {
+        "id": "3",
+        "dimension": "测量",
+        "question": "指标、数据集与划分能配对吗？",
+        "critical": true
+      },
+      {
+        "id": "4",
+        "dimension": "统计",
+        "question": "典型统计量及其变异能回查吗？",
+        "critical": true
+      },
+      {
+        "id": "5",
+        "dimension": "偏倚",
+        "question": "择优是否限制将峰值用作典型表现？",
+        "critical": true
+      },
+      {
+        "id": "6",
+        "dimension": "报告",
+        "question": "报告是否说明关键比较口径？",
+        "critical": false
+      }
+    ],
+    "votes": [
+      {
+        "check": "1",
+        "reviewer": "illustrative-reading",
+        "status": "supported",
+        "why": "主实验用开发集择优，规模消融写的是另一个汇总量。",
+        "anchors": [
+          {
+            "doc": "bert2",
+            "version": "v2",
+            "locator": "p6/GLUE 方法择优",
+            "quote": "best model on the Dev set"
+          },
+          {
+            "doc": "bert2",
+            "version": "v2",
+            "locator": "p8/规模消融表 6",
+            "quote": "Dev Set accuracy from 5"
+          }
+        ]
+      },
+      {
+        "check": "2",
+        "reviewer": "illustrative-reading",
+        "status": "unknown",
+        "why": "主实验写多次重启，不能借规模消融的五次补齐主结果的运行数。",
+        "anchors": [
+          {
+            "doc": "bert2",
+            "version": "v2",
+            "locator": "p6/GLUE 方法",
+            "quote": "several random restarts"
+          },
+          {
+            "doc": "bert2",
+            "version": "v2",
+            "locator": "p8/规模消融表 6",
+            "quote": "Dev Set accuracy from 5"
+          }
+        ],
+        "need": "补查该实验逐次日志和原始划分记录。"
+      },
+      {
+        "check": "3",
+        "reviewer": "illustrative-reading",
+        "status": "supported",
+        "why": "主表的测试结果与模型选择所用的开发集可分别定位。",
+        "anchors": [
+          {
+            "doc": "bert2",
+            "version": "v2",
+            "locator": "p6/GLUE 方法择优",
+            "quote": "best model on the Dev set"
+          },
+          {
+            "doc": "bert2",
+            "version": "v2",
+            "locator": "p6/表 1",
+            "quote": "GLUE Test results"
+          }
+        ]
+      },
+      {
+        "check": "4",
+        "reviewer": "illustrative-reading",
+        "status": "unknown",
+        "why": "摘要的单一 GLUE 分数不能还原重启分布，五次开发集均值属于另一项实验。",
+        "anchors": [
+          {
+            "doc": "bert2",
+            "version": "v2",
+            "locator": "p1/摘要",
+            "quote": "GLUE score to 80.5%"
+          },
+          {
+            "doc": "bert2",
+            "version": "v2",
+            "locator": "p8/规模消融表 6",
+            "quote": "Dev Set accuracy from 5"
+          }
+        ],
+        "need": "补查该实验逐次日志和原始划分记录。"
+      },
+      {
+        "check": "5",
+        "reviewer": "illustrative-reading",
+        "status": "observed",
+        "why": "实验中明确按开发集选择模型。外推为随机一次训练的典型结果会改变估计目标，不能据此指控测试泄漏。",
+        "anchors": [
+          {
+            "doc": "bert2",
+            "version": "v2",
+            "locator": "p6/GLUE 方法择优",
+            "quote": "best model on the Dev set"
+          }
+        ]
+      },
+      {
+        "check": "6",
+        "reviewer": "illustrative-reading",
+        "status": "supported",
+        "why": "主表明确列出排除任务，不能直接等同于覆盖所有任务的官方汇总。",
+        "anchors": [
+          {
+            "doc": "bert2",
+            "version": "v2",
+            "locator": "p6/表 1",
+            "quote": "GLUE Test results"
+          },
+          {
+            "doc": "bert2",
+            "version": "v2",
+            "locator": "p6/表 1 口径",
+            "quote": "exclude the problematic WNLI"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "claim": "在指定实验内部判断峰值能否代表典型单次运行表现。区分验证预算和独立重复。",
+    "document": {
+      "id": "dodge",
+      "version": "v1",
+      "source": "https://arxiv.org/pdf/2002.06305v1",
+      "units": {
+        "p1/摘要范围": "four datasets",
+        "p1/摘要设计": "weight initialization and training data order",
+        "p3/试验设计": "N distinct random seeds",
+        "p3/MRPC RTE CoLA": "625 experiments each",
+        "p3/SST": "225 experiments",
+        "p4/图 1": "Expected validation performance",
+        "p4/图 1 口径": "best of the x models"
+      },
+      "pdf_sha256": "68ae08d15db8130fe6d261562437725977a3dfe112e974839d7c760c464aa6e5"
+    },
+    "checks": [
+      {
+        "id": "1",
+        "dimension": "设计",
+        "question": "所用设计能区分择优和单次结果吗？",
+        "critical": true
+      },
+      {
+        "id": "2",
+        "dimension": "抽样",
+        "question": "抽样单位和重复次数能复原吗？",
+        "critical": false
+      },
+      {
+        "id": "3",
+        "dimension": "测量",
+        "question": "指标、数据集与划分能配对吗？",
+        "critical": true
+      },
+      {
+        "id": "4",
+        "dimension": "统计",
+        "question": "典型统计量及其变异能回查吗？",
+        "critical": true
+      },
+      {
+        "id": "5",
+        "dimension": "偏倚",
+        "question": "择优是否限制将峰值用作典型表现？",
+        "critical": true
+      },
+      {
+        "id": "6",
+        "dimension": "报告",
+        "question": "报告是否说明关键比较口径？",
+        "critical": false
+      }
+    ],
+    "votes": [
+      {
+        "check": "1",
+        "reviewer": "illustrative-reading",
+        "status": "supported",
+        "why": "明确区分初始化和样本顺序，可以核对两种实验因素。",
+        "anchors": [
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p1/摘要设计",
+            "quote": "weight initialization and training data order"
+          }
+        ]
+      },
+      {
+        "check": "2",
+        "reviewer": "illustrative-reading",
+        "status": "supported",
+        "why": "三个任务各 625 次，第四个 225 次。交叉复用两类种子，不能视为每个任务都有 625 个独立初始化。",
+        "anchors": [
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p1/摘要范围",
+            "quote": "four datasets"
+          },
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p1/摘要设计",
+            "quote": "weight initialization and training data order"
+          },
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p3/试验设计",
+            "quote": "N distinct random seeds"
+          },
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p3/MRPC RTE CoLA",
+            "quote": "625 experiments each"
+          },
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p3/SST",
+            "quote": "225 experiments"
+          }
+        ]
+      },
+      {
+        "check": "3",
+        "reviewer": "illustrative-reading",
+        "status": "supported",
+        "why": "图 1 明示验证表现，不能直接当作外部测试准确率。",
+        "anchors": [
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p4/图 1",
+            "quote": "Expected validation performance"
+          }
+        ]
+      },
+      {
+        "check": "4",
+        "reviewer": "illustrative-reading",
+        "status": "unknown",
+        "why": "图 1 说明预算内最佳的期望。仅凭这些摘录无法复算固定预算单次分布。",
+        "anchors": [
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p4/图 1",
+            "quote": "Expected validation performance"
+          },
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p4/图 1 口径",
+            "quote": "best of the x models"
+          }
+        ],
+        "need": "补查该实验逐次日志和原始划分记录。"
+      },
+      {
+        "check": "5",
+        "reviewer": "illustrative-reading",
+        "status": "observed",
+        "why": "预算内最佳和典型单次运行属于不同目标，若按后者引用会忽略筛选过程。",
+        "anchors": [
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p4/图 1 口径",
+            "quote": "best of the x models"
+          }
+        ]
+      },
+      {
+        "check": "6",
+        "reviewer": "illustrative-reading",
+        "status": "supported",
+        "why": "文中分开报告两种预算，支持基本规模核对。",
+        "anchors": [
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p3/MRPC RTE CoLA",
+            "quote": "625 experiments each"
+          },
+          {
+            "doc": "dodge",
+            "version": "v1",
+            "locator": "p3/SST",
+            "quote": "225 experiments"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "claim": "在指定实验内部判断峰值能否代表典型单次运行表现。限表 1 的 RTE 开发集和标为 Devlin et al. 的实现，均值为典型表现指标。",
+    "document": {
+      "id": "mosbach",
+      "version": "v1",
+      "source": "https://arxiv.org/pdf/2006.04884v1",
+      "units": {
+        "p1/摘要观察": "large variance",
+        "p1/摘要机制": "vanishing gradients",
+        "p8/表 1 种子": "25 random seeds",
+        "p8/表 1 划分": "development set of RTE",
+        "p8/表 1 统计量": "mean, median, and maximum",
+        "p8/表 1 Devlin 行 RTE": "7.2 52.3 47.3 71.1",
+        "p8/方法": "stopping based on validation accuracy"
+      },
+      "pdf_sha256": "019efe45bc8067abb42167b40b1f5b04de10516c7c2909498c85f422ff8f3c23"
+    },
+    "checks": [
+      {
+        "id": "1",
+        "dimension": "设计",
+        "question": "所用设计能区分择优和单次结果吗？",
+        "critical": true
+      },
+      {
+        "id": "2",
+        "dimension": "抽样",
+        "question": "抽样单位和重复次数能复原吗？",
+        "critical": false
+      },
+      {
+        "id": "3",
+        "dimension": "测量",
+        "question": "指标、数据集与划分能配对吗？",
+        "critical": true
+      },
+      {
+        "id": "4",
+        "dimension": "统计",
+        "question": "典型统计量及其变异能回查吗？",
+        "critical": true
+      },
+      {
+        "id": "5",
+        "dimension": "偏倚",
+        "question": "择优是否限制将峰值用作典型表现？",
+        "critical": true
+      },
+      {
+        "id": "6",
+        "dimension": "报告",
+        "question": "当前方法比较是否确证各行调参预算对齐？",
+        "critical": false
+      }
+    ],
+    "votes": [
+      {
+        "check": "1",
+        "reviewer": "illustrative-reading",
+        "status": "supported",
+        "why": "同一表报告多种摘要统计，可区分最佳和典型结果。",
+        "anchors": [
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 种子",
+            "quote": "25 random seeds"
+          },
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 统计量",
+            "quote": "mean, median, and maximum"
+          }
+        ]
+      },
+      {
+        "check": "2",
+        "reviewer": "illustrative-reading",
+        "status": "supported",
+        "why": "表内 25 个随机种子是运行条件，不能当作 25 个独立测试集。",
+        "anchors": [
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 种子",
+            "quote": "25 random seeds"
+          },
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 划分",
+            "quote": "development set of RTE"
+          }
+        ]
+      },
+      {
+        "check": "3",
+        "reviewer": "illustrative-reading",
+        "status": "supported",
+        "why": "限定 RTE 开发集。同一行的均值、最大值可作描述性比较。",
+        "anchors": [
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 划分",
+            "quote": "development set of RTE"
+          },
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 统计量",
+            "quote": "mean, median, and maximum"
+          },
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 Devlin 行 RTE",
+            "quote": "7.2 52.3 47.3 71.1"
+          }
+        ]
+      },
+      {
+        "check": "4",
+        "reviewer": "illustrative-reading",
+        "status": "supported",
+        "why": "RTE 对应标准差 7.2、均值 52.3、中位数 47.3、最大值 71.1。最大值比均值高 18.8 点。",
+        "anchors": [
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 统计量",
+            "quote": "mean, median, and maximum"
+          },
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 Devlin 行 RTE",
+            "quote": "7.2 52.3 47.3 71.1"
+          }
+        ]
+      },
+      {
+        "check": "5",
+        "reviewer": "illustrative-reading",
+        "status": "observed",
+        "why": "若拿峰值作典型均值，方向和差量可直接核查。此限制针对复用方式，不是对作者选择性报告的指控。",
+        "anchors": [
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 划分",
+            "quote": "development set of RTE"
+          },
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 统计量",
+            "quote": "mean, median, and maximum"
+          },
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/表 1 Devlin 行 RTE",
+            "quote": "7.2 52.3 47.3 71.1"
+          }
+        ]
+      },
+      {
+        "check": "6",
+        "reviewer": "illustrative-reading",
+        "status": "possible",
+        "why": "本节说明所提方法按验证准确率早停，方法比较要核对各行预算。该句单独不能证明比较不公平。",
+        "anchors": [
+          {
+            "doc": "mosbach",
+            "version": "v1",
+            "locator": "p8/方法",
+            "quote": "stopping based on validation accuracy"
+          }
+        ]
+      }
+    ]
+  }
+]

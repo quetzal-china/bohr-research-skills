@@ -1,0 +1,13 @@
+{
+  "design": "independent",
+  "observation": "one loom per row, fixed yarn length; rownames is the source ordinal only",
+  "unit": "warp breaks per loom",
+  "id": "rownames",
+  "group": "tension",
+  "levels": ["L", "M", "H"],
+  "stratum": "wool",
+  "strata": ["A", "B"],
+  "value": "breaks",
+  "exchangeability_check": true,
+  "alpha": 0.05
+}
