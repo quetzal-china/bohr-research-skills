@@ -1,0 +1,1758 @@
+{
+  "case_id": "PRL124-10",
+  "question": "Which articles in Physical Review Letters 124(10) as indexed by PubMed appear in title searches or the controls?",
+  "reference_version": "PRL-124-10",
+  "references": [
+    {
+      "id": "cr-2",
+      "doi": "10.1103/physrevlett.124.104301",
+      "title": "Discovering Topological Surface States of Dirac Points",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/2"
+    },
+    {
+      "id": "cr-3",
+      "doi": "10.1103/physrevlett.124.101602",
+      "title": "Renormalized Circuit Complexity",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/3"
+    },
+    {
+      "id": "cr-4",
+      "doi": "10.1103/physrevlett.124.101303",
+      "title": "Extended Search for the Invisible Axion with the Axion Dark Matter Experiment",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/4"
+    },
+    {
+      "id": "cr-10",
+      "doi": "10.1103/physrevlett.124.106102",
+      "title": "Interplay of Chemistry and Faceting at Grain Boundaries in a Model Al Alloy",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/10"
+    },
+    {
+      "id": "cr-15",
+      "doi": "10.1103/physrevlett.124.106403",
+      "title": "Inelastic Electron Tunneling in \n<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><mml:mrow><mml:mn>2</mml:mn><mml:mi mathvariant=\"normal\">H</mml:mi><mml:mtext>−</mml:mtext><mml:msub><mml:mrow><mml:mi>Ta</mml:mi></mml:mrow><mml:mrow><mml:mi>x</mml:mi></mml:mrow></mml:msub><mml:mrow><mml:msub><mml:mrow><mml:mi>Nb</mml:mi></mml:mrow><mml:mrow><mml:mn>1</mml:mn><mml:mo>−</mml:mo><mml:mi>x</mml:mi></mml:mrow></mml:msub><mml:mrow><mml:msub><mml:mrow><mml:mi>Se</mml:mi></mml:mrow><mml:mrow><mml:mn>2</mml:mn></mml:mrow></mml:msub></mml:mrow></mml:mrow></mml:mrow></mml:math>\n Evidenced by Scanning Tunneling Spectroscopy",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/15"
+    },
+    {
+      "id": "cr-17",
+      "doi": "10.1103/physrevlett.124.106105",
+      "title": "Measuring Dynamic Structural Changes of Nanoparticles at the Atomic Scale Using Scanning Transmission Electron Microscopy",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/17"
+    },
+    {
+      "id": "cr-19",
+      "doi": "10.1103/physrevlett.124.104502",
+      "title": "Transition from Exponentially Damped to Finite-Time Arrest Liquid Oscillations Induced by Contact Line Hysteresis",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/19"
+    },
+    {
+      "id": "cr-22",
+      "doi": "10.1103/physrevlett.124.101301",
+      "title": "Quantum Break in High Intensity Gravitational Wave Interactions",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/22"
+    },
+    {
+      "id": "cr-26",
+      "doi": "10.1103/physrevlett.124.108301",
+      "title": "Geometry of Energy Landscapes and the Optimizability of Deep Neural Networks",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/26"
+    },
+    {
+      "id": "cr-27",
+      "doi": "10.1103/physrevlett.124.101601",
+      "title": "Kaluza-Klein Spectrometry for Supergravity",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/27"
+    },
+    {
+      "id": "cr-36",
+      "doi": "10.1103/physrevlett.124.105303",
+      "title": "Symmetry-Protected Topological Triangular Weyl Complex",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/36"
+    },
+    {
+      "id": "cr-41",
+      "doi": "10.1103/physrevlett.124.106401",
+      "title": "Periodically Driven Sachdev-Ye-Kitaev Models",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/41"
+    },
+    {
+      "id": "cr-56",
+      "doi": "10.1103/physrevlett.124.108101",
+      "title": "Extrinsic Noise and Heavy-Tailed Laws in Gene Expression",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/56"
+    },
+    {
+      "id": "cr-62",
+      "doi": "10.1103/physrevlett.124.103602",
+      "title": "Ground-State Cooling and High-Fidelity Quantum Transduction via Parametrically Driven Bad-Cavity Optomechanics",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/62"
+    },
+    {
+      "id": "cr-71",
+      "doi": "10.1103/physrevlett.124.101104",
+      "title": "Extracting the Gravitational Recoil from Black Hole Merger Signals",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/71"
+    },
+    {
+      "id": "cr-72",
+      "doi": "10.1103/physrevlett.124.105101",
+      "title": "Radio Emission Reveals Inner Meter-Scale Structure of Negative Lightning Leader Steps",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/72"
+    },
+    {
+      "id": "cr-73",
+      "doi": "10.1103/physrevlett.124.100501",
+      "title": "Chain Rule for the Quantum Relative Entropy",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/73"
+    },
+    {
+      "id": "cr-77",
+      "doi": "10.1103/physrevlett.124.106803",
+      "title": "Particle-Hole Duality, Emergent Fermi Liquids, and Fractional Chern Insulators in Moiré Flatbands",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/77"
+    },
+    {
+      "id": "cr-79",
+      "doi": "10.1103/physrevlett.124.102501",
+      "title": "Swelling of Doubly Magic \n<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><mml:mrow><mml:mmultiscripts><mml:mrow><mml:mi>Ca</mml:mi></mml:mrow><mml:mprescripts/><mml:none/><mml:mrow><mml:mn>48</mml:mn></mml:mrow></mml:mmultiscripts></mml:mrow></mml:math>\n Core in Ca Isotopes beyond \n<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><mml:mi>N</mml:mi><mml:mo>=</mml:mo><mml:mn>28</mml:mn></mml:math>",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/79"
+    },
+    {
+      "id": "cr-80",
+      "doi": "10.1103/physrevlett.124.103201",
+      "title": "Experimental Separation of Subcycle Ionization Bursts in Strong-Field Double Ionization of \n<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><mml:mrow><mml:msub><mml:mrow><mml:mi mathvariant=\"normal\">H</mml:mi></mml:mrow><mml:mrow><mml:mn>2</mml:mn></mml:mrow></mml:msub></mml:mrow></mml:math>",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/80"
+    },
+    {
+      "id": "cr-87",
+      "doi": "10.1103/physrevlett.124.105901",
+      "title": "Phonon Thermal Hall Effect in Strontium Titanate",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/87"
+    },
+    {
+      "id": "cr-91",
+      "doi": "10.1103/physrevlett.124.107001",
+      "title": "Evidence for an Fulde-Ferrell-Larkin-Ovchinnikov State with Segmented Vortices in the BCS-BEC-Crossover Superconductor FeSe",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/91"
+    },
+    {
+      "id": "cr-92",
+      "doi": "10.1103/physrevlett.124.100401",
+      "title": "Quantum Overlapping Tomography",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/92"
+    },
+    {
+      "id": "cr-99",
+      "doi": "10.1103/physrevlett.124.107202",
+      "title": "Magnon Accumulation in Chirally Coupled Magnets",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/99"
+    },
+    {
+      "id": "cr-103",
+      "doi": "10.1103/physrevlett.124.105701",
+      "title": "Role of Thermal Equilibrium Dynamics in Atomic Motion during Nonthermal Laser-Induced Melting",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/103"
+    },
+    {
+      "id": "cr-119",
+      "doi": "10.1103/physrevlett.124.107401",
+      "title": "Antiadiabatic View of Fast Environmental Effects on Optical Spectra",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/119"
+    },
+    {
+      "id": "cr-123",
+      "doi": "10.1103/physrevlett.124.106805",
+      "title": "Flux Superperiods and Periodicity Transitions in Quantum Hall Interferometers",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/123"
+    },
+    {
+      "id": "cr-133",
+      "doi": "10.1103/physrevlett.124.103902",
+      "title": "Polarization-Controlled Cavity Input-Output Relations",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/133"
+    },
+    {
+      "id": "cr-139",
+      "doi": "10.1103/physrevlett.124.106104",
+      "title": "Nucleation of Dislocations in 3.9 nm Nanocrystals at High Pressure",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/139"
+    },
+    {
+      "id": "cr-143",
+      "doi": "10.1103/physrevlett.124.100605",
+      "title": "Entanglement Hamiltonian of Many-Body Dynamics in Strongly Correlated Systems",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/143"
+    },
+    {
+      "id": "cr-146",
+      "doi": "10.1103/physrevlett.124.105501",
+      "title": "Nonempirical Free Volume Viscosity Model for Alkane Lubricants under Severe Pressures",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/146"
+    },
+    {
+      "id": "cr-148",
+      "doi": "10.1103/physrevlett.124.108102",
+      "title": "Ordered Lipid Domains Assemble via Concerted Recruitment of Constituents from Both Membrane Leaflets",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/148"
+    },
+    {
+      "id": "cr-149",
+      "doi": "10.1103/physrevlett.124.102301",
+      "title": "Early- and Late-Time Behavior of Attractors in Heavy-Ion Collisions",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/149"
+    },
+    {
+      "id": "cr-150",
+      "doi": "10.1103/physrevlett.124.106801",
+      "title": "Nonlinear Thermoelectricity with Electron-Hole Symmetric Systems",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/150"
+    },
+    {
+      "id": "cr-151",
+      "doi": "10.1103/physrevlett.124.101803",
+      "title": "New Bounds from Positronium Decays on Massless Mirror Dark Photons",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/151"
+    },
+    {
+      "id": "cr-156",
+      "doi": "10.1103/physrevlett.124.103601",
+      "title": "Complex Density Wave Orders and Quantum Phase Transitions in a Model of Square-Lattice Rydberg Atom Arrays",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/156"
+    },
+    {
+      "id": "cr-161",
+      "doi": "10.1103/physrevlett.124.106103",
+      "title": "Meron Spin Textures in Momentum Space",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/161"
+    },
+    {
+      "id": "cr-163",
+      "doi": "10.1103/physrevlett.124.106101",
+      "title": "Observation of Drastic Electronic-Structure Change in a One-Dimensional Moiré Superlattice",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/163"
+    },
+    {
+      "id": "cr-166",
+      "doi": "10.1103/physrevlett.124.106802",
+      "title": "Valley Polarization and Inversion in Strained Graphene via Pseudo-Landau Levels, Valley Splitting of Real Landau Levels, and Confined States",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/166"
+    },
+    {
+      "id": "cr-167",
+      "doi": "10.1103/physrevlett.124.100602",
+      "title": "Probing Thermalization through Spectral Analysis with Matrix Product Operators",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/167"
+    },
+    {
+      "id": "cr-168",
+      "doi": "10.1103/physrevlett.124.101101",
+      "title": "New Test of the Gravitational\n                    <mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\">\n                      <mml:mn>1</mml:mn>\n                      <mml:mo stretchy=\"false\">/</mml:mo>\n                      <mml:msup>\n                        <mml:mi>r</mml:mi>\n                        <mml:mn>2</mml:mn>\n                      </mml:msup>\n                    </mml:math>\n                    Law at Separations down to\n                    <mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\">\n                      <mml:mrow>\n                        <mml:mn>52</mml:mn>\n                        <mml:mtext> </mml:mtext>\n                        <mml:mtext> </mml:mtext>\n                        <mml:mi>μ</mml:mi>\n                        <mml:mi mathvariant=\"normal\">m</mml:mi>\n                      </mml:mrow>\n                    </mml:math>",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/168"
+    },
+    {
+      "id": "cr-172",
+      "doi": "10.1103/physrevlett.124.106402",
+      "title": "Bulk and Surface Electronic Structure of the Dual-Topology Semimetal\n                    <mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\">\n                      <mml:mrow>\n                        <mml:msub>\n                          <mml:mrow>\n                            <mml:mi>Pt</mml:mi>\n                          </mml:mrow>\n                          <mml:mrow>\n                            <mml:mn>2</mml:mn>\n                          </mml:mrow>\n                        </mml:msub>\n                        <mml:msub>\n                          <mml:mrow>\n                            <mml:mi>HgSe</mml:mi>\n                          </mml:mrow>\n                          <mml:mrow>\n                            <mml:mn>3</mml:mn>\n                          </mml:mrow>\n                        </mml:msub>\n                      </mml:mrow>\n                    </mml:math>",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/172"
+    },
+    {
+      "id": "cr-176",
+      "doi": "10.1103/physrevlett.124.100402",
+      "title": "Classification of Matrix-Product Unitaries with Symmetries",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/176"
+    },
+    {
+      "id": "cr-183",
+      "doi": "10.1103/physrevlett.124.101302",
+      "title": "Probing Primordial Chirality with Galaxy Spins",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/183"
+    },
+    {
+      "id": "cr-187",
+      "doi": "10.1103/physrevlett.124.101603",
+      "title": "All Order \n<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><mml:mrow><mml:msup><mml:mrow><mml:mi>α</mml:mi></mml:mrow><mml:mrow><mml:mo>′</mml:mo></mml:mrow></mml:msup></mml:mrow></mml:math>\n Expansion of One-Loop Open-String Integrals",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/187"
+    },
+    {
+      "id": "cr-192",
+      "doi": "10.1103/physrevlett.124.103901",
+      "title": "Dual Coaxial Longitudinal Polarization Vortex Structures",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/192"
+    },
+    {
+      "id": "cr-196",
+      "doi": "10.1103/physrevlett.124.101801",
+      "title": "Cornering Higgsinos Using Soft Displaced Tracks",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/196"
+    },
+    {
+      "id": "cr-197",
+      "doi": "10.1103/physrevlett.124.105302",
+      "title": "Torque and Angular-Momentum Transfer in Merging Rotating Bose-Einstein Condensates",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/197"
+    },
+    {
+      "id": "cr-205",
+      "doi": "10.1103/physrevlett.124.105301",
+      "title": "Morphological Superfluid in a Nonmagnetic Spin-2 Bose-Einstein Condensate",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/205"
+    },
+    {
+      "id": "cr-212",
+      "doi": "10.1103/physrevlett.124.100502",
+      "title": "Regimes of Classical Simulability for Noisy Gaussian Boson Sampling",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/212"
+    },
+    {
+      "id": "cr-214",
+      "doi": "10.1103/physrevlett.124.100604",
+      "title": "Hierarchy of Relaxation Timescales in Local Random Liouvillians",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/214"
+    },
+    {
+      "id": "cr-217",
+      "doi": "10.1103/physrevlett.124.100601",
+      "title": "<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><mml:mrow><mml:mi>T</mml:mi><mml:mover accent=\"true\"><mml:mrow><mml:mi>T</mml:mi></mml:mrow><mml:mrow><mml:mo stretchy=\"false\">¯</mml:mo></mml:mrow></mml:mover></mml:mrow></mml:math>\n Deformations and Integrable Spin Chains",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/217"
+    },
+    {
+      "id": "cr-219",
+      "doi": "10.1103/physrevlett.124.101802",
+      "title": "Axion Dark Matter Search around \n<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><mml:mrow><mml:mn>6.7</mml:mn><mml:mtext> </mml:mtext><mml:mtext> </mml:mtext><mml:mi>μ</mml:mi><mml:mi>eV</mml:mi></mml:mrow></mml:math>",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/219"
+    },
+    {
+      "id": "cr-220",
+      "doi": "10.1103/physrevlett.124.104501",
+      "title": "Energy Transfer from Large to Small Scales in Turbulence by Multiscale Nonlinear Strain and Vorticity Interactions",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/220"
+    },
+    {
+      "id": "cr-228",
+      "doi": "10.1103/physrevlett.124.104801",
+      "title": "Suppression of Deflecting Forces in Planar-Symmetric Dielectric Wakefield Accelerating Structures with Elliptical Bunches",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/228"
+    },
+    {
+      "id": "cr-230",
+      "doi": "10.1103/physrevlett.124.108001",
+      "title": "Self-Propulsion of Active Colloids via Ion Release: Theory and Experiments",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/230"
+    },
+    {
+      "id": "cr-233",
+      "doi": "10.1103/physrevlett.124.101103",
+      "title": "Universal Relation between Corrections to Entropy and Extremality",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/233"
+    },
+    {
+      "id": "cr-237",
+      "doi": "10.1103/physrevlett.124.101604",
+      "title": "Manifestly Lorentz Invariant Chiral Boson Action",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/237"
+    },
+    {
+      "id": "cr-239",
+      "doi": "10.1103/physrevlett.124.107201",
+      "title": "Probing the Source of the Interfacial Dzyaloshinskii-Moriya Interaction Responsible for the Topological Hall Effect in\n                    <mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\">\n                      <mml:mrow>\n                        <mml:mtext>Metal</mml:mtext>\n                        <mml:mo>/</mml:mo>\n                        <mml:msub>\n                          <mml:mrow>\n                            <mml:mi>Tm</mml:mi>\n                          </mml:mrow>\n                          <mml:mrow>\n                            <mml:mn>3</mml:mn>\n                          </mml:mrow>\n                        </mml:msub>\n                        <mml:msub>\n                          <mml:mrow>\n                            <mml:mi>Fe</mml:mi>\n                          </mml:mrow>\n                          <mml:mrow>\n                            <mml:mn>5</mml:mn>\n                          </mml:mrow>\n                        </mml:msub>\n                        <mml:msub>\n                          <mml:mrow>\n                            <mml:mi mathvariant=\"normal\">O</mml:mi>\n                          </mml:mrow>\n                          <mml:mrow>\n                            <mml:mn>12</mml:mn>\n                          </mml:mrow>\n                        </mml:msub>\n                      </mml:mrow>\n                    </mml:math>\n                    Systems",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/239"
+    },
+    {
+      "id": "cr-241",
+      "doi": "10.1103/physrevlett.124.107601",
+      "title": "Domain Dynamics under Ultrafast Electric-Field Pulses",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/241"
+    },
+    {
+      "id": "cr-244",
+      "doi": "10.1103/physrevlett.124.101102",
+      "title": "Detection of Cross-Correlation between Gravitational Lensing and \n<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><mml:mi>γ</mml:mi></mml:math>\n Rays",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/244"
+    },
+    {
+      "id": "cr-248",
+      "doi": "10.1103/physrevlett.124.100603",
+      "title": "Maxwell’s Lesser Demon: A Quantum Engine Driven by Pointer Measurements",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/248"
+    },
+    {
+      "id": "cr-254",
+      "doi": "10.1103/physrevlett.124.106804",
+      "title": "Ab Initio\n<i/>\n Mismatched Interface Theory of Graphene on \n<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><mml:mrow><mml:mi>α</mml:mi><mml:mtext>−</mml:mtext><mml:msub><mml:mrow><mml:mi>RuCl</mml:mi></mml:mrow><mml:mrow><mml:mn>3</mml:mn></mml:mrow></mml:msub></mml:mrow></mml:math>\n: Doping and Magnetism",
+      "year": 2020,
+      "reason": "Matching registration in PRL 124(10)",
+      "origin": "crossref.1.json#/message/items/254"
+    },
+    {
+      "id": "pm-32216444",
+      "doi": "10.1103/physrevlett.124.102501",
+      "pmid": "32216444",
+      "title": "Swelling of Doubly Magic ^{48}Ca Core in Ca Isotopes beyond N=28.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216444"
+    },
+    {
+      "id": "pm-32216443",
+      "doi": "10.1103/physrevlett.124.108001",
+      "pmid": "32216443",
+      "title": "Self-Propulsion of Active Colloids via Ion Release: Theory and Experiments.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216443"
+    },
+    {
+      "id": "pm-32216442",
+      "doi": "10.1103/physrevlett.124.106105",
+      "pmid": "32216442",
+      "title": "Measuring Dynamic Structural Changes of Nanoparticles at the Atomic Scale Using Scanning Transmission Electron Microscopy.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216442"
+    },
+    {
+      "id": "pm-32216441",
+      "doi": "10.1103/physrevlett.124.101301",
+      "pmid": "32216441",
+      "title": "Quantum Break in High Intensity Gravitational Wave Interactions.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216441"
+    },
+    {
+      "id": "pm-32216440",
+      "doi": "10.1103/physrevlett.124.101302",
+      "pmid": "32216440",
+      "title": "Probing Primordial Chirality with Galaxy Spins.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216440"
+    },
+    {
+      "id": "pm-32216439",
+      "doi": "10.1103/physrevlett.124.101602",
+      "pmid": "32216439",
+      "title": "Renormalized Circuit Complexity.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216439"
+    },
+    {
+      "id": "pm-32216438",
+      "doi": "10.1103/physrevlett.124.105303",
+      "pmid": "32216438",
+      "title": "Symmetry-Protected Topological Triangular Weyl Complex.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216438"
+    },
+    {
+      "id": "pm-32216437",
+      "doi": "10.1103/physrevlett.124.103601",
+      "pmid": "32216437",
+      "title": "Complex Density Wave Orders and Quantum Phase Transitions in a Model of Square-Lattice Rydberg Atom Arrays.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216437"
+    },
+    {
+      "id": "pm-32216436",
+      "doi": "10.1103/physrevlett.124.106804",
+      "pmid": "32216436",
+      "title": "Ab Initio Mismatched Interface Theory of Graphene on α-RuCl_{3}: Doping and Magnetism.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216436"
+    },
+    {
+      "id": "pm-32216435",
+      "doi": "10.1103/physrevlett.124.106102",
+      "pmid": "32216435",
+      "title": "Interplay of Chemistry and Faceting at Grain Boundaries in a Model Al Alloy.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216435"
+    },
+    {
+      "id": "pm-32216434",
+      "doi": "10.1103/physrevlett.124.100602",
+      "pmid": "32216434",
+      "title": "Probing Thermalization through Spectral Analysis with Matrix Product Operators.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216434"
+    },
+    {
+      "id": "pm-32216433",
+      "doi": "10.1103/physrevlett.124.107201",
+      "pmid": "32216433",
+      "title": "Probing the Source of the Interfacial Dzyaloshinskii-Moriya Interaction Responsible for the Topological Hall Effect in Metal/Tm_{3}Fe_{5}O_{12} Systems.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216433"
+    },
+    {
+      "id": "pm-32216432",
+      "doi": "10.1103/physrevlett.124.105301",
+      "pmid": "32216432",
+      "title": "Morphological Superfluid in a Nonmagnetic Spin-2 Bose-Einstein Condensate.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216432"
+    },
+    {
+      "id": "pm-32216431",
+      "doi": "10.1103/physrevlett.124.101803",
+      "pmid": "32216431",
+      "title": "New Bounds from Positronium Decays on Massless Mirror Dark Photons.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216431"
+    },
+    {
+      "id": "pm-32216430",
+      "doi": "10.1103/physrevlett.124.100402",
+      "pmid": "32216430",
+      "title": "Classification of Matrix-Product Unitaries with Symmetries.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216430"
+    },
+    {
+      "id": "pm-32216429",
+      "doi": "10.1103/physrevlett.124.101802",
+      "pmid": "32216429",
+      "title": "Axion Dark Matter Search around 6.7  μeV.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216429"
+    },
+    {
+      "id": "pm-32216428",
+      "doi": "10.1103/physrevlett.124.100502",
+      "pmid": "32216428",
+      "title": "Regimes of Classical Simulability for Noisy Gaussian Boson Sampling.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216428"
+    },
+    {
+      "id": "pm-32216427",
+      "doi": "10.1103/physrevlett.124.101104",
+      "pmid": "32216427",
+      "title": "Extracting the Gravitational Recoil from Black Hole Merger Signals.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216427"
+    },
+    {
+      "id": "pm-32216426",
+      "doi": "10.1103/physrevlett.124.105701",
+      "pmid": "32216426",
+      "title": "Role of Thermal Equilibrium Dynamics in Atomic Motion during Nonthermal Laser-Induced Melting.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216426"
+    },
+    {
+      "id": "pm-32216425",
+      "doi": "10.1103/physrevlett.124.103201",
+      "pmid": "32216425",
+      "title": "Experimental Separation of Subcycle Ionization Bursts in Strong-Field Double Ionization of H_{2}.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216425"
+    },
+    {
+      "id": "pm-32216424",
+      "doi": "10.1103/physrevlett.124.106401",
+      "pmid": "32216424",
+      "title": "Periodically Driven Sachdev-Ye-Kitaev Models.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216424"
+    },
+    {
+      "id": "pm-32216423",
+      "doi": "10.1103/physrevlett.124.101601",
+      "pmid": "32216423",
+      "title": "Kaluza-Klein Spectrometry for Supergravity.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216423"
+    },
+    {
+      "id": "pm-32216422",
+      "doi": "10.1103/physrevlett.124.108301",
+      "pmid": "32216422",
+      "title": "Geometry of Energy Landscapes and the Optimizability of Deep Neural Networks.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216422"
+    },
+    {
+      "id": "pm-32216421",
+      "doi": "10.1103/physrevlett.124.101303",
+      "pmid": "32216421",
+      "title": "Extended Search for the Invisible Axion with the Axion Dark Matter Experiment.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216421"
+    },
+    {
+      "id": "pm-32216420",
+      "doi": "10.1103/physrevlett.124.100401",
+      "pmid": "32216420",
+      "title": "Quantum Overlapping Tomography.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216420"
+    },
+    {
+      "id": "pm-32216419",
+      "doi": "10.1103/physrevlett.124.107202",
+      "pmid": "32216419",
+      "title": "Magnon Accumulation in Chirally Coupled Magnets.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216419"
+    },
+    {
+      "id": "pm-32216418",
+      "doi": "10.1103/physrevlett.124.105101",
+      "pmid": "32216418",
+      "title": "Radio Emission Reveals Inner Meter-Scale Structure of Negative Lightning Leader Steps.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216418"
+    },
+    {
+      "id": "pm-32216417",
+      "doi": "10.1103/physrevlett.124.104501",
+      "pmid": "32216417",
+      "title": "Energy Transfer from Large to Small Scales in Turbulence by Multiscale Nonlinear Strain and Vorticity Interactions.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216417"
+    },
+    {
+      "id": "pm-32216416",
+      "doi": "10.1103/physrevlett.124.100601",
+      "pmid": "32216416",
+      "title": "TT[over ¯] Deformations and Integrable Spin Chains.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216416"
+    },
+    {
+      "id": "pm-32216415",
+      "doi": "10.1103/physrevlett.124.106103",
+      "pmid": "32216415",
+      "title": "Meron Spin Textures in Momentum Space.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216415"
+    },
+    {
+      "id": "pm-32216414",
+      "doi": "10.1103/physrevlett.124.103602",
+      "pmid": "32216414",
+      "title": "Ground-State Cooling and High-Fidelity Quantum Transduction via Parametrically Driven Bad-Cavity Optomechanics.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216414"
+    },
+    {
+      "id": "pm-32216413",
+      "doi": "10.1103/physrevlett.124.101801",
+      "pmid": "32216413",
+      "title": "Cornering Higgsinos Using Soft Displaced Tracks.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216413"
+    },
+    {
+      "id": "pm-32216412",
+      "doi": "10.1103/physrevlett.124.107001",
+      "pmid": "32216412",
+      "title": "Evidence for an Fulde-Ferrell-Larkin-Ovchinnikov State with Segmented Vortices in the BCS-BEC-Crossover Superconductor FeSe.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216412"
+    },
+    {
+      "id": "pm-32216411",
+      "doi": "10.1103/physrevlett.124.103901",
+      "pmid": "32216411",
+      "title": "Dual Coaxial Longitudinal Polarization Vortex Structures.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216411"
+    },
+    {
+      "id": "pm-32216410",
+      "doi": "10.1103/physrevlett.124.106402",
+      "pmid": "32216410",
+      "title": "Bulk and Surface Electronic Structure of the Dual-Topology Semimetal Pt_{2}HgSe_{3}.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216410"
+    },
+    {
+      "id": "pm-32216409",
+      "doi": "10.1103/physrevlett.124.108102",
+      "pmid": "32216409",
+      "title": "Ordered Lipid Domains Assemble via Concerted Recruitment of Constituents from Both Membrane Leaflets.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216409"
+    },
+    {
+      "id": "pm-32216407",
+      "doi": "10.1103/physrevlett.124.101103",
+      "pmid": "32216407",
+      "title": "Universal Relation between Corrections to Entropy and Extremality.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216407"
+    },
+    {
+      "id": "pm-32216406",
+      "doi": "10.1103/physrevlett.124.104502",
+      "pmid": "32216406",
+      "title": "Transition from Exponentially Damped to Finite-Time Arrest Liquid Oscillations Induced by Contact Line Hysteresis.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216406"
+    },
+    {
+      "id": "pm-32216405",
+      "doi": "10.1103/physrevlett.124.103902",
+      "pmid": "32216405",
+      "title": "Polarization-Controlled Cavity Input-Output Relations.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216405"
+    },
+    {
+      "id": "pm-32216404",
+      "doi": "10.1103/physrevlett.124.101101",
+      "pmid": "32216404",
+      "title": "New Test of the Gravitational 1/r^{2} Law at Separations down to 52  μm.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216404"
+    },
+    {
+      "id": "pm-32216403",
+      "doi": "10.1103/physrevlett.124.107401",
+      "pmid": "32216403",
+      "title": "Antiadiabatic View of Fast Environmental Effects on Optical Spectra.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216403"
+    },
+    {
+      "id": "pm-32216402",
+      "doi": "10.1103/physrevlett.124.100603",
+      "pmid": "32216402",
+      "title": "Maxwell's Lesser Demon: A Quantum Engine Driven by Pointer Measurements.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216402"
+    },
+    {
+      "id": "pm-32216401",
+      "doi": "10.1103/physrevlett.124.101102",
+      "pmid": "32216401",
+      "title": "Detection of Cross-Correlation between Gravitational Lensing and γ Rays.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216401"
+    },
+    {
+      "id": "pm-32216400",
+      "doi": "10.1103/physrevlett.124.100604",
+      "pmid": "32216400",
+      "title": "Hierarchy of Relaxation Timescales in Local Random Liouvillians.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216400"
+    },
+    {
+      "id": "pm-32216399",
+      "doi": "10.1103/physrevlett.124.102301",
+      "pmid": "32216399",
+      "title": "Early- and Late-Time Behavior of Attractors in Heavy-Ion Collisions.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216399"
+    },
+    {
+      "id": "pm-32216398",
+      "doi": "10.1103/physrevlett.124.107601",
+      "pmid": "32216398",
+      "title": "Domain Dynamics under Ultrafast Electric-Field Pulses.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216398"
+    },
+    {
+      "id": "pm-32216397",
+      "doi": "10.1103/physrevlett.124.100605",
+      "pmid": "32216397",
+      "title": "Entanglement Hamiltonian of Many-Body Dynamics in Strongly Correlated Systems.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216397"
+    },
+    {
+      "id": "pm-32216396",
+      "doi": "10.1103/physrevlett.124.105901",
+      "pmid": "32216396",
+      "title": "Phonon Thermal Hall Effect in Strontium Titanate.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216396"
+    },
+    {
+      "id": "pm-32216395",
+      "doi": "10.1103/physrevlett.124.100501",
+      "pmid": "32216395",
+      "title": "Chain Rule for the Quantum Relative Entropy.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216395"
+    },
+    {
+      "id": "pm-32216394",
+      "doi": "10.1103/physrevlett.124.105302",
+      "pmid": "32216394",
+      "title": "Torque and Angular-Momentum Transfer in Merging Rotating Bose-Einstein Condensates.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216394"
+    },
+    {
+      "id": "pm-32216393",
+      "doi": "10.1103/physrevlett.124.104301",
+      "pmid": "32216393",
+      "title": "Discovering Topological Surface States of Dirac Points.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216393"
+    },
+    {
+      "id": "pm-32216392",
+      "doi": "10.1103/physrevlett.124.106802",
+      "pmid": "32216392",
+      "title": "Valley Polarization and Inversion in Strained Graphene via Pseudo-Landau Levels, Valley Splitting of Real Landau Levels, and Confined States.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216392"
+    },
+    {
+      "id": "pm-32216391",
+      "doi": "10.1103/physrevlett.124.105501",
+      "pmid": "32216391",
+      "title": "Nonempirical Free Volume Viscosity Model for Alkane Lubricants under Severe Pressures.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216391"
+    },
+    {
+      "id": "pm-32216390",
+      "doi": "10.1103/physrevlett.124.106801",
+      "pmid": "32216390",
+      "title": "Nonlinear Thermoelectricity with Electron-Hole Symmetric Systems.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216390"
+    },
+    {
+      "id": "pm-32216389",
+      "doi": "10.1103/physrevlett.124.104801",
+      "pmid": "32216389",
+      "title": "Suppression of Deflecting Forces in Planar-Symmetric Dielectric Wakefield Accelerating Structures with Elliptical Bunches.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216389"
+    },
+    {
+      "id": "pm-32216388",
+      "doi": "10.1103/physrevlett.124.108101",
+      "pmid": "32216388",
+      "title": "Extrinsic Noise and Heavy-Tailed Laws in Gene Expression.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216388"
+    },
+    {
+      "id": "pm-32216387",
+      "doi": "10.1103/physrevlett.124.106101",
+      "pmid": "32216387",
+      "title": "Observation of Drastic Electronic-Structure Change in a One-Dimensional Moiré Superlattice.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216387"
+    },
+    {
+      "id": "pm-32216386",
+      "doi": "10.1103/physrevlett.124.106803",
+      "pmid": "32216386",
+      "title": "Particle-Hole Duality, Emergent Fermi Liquids, and Fractional Chern Insulators in Moiré Flatbands.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216386"
+    },
+    {
+      "id": "pm-32216385",
+      "doi": "10.1103/physrevlett.124.106104",
+      "pmid": "32216385",
+      "title": "Nucleation of Dislocations in 3.9 nm Nanocrystals at High Pressure.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216385"
+    },
+    {
+      "id": "pm-32216384",
+      "doi": "10.1103/physrevlett.124.106403",
+      "pmid": "32216384",
+      "title": "Inelastic Electron Tunneling in 2H-Ta_{x}Nb_{1-x}Se_{2} Evidenced by Scanning Tunneling Spectroscopy.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216384"
+    },
+    {
+      "id": "pm-32216382",
+      "doi": "10.1103/physrevlett.124.101603",
+      "pmid": "32216382",
+      "title": "All Order α^{'} Expansion of One-Loop Open-String Integrals.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216382"
+    },
+    {
+      "id": "pm-32216381",
+      "doi": "10.1103/physrevlett.124.106805",
+      "pmid": "32216381",
+      "title": "Flux Superperiods and Periodicity Transitions in Quantum Hall Interferometers.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216381"
+    },
+    {
+      "id": "pm-32216380",
+      "doi": "10.1103/physrevlett.124.101604",
+      "pmid": "32216380",
+      "title": "Manifestly Lorentz Invariant Chiral Boson Action.",
+      "year": 2020,
+      "reason": "Journal article in PRL 124(10)",
+      "origin": "esummary.1.json#/result/32216380"
+    },
+    {
+      "id": "out-32216408",
+      "pmid": "32216408",
+      "doi": "10.1103/physrevlett.124.109702",
+      "title": "Li et al. Reply.",
+      "origin": "esummary.1.json#/result/32216408",
+      "reason": "Issue listing",
+      "exclude_reason": "Comment outside journal-article criterion"
+    },
+    {
+      "id": "out-32216383",
+      "pmid": "32216383",
+      "doi": "10.1103/physrevlett.124.109701",
+      "title": "Comment on \"Apical Charge Flux-Modulated In-Plane Transport Properties of Cuprate Superconductors\".",
+      "origin": "esummary.1.json#/result/32216383",
+      "reason": "Issue listing",
+      "exclude_reason": "Comment outside journal-article criterion"
+    }
+  ],
+  "sources": {
+    "q_quantum": {
+      "status": "unavailable",
+      "detail": "First attempt timed out. Same request retried once and returned HTTP 503."
+    },
+    "q_spin": {
+      "status": "ok",
+      "records": [
+        {
+          "pmid": "32216415",
+          "locator": "q_spin.1.json#/resultList/result/0/pmid"
+        },
+        {
+          "pmid": "32216416",
+          "locator": "q_spin.1.json#/resultList/result/1/pmid"
+        },
+        {
+          "pmid": "32216432",
+          "locator": "q_spin.1.json#/resultList/result/2/pmid"
+        }
+      ]
+    },
+    "q_phase": {
+      "status": "ok",
+      "records": [
+        {
+          "pmid": "32216398",
+          "locator": "q_phase.1.json#/resultList/result/0/pmid"
+        },
+        {
+          "pmid": "32216397",
+          "locator": "q_phase.1.json#/resultList/result/1/pmid"
+        },
+        {
+          "pmid": "32216426",
+          "locator": "q_phase.1.json#/resultList/result/2/pmid"
+        },
+        {
+          "pmid": "32216437",
+          "locator": "q_phase.1.json#/resultList/result/3/pmid"
+        }
+      ]
+    },
+    "q_issue": {
+      "status": "ok",
+      "records": [
+        {
+          "pmid": "32216438",
+          "locator": "q_issue.1.json#/resultList/result/0/pmid"
+        },
+        {
+          "pmid": "32216432",
+          "locator": "q_issue.1.json#/resultList/result/1/pmid"
+        },
+        {
+          "pmid": "32216426",
+          "locator": "q_issue.1.json#/resultList/result/2/pmid"
+        },
+        {
+          "pmid": "32216420",
+          "locator": "q_issue.1.json#/resultList/result/3/pmid"
+        },
+        {
+          "pmid": "32216414",
+          "locator": "q_issue.1.json#/resultList/result/4/pmid"
+        },
+        {
+          "pmid": "32216408",
+          "locator": "q_issue.1.json#/resultList/result/5/pmid"
+        },
+        {
+          "pmid": "32216403",
+          "locator": "q_issue.1.json#/resultList/result/6/pmid"
+        },
+        {
+          "pmid": "32216396",
+          "locator": "q_issue.1.json#/resultList/result/7/pmid"
+        },
+        {
+          "pmid": "32216390",
+          "locator": "q_issue.1.json#/resultList/result/8/pmid"
+        },
+        {
+          "pmid": "32216384",
+          "locator": "q_issue.1.json#/resultList/result/9/pmid"
+        },
+        {
+          "pmid": "32216439",
+          "locator": "q_issue.1.json#/resultList/result/10/pmid"
+        },
+        {
+          "pmid": "32216433",
+          "locator": "q_issue.1.json#/resultList/result/11/pmid"
+        },
+        {
+          "pmid": "32216427",
+          "locator": "q_issue.1.json#/resultList/result/12/pmid"
+        },
+        {
+          "pmid": "32216422",
+          "locator": "q_issue.1.json#/resultList/result/13/pmid"
+        },
+        {
+          "pmid": "32216415",
+          "locator": "q_issue.1.json#/resultList/result/14/pmid"
+        },
+        {
+          "pmid": "32216409",
+          "locator": "q_issue.1.json#/resultList/result/15/pmid"
+        },
+        {
+          "pmid": "32216404",
+          "locator": "q_issue.1.json#/resultList/result/16/pmid"
+        },
+        {
+          "pmid": "32216397",
+          "locator": "q_issue.1.json#/resultList/result/17/pmid"
+        },
+        {
+          "pmid": "32216391",
+          "locator": "q_issue.1.json#/resultList/result/18/pmid"
+        },
+        {
+          "pmid": "32216385",
+          "locator": "q_issue.1.json#/resultList/result/19/pmid"
+        },
+        {
+          "pmid": "32216441",
+          "locator": "q_issue.1.json#/resultList/result/20/pmid"
+        },
+        {
+          "pmid": "32216435",
+          "locator": "q_issue.1.json#/resultList/result/21/pmid"
+        },
+        {
+          "pmid": "32216429",
+          "locator": "q_issue.1.json#/resultList/result/22/pmid"
+        },
+        {
+          "pmid": "32216423",
+          "locator": "q_issue.1.json#/resultList/result/23/pmid"
+        },
+        {
+          "pmid": "32216417",
+          "locator": "q_issue.1.json#/resultList/result/24/pmid"
+        },
+        {
+          "pmid": "32216411",
+          "locator": "q_issue.1.json#/resultList/result/25/pmid"
+        },
+        {
+          "pmid": "32216405",
+          "locator": "q_issue.1.json#/resultList/result/26/pmid"
+        },
+        {
+          "pmid": "32216399",
+          "locator": "q_issue.1.json#/resultList/result/27/pmid"
+        },
+        {
+          "pmid": "32216393",
+          "locator": "q_issue.1.json#/resultList/result/28/pmid"
+        },
+        {
+          "pmid": "32216387",
+          "locator": "q_issue.1.json#/resultList/result/29/pmid"
+        },
+        {
+          "pmid": "32216381",
+          "locator": "q_issue.1.json#/resultList/result/30/pmid"
+        },
+        {
+          "pmid": "32216443",
+          "locator": "q_issue.1.json#/resultList/result/31/pmid"
+        },
+        {
+          "pmid": "32216437",
+          "locator": "q_issue.1.json#/resultList/result/32/pmid"
+        },
+        {
+          "pmid": "32216431",
+          "locator": "q_issue.1.json#/resultList/result/33/pmid"
+        },
+        {
+          "pmid": "32216425",
+          "locator": "q_issue.1.json#/resultList/result/34/pmid"
+        },
+        {
+          "pmid": "32216419",
+          "locator": "q_issue.1.json#/resultList/result/35/pmid"
+        },
+        {
+          "pmid": "32216413",
+          "locator": "q_issue.1.json#/resultList/result/36/pmid"
+        },
+        {
+          "pmid": "32216407",
+          "locator": "q_issue.1.json#/resultList/result/37/pmid"
+        },
+        {
+          "pmid": "32216402",
+          "locator": "q_issue.1.json#/resultList/result/38/pmid"
+        },
+        {
+          "pmid": "32216395",
+          "locator": "q_issue.1.json#/resultList/result/39/pmid"
+        },
+        {
+          "pmid": "32216389",
+          "locator": "q_issue.1.json#/resultList/result/40/pmid"
+        },
+        {
+          "pmid": "32216383",
+          "locator": "q_issue.1.json#/resultList/result/41/pmid"
+        },
+        {
+          "pmid": "32216442",
+          "locator": "q_issue.1.json#/resultList/result/42/pmid"
+        },
+        {
+          "pmid": "32216436",
+          "locator": "q_issue.1.json#/resultList/result/43/pmid"
+        },
+        {
+          "pmid": "32216430",
+          "locator": "q_issue.1.json#/resultList/result/44/pmid"
+        },
+        {
+          "pmid": "32216424",
+          "locator": "q_issue.1.json#/resultList/result/45/pmid"
+        },
+        {
+          "pmid": "32216418",
+          "locator": "q_issue.1.json#/resultList/result/46/pmid"
+        },
+        {
+          "pmid": "32216412",
+          "locator": "q_issue.1.json#/resultList/result/47/pmid"
+        },
+        {
+          "pmid": "32216406",
+          "locator": "q_issue.1.json#/resultList/result/48/pmid"
+        },
+        {
+          "pmid": "32216400",
+          "locator": "q_issue.1.json#/resultList/result/49/pmid"
+        },
+        {
+          "pmid": "32216394",
+          "locator": "q_issue.1.json#/resultList/result/50/pmid"
+        },
+        {
+          "pmid": "32216388",
+          "locator": "q_issue.1.json#/resultList/result/51/pmid"
+        },
+        {
+          "pmid": "32216382",
+          "locator": "q_issue.1.json#/resultList/result/52/pmid"
+        },
+        {
+          "pmid": "32216444",
+          "locator": "q_issue.1.json#/resultList/result/53/pmid"
+        },
+        {
+          "pmid": "32216440",
+          "locator": "q_issue.1.json#/resultList/result/54/pmid"
+        },
+        {
+          "pmid": "32216434",
+          "locator": "q_issue.1.json#/resultList/result/55/pmid"
+        },
+        {
+          "pmid": "32216428",
+          "locator": "q_issue.1.json#/resultList/result/56/pmid"
+        },
+        {
+          "pmid": "32216421",
+          "locator": "q_issue.1.json#/resultList/result/57/pmid"
+        },
+        {
+          "pmid": "32216416",
+          "locator": "q_issue.1.json#/resultList/result/58/pmid"
+        },
+        {
+          "pmid": "32216410",
+          "locator": "q_issue.1.json#/resultList/result/59/pmid"
+        },
+        {
+          "pmid": "32216401",
+          "locator": "q_issue.1.json#/resultList/result/60/pmid"
+        },
+        {
+          "pmid": "32216398",
+          "locator": "q_issue.1.json#/resultList/result/61/pmid"
+        },
+        {
+          "pmid": "32216392",
+          "locator": "q_issue.1.json#/resultList/result/62/pmid"
+        },
+        {
+          "pmid": "32216386",
+          "locator": "q_issue.1.json#/resultList/result/63/pmid"
+        },
+        {
+          "pmid": "32216380",
+          "locator": "q_issue.1.json#/resultList/result/64/pmid"
+        }
+      ]
+    },
+    "q_adjacent": {
+      "status": "ok",
+      "records": [
+        {
+          "pmid": "32242736",
+          "locator": "q_adjacent.1.json#/resultList/result/0/pmid"
+        },
+        {
+          "pmid": "32242730",
+          "locator": "q_adjacent.1.json#/resultList/result/1/pmid"
+        },
+        {
+          "pmid": "32242724",
+          "locator": "q_adjacent.1.json#/resultList/result/2/pmid"
+        },
+        {
+          "pmid": "32242715",
+          "locator": "q_adjacent.1.json#/resultList/result/3/pmid"
+        },
+        {
+          "pmid": "32242712",
+          "locator": "q_adjacent.1.json#/resultList/result/4/pmid"
+        },
+        {
+          "pmid": "32242707",
+          "locator": "q_adjacent.1.json#/resultList/result/5/pmid"
+        },
+        {
+          "pmid": "32242702",
+          "locator": "q_adjacent.1.json#/resultList/result/6/pmid"
+        },
+        {
+          "pmid": "32242696",
+          "locator": "q_adjacent.1.json#/resultList/result/7/pmid"
+        },
+        {
+          "pmid": "32242689",
+          "locator": "q_adjacent.1.json#/resultList/result/8/pmid"
+        },
+        {
+          "pmid": "32242682",
+          "locator": "q_adjacent.1.json#/resultList/result/9/pmid"
+        },
+        {
+          "pmid": "32242676",
+          "locator": "q_adjacent.1.json#/resultList/result/10/pmid"
+        },
+        {
+          "pmid": "32242737",
+          "locator": "q_adjacent.1.json#/resultList/result/11/pmid"
+        },
+        {
+          "pmid": "32242732",
+          "locator": "q_adjacent.1.json#/resultList/result/12/pmid"
+        },
+        {
+          "pmid": "32242725",
+          "locator": "q_adjacent.1.json#/resultList/result/13/pmid"
+        },
+        {
+          "pmid": "32242720",
+          "locator": "q_adjacent.1.json#/resultList/result/14/pmid"
+        },
+        {
+          "pmid": "32242713",
+          "locator": "q_adjacent.1.json#/resultList/result/15/pmid"
+        },
+        {
+          "pmid": "32242708",
+          "locator": "q_adjacent.1.json#/resultList/result/16/pmid"
+        },
+        {
+          "pmid": "32242703",
+          "locator": "q_adjacent.1.json#/resultList/result/17/pmid"
+        },
+        {
+          "pmid": "32242697",
+          "locator": "q_adjacent.1.json#/resultList/result/18/pmid"
+        },
+        {
+          "pmid": "32242691",
+          "locator": "q_adjacent.1.json#/resultList/result/19/pmid"
+        },
+        {
+          "pmid": "32242684",
+          "locator": "q_adjacent.1.json#/resultList/result/20/pmid"
+        },
+        {
+          "pmid": "32242677",
+          "locator": "q_adjacent.1.json#/resultList/result/21/pmid"
+        },
+        {
+          "pmid": "32242731",
+          "locator": "q_adjacent.1.json#/resultList/result/22/pmid"
+        },
+        {
+          "pmid": "32242727",
+          "locator": "q_adjacent.1.json#/resultList/result/23/pmid"
+        },
+        {
+          "pmid": "32242722",
+          "locator": "q_adjacent.1.json#/resultList/result/24/pmid"
+        },
+        {
+          "pmid": "32242716",
+          "locator": "q_adjacent.1.json#/resultList/result/25/pmid"
+        },
+        {
+          "pmid": "32242710",
+          "locator": "q_adjacent.1.json#/resultList/result/26/pmid"
+        },
+        {
+          "pmid": "32242704",
+          "locator": "q_adjacent.1.json#/resultList/result/27/pmid"
+        },
+        {
+          "pmid": "32242699",
+          "locator": "q_adjacent.1.json#/resultList/result/28/pmid"
+        },
+        {
+          "pmid": "32242693",
+          "locator": "q_adjacent.1.json#/resultList/result/29/pmid"
+        },
+        {
+          "pmid": "32242686",
+          "locator": "q_adjacent.1.json#/resultList/result/30/pmid"
+        },
+        {
+          "pmid": "32242679",
+          "locator": "q_adjacent.1.json#/resultList/result/31/pmid"
+        },
+        {
+          "pmid": "32242673",
+          "locator": "q_adjacent.1.json#/resultList/result/32/pmid"
+        },
+        {
+          "pmid": "32242735",
+          "locator": "q_adjacent.1.json#/resultList/result/33/pmid"
+        },
+        {
+          "pmid": "32242729",
+          "locator": "q_adjacent.1.json#/resultList/result/34/pmid"
+        },
+        {
+          "pmid": "32242723",
+          "locator": "q_adjacent.1.json#/resultList/result/35/pmid"
+        },
+        {
+          "pmid": "32242718",
+          "locator": "q_adjacent.1.json#/resultList/result/36/pmid"
+        },
+        {
+          "pmid": "32242683",
+          "locator": "q_adjacent.1.json#/resultList/result/37/pmid"
+        },
+        {
+          "pmid": "32242706",
+          "locator": "q_adjacent.1.json#/resultList/result/38/pmid"
+        },
+        {
+          "pmid": "32242701",
+          "locator": "q_adjacent.1.json#/resultList/result/39/pmid"
+        },
+        {
+          "pmid": "32242695",
+          "locator": "q_adjacent.1.json#/resultList/result/40/pmid"
+        },
+        {
+          "pmid": "32242690",
+          "locator": "q_adjacent.1.json#/resultList/result/41/pmid"
+        },
+        {
+          "pmid": "32242681",
+          "locator": "q_adjacent.1.json#/resultList/result/42/pmid"
+        },
+        {
+          "pmid": "32242675",
+          "locator": "q_adjacent.1.json#/resultList/result/43/pmid"
+        },
+        {
+          "pmid": "32242734",
+          "locator": "q_adjacent.1.json#/resultList/result/44/pmid"
+        },
+        {
+          "pmid": "32242728",
+          "locator": "q_adjacent.1.json#/resultList/result/45/pmid"
+        },
+        {
+          "pmid": "32242721",
+          "locator": "q_adjacent.1.json#/resultList/result/46/pmid"
+        },
+        {
+          "pmid": "32242717",
+          "locator": "q_adjacent.1.json#/resultList/result/47/pmid"
+        },
+        {
+          "pmid": "32242711",
+          "locator": "q_adjacent.1.json#/resultList/result/48/pmid"
+        },
+        {
+          "pmid": "32242705",
+          "locator": "q_adjacent.1.json#/resultList/result/49/pmid"
+        },
+        {
+          "pmid": "32242700",
+          "locator": "q_adjacent.1.json#/resultList/result/50/pmid"
+        },
+        {
+          "pmid": "32242694",
+          "locator": "q_adjacent.1.json#/resultList/result/51/pmid"
+        },
+        {
+          "pmid": "32242688",
+          "locator": "q_adjacent.1.json#/resultList/result/52/pmid"
+        },
+        {
+          "pmid": "32242680",
+          "locator": "q_adjacent.1.json#/resultList/result/53/pmid"
+        },
+        {
+          "pmid": "32242674",
+          "locator": "q_adjacent.1.json#/resultList/result/54/pmid"
+        },
+        {
+          "pmid": "32242733",
+          "locator": "q_adjacent.1.json#/resultList/result/55/pmid"
+        },
+        {
+          "pmid": "32242726",
+          "locator": "q_adjacent.1.json#/resultList/result/56/pmid"
+        },
+        {
+          "pmid": "32242719",
+          "locator": "q_adjacent.1.json#/resultList/result/57/pmid"
+        },
+        {
+          "pmid": "32242714",
+          "locator": "q_adjacent.1.json#/resultList/result/58/pmid"
+        },
+        {
+          "pmid": "32242709",
+          "locator": "q_adjacent.1.json#/resultList/result/59/pmid"
+        },
+        {
+          "pmid": "32242687",
+          "locator": "q_adjacent.1.json#/resultList/result/60/pmid"
+        },
+        {
+          "pmid": "32242698",
+          "locator": "q_adjacent.1.json#/resultList/result/61/pmid"
+        },
+        {
+          "pmid": "32242692",
+          "locator": "q_adjacent.1.json#/resultList/result/62/pmid"
+        },
+        {
+          "pmid": "32242685",
+          "locator": "q_adjacent.1.json#/resultList/result/63/pmid"
+        },
+        {
+          "pmid": "32242678",
+          "locator": "q_adjacent.1.json#/resultList/result/64/pmid"
+        }
+      ]
+    }
+  },
+  "baseline_queries": 1,
+  "queries": [
+    {
+      "id": "q_quantum",
+      "source": "q_quantum",
+      "mode": "retained",
+      "expression": "SRC:MED AND JOURNAL:\"Phys Rev Lett\" AND VOLUME:124 AND ISSUE:10 AND TITLE:quantum"
+    },
+    {
+      "id": "q_spin",
+      "source": "q_spin",
+      "mode": "retained",
+      "expression": "SRC:MED AND JOURNAL:\"Phys Rev Lett\" AND VOLUME:124 AND ISSUE:10 AND (TITLE:magnetic OR TITLE:spin)"
+    },
+    {
+      "id": "q_phase",
+      "source": "q_phase",
+      "mode": "retained",
+      "expression": "SRC:MED AND JOURNAL:\"Phys Rev Lett\" AND VOLUME:124 AND ISSUE:10 AND (TITLE:dynamics OR TITLE:phase)"
+    },
+    {
+      "id": "q_issue",
+      "source": "q_issue",
+      "mode": "retained",
+      "expression": "SRC:MED AND JOURNAL:\"Phys Rev Lett\" AND VOLUME:124 AND ISSUE:10"
+    },
+    {
+      "id": "q_adjacent",
+      "source": "q_adjacent",
+      "mode": "retained",
+      "expression": "SRC:MED AND JOURNAL:\"Phys Rev Lett\" AND VOLUME:124 AND ISSUE:11"
+    }
+  ],
+  "source_manifest": {
+    "crossref.1.json": {
+      "url": "https://api.crossref.org/journals/0031-9007/works?filter=from-pub-date%3A2020-03-01%2Cuntil-pub-date%3A2020-03-31&rows=500&select=DOI%2Ctitle%2Cvolume%2Cissue%2Cpublished%2Ctype",
+      "time": "2026-12-16T14:28:59.262624+00:00",
+      "sha256": "e21e2b255aa0a9a518559f0e75e32d6b4d87430ebaca386c57529679231a4472",
+      "http": 200
+    },
+    "esearch.1.json": {
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=500&term=%22Phys+Rev+Lett%22%5Bjour%5D+AND+124%5Bvol%5D+AND+10%5Bissue%5D",
+      "time": "2026-12-16T14:28:51.224521+00:00",
+      "sha256": "57bda1c2321376cc3a68cd91f15b7c5671b3a25b7215b087af9378b8fdd4ad2f",
+      "http": 200
+    },
+    "esummary.1.json": {
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=32216444%2C32216443%2C32216442%2C32216441%2C32216440%2C32216439%2C32216438%2C32216437%2C32216436%2C32216435%2C32216434%2C32216433%2C32216432%2C32216431%2C32216430%2C32216429%2C32216428%2C32216427%2C32216426%2C32216425%2C32216424%2C32216423%2C32216422%2C32216421%2C32216420%2C32216419%2C32216418%2C32216417%2C32216416%2C32216415%2C32216414%2C32216413%2C32216412%2C32216411%2C32216410%2C32216409%2C32216408%2C32216407%2C32216406%2C32216405%2C32216404%2C32216403%2C32216402%2C32216401%2C32216400%2C32216399%2C32216398%2C32216397%2C32216396%2C32216395%2C32216394%2C32216393%2C32216392%2C32216391%2C32216390%2C32216389%2C32216388%2C32216387%2C32216386%2C32216385%2C32216384%2C32216383%2C32216382%2C32216381%2C32216380",
+      "time": "2026-12-16T14:28:52.693834+00:00",
+      "sha256": "68c19c62291437a9743d3bab55c689546da37596a68858bda58d6bed8463641d",
+      "http": 200
+    },
+    "q_quantum.1.json": {
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=SRC%3AMED+AND+JOURNAL%3A%22Phys+Rev+Lett%22+AND+VOLUME%3A124+AND+ISSUE%3A10+AND+TITLE%3Aquantum&format=json&resultType=idlist&pageSize=500",
+      "time": "2026-12-16T14:29:30.547096+00:00",
+      "error": "The read operation timed out"
+    },
+    "q_quantum.2.json": {
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=SRC%3AMED+AND+JOURNAL%3A%22Phys+Rev+Lett%22+AND+VOLUME%3A124+AND+ISSUE%3A10+AND+TITLE%3Aquantum&format=json&resultType=idlist&pageSize=500",
+      "time": "2026-12-16T14:30:08.434676+00:00",
+      "http": 503,
+      "error": "HTTP Error 503: Service Temporarily Unavailable"
+    },
+    "q_spin.1.json": {
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=SRC%3AMED+AND+JOURNAL%3A%22Phys+Rev+Lett%22+AND+VOLUME%3A124+AND+ISSUE%3A10+AND+%28TITLE%3Amagnetic+OR+TITLE%3Aspin%29&format=json&resultType=idlist&pageSize=500",
+      "time": "2026-12-16T14:30:12.338748+00:00",
+      "sha256": "d8a7bc65517bdd36f75c574121c2683e0c5802f0bb7f3fd8b62307079c2adeb5",
+      "http": 200
+    },
+    "q_phase.1.json": {
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=SRC%3AMED+AND+JOURNAL%3A%22Phys+Rev+Lett%22+AND+VOLUME%3A124+AND+ISSUE%3A10+AND+%28TITLE%3Adynamics+OR+TITLE%3Aphase%29&format=json&resultType=idlist&pageSize=500",
+      "time": "2026-12-16T14:30:33.694328+00:00",
+      "sha256": "9dadbe12edb740af07a6d7fe08441825409ba3a30d4d4f99e8a691ecd65e52c4",
+      "http": 200
+    },
+    "q_issue.1.json": {
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=SRC%3AMED+AND+JOURNAL%3A%22Phys+Rev+Lett%22+AND+VOLUME%3A124+AND+ISSUE%3A10&format=json&resultType=idlist&pageSize=500",
+      "time": "2026-12-16T14:31:07.336994+00:00",
+      "sha256": "dab501519838b7af840894a2aafeb37149ca49a2a223754ecaff27692de05c7e",
+      "http": 200
+    },
+    "q_adjacent.1.json": {
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=SRC%3AMED+AND+JOURNAL%3A%22Phys+Rev+Lett%22+AND+VOLUME%3A124+AND+ISSUE%3A11&format=json&resultType=idlist&pageSize=500",
+      "time": "2026-12-16T14:31:15.828204+00:00",
+      "sha256": "c548f029f4c0d54f5818ce701e2345ed4f18d39fc169412800116f8f5bb37b9b",
+      "http": 200
+    }
+  }
+}

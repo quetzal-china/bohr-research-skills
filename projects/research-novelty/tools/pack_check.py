@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 DEFAULT = Path(__file__).resolve().parents[1] / "skill"
-REQUIRED = {"SKILL.md", "SUBMISSION.md", "references/packet.md", "scripts/assemble.py"}
+REQUIRED = {"SKILL.md", "SUBMISSION.md", "references/packet.md", "scripts/assemble.py", "scripts/publish.py", "GITHUB_URL.txt"}
 ALLOWED = {".md", ".txt", ".py", ".json", ".yaml", ".yml", ".tsv", ".csv"}
 
 

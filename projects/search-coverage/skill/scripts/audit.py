@@ -62,6 +62,98 @@ def evaluate(q, row):
     return "term_absent_in_fields", []
 
 
+def keys(row):
+    if doi(row):
+        yield "doi", doi(row)
+    for name in ("title", "pmid", "pmcid", "accession"):
+        if norm(row.get(name)):
+            yield name, norm(row[name])
+
+
+def freeze(rows):
+    """Index independent references first. Preserve conflicting registrations intact."""
+    groups, owners = defaultdict(list), defaultdict(set)
+    ids, excluded = set(), []
+    for row in rows:
+        if not row.get("origin") or not row.get("reason") or not row.get("id") or row["id"] in ids:
+            raise ValueError("Each reference needs a distinct id, origin and reason")
+        ids.add(row["id"])
+        if row.get("exclude_reason"):
+            excluded.append(row)
+        unit = ("doi", doi(row)) if doi(row) else ("row", row["id"])
+        groups[unit].append(row)
+        for key in keys(row):
+            if key[0] != "title":
+                owners[key].add(unit)
+
+    # Every vertex in a shared-identifier component is held. Do not merge
+    # different DOI units, even when an identifier connects them transitively.
+    components, linked = {}, defaultdict(set)
+    for key, units in owners.items():
+        if len(units) < 2:
+            continue
+        anchor = min(units, key=str)
+        for unit in units:
+            linked[anchor].add(unit)
+            linked[unit].add(anchor)
+    for start in linked:
+        if start in components:
+            continue
+        stack, component = [start], set()
+        while stack:
+            unit = stack.pop()
+            if unit in component:
+                continue
+            component.add(unit)
+            stack.extend(linked[unit] - component)
+        component_id = digest(sorted(component, key=str))[:16]
+        for unit in component:
+            components[unit] = component_id
+    refs, aliases, inherited, pending = {}, [], defaultdict(dict), {}
+    index, excluded_keys, stable = defaultdict(set), defaultdict(set), {}
+    fields = ("pmid", "pmcid", "accession", "title", "author", "year")
+    for unit, members in groups.items():
+        if all(r.get("exclude_reason") for r in members):
+            for row in members:
+                for key in keys(row):
+                    if key[0] != "title":
+                        excluded_keys[key].add(row["id"])
+            continue
+        disputed = [f for f in fields if len({norm(r[f]) for r in members if norm(r.get(f))}) > 1]
+        if any(r.get("exclude_reason") for r in members):
+            disputed.append("eligibility")
+        all_keys = {k for r in members for k in keys(r)}
+        shared = sorted(k for k in all_keys if k[0] != "title" and len(owners[k]) > 1)
+        if disputed or shared:
+            # Reserve one accounting unit. No member is selected as the true record.
+            target = "pending-" + digest(unit)[:16]
+            while target in ids:
+                target = "_" + target
+            ids.add(target)
+            refs[target] = {"id": target, "pending": True}
+            if unit[0] == "doi":
+                refs[target]["doi"] = unit[1]
+            pending[target] = dict(component=components.get(unit, digest([unit])[:16]), decision="pending",
+                                   conflicting_fields=disputed, shared_ids=shared,
+                                   members=sorted(members, key=lambda r: str(r["id"])))
+        else:
+            target = members[0]["id"]
+            ref = refs[target] = dict(members[0])
+            for other in members[1:]:
+                for f in fields:
+                    if not norm(ref.get(f)) and norm(other.get(f)):
+                        ref[f] = other[f]
+                        inherited[target][f] = {"id": other["id"], "origin": other["origin"]}
+                if other.get("retracted") and not ref.get("retracted"):
+                    ref["retracted"] = other["retracted"]
+                    inherited[target]["retracted"] = {"id": other["id"], "origin": other["origin"]}
+                aliases.append({"canonical": target, "alias": other})
+        stable[target] = f"{unit[0]}:{unit[1]}"
+        for key in all_keys:
+            index[key].add(target)
+    return refs, aliases, excluded, inherited, pending, index, stable, excluded_keys
+
+
 def run(data):
     for k in ("case_id", "question", "reference_version", "sources", "queries"):
         if not data.get(k):
@@ -70,58 +162,21 @@ def run(data):
     n = data["baseline_queries"]
     if type(n) is not int or not 1 <= n <= len(queries) or len({q["id"] for q in queries}) != len(queries):
         raise ValueError("Check baseline length and unique query IDs")
-    refs, seen, aliases, excluded = {}, {}, [], []
-    ids, inherited = set(), defaultdict(dict)
-    for a in data["references"]:
-        if not a.get("origin") or not a.get("reason") or not a.get("id") or a["id"] in ids:
-            raise ValueError("Each reference needs a distinct id, origin and reason")
-        ids.add(a["id"])
-        if a.get("exclude_reason"):
-            excluded.append(a)
-            continue
-        key = doi(a)
-        if key and key in seen:
-            target = seen[key]
-            if compare(refs[target], a)[0] != "verified":
-                raise ValueError(f"Resolve inconsistent duplicate reference DOI {key} before freezing")
-            # Compatible duplicate DOI entries can carry different identifiers.
-            # Use only reference evidence, never fields learned from later searches.
-            for field in ("pmid", "pmcid", "accession", "title", "author", "year"):
-                if not norm(refs[target].get(field)) and norm(a.get(field)):
-                    refs[target][field] = a[field]
-                    inherited[target][field] = {"id": a["id"], "origin": a["origin"]}
-            if a.get("retracted") and not refs[target].get("retracted"):
-                refs[target]["retracted"] = a["retracted"]
-                inherited[target]["retracted"] = {"id": a["id"], "origin": a["origin"]}
-            aliases.append({"canonical": target, "alias": a})
-            continue
-        refs[a["id"]] = dict(a)
-        if key:
-            seen[key] = a["id"]
+    refs, aliases, excluded, inherited, pending, index, stable, excluded_keys = freeze(data["references"])
+    n_resolved = len(refs) - len(pending)
     ledger = {i: [] for i in refs}
-    index = defaultdict(set)
-
-    def keys(row):
-        if doi(row):
-            yield "doi", doi(row)
-        for f in ("title", "pmid", "pmcid", "accession"):
-            if norm(row.get(f)):
-                yield f, norm(row[f])
-
-    for i, r in refs.items():
-        for key in keys(r):
-            index[key].add(i)
     covered, steps, cautions, by_source = set(), [], [], defaultdict(set)
+    if pending:
+        cautions.append(["pending_references", sorted(pending)])
     for (field, value), group in index.items():
-        if len(group) > 1:
-            if field != "title":
-                raise ValueError(f"Resolve duplicate reference {field} {value} before freezing")
+        if field == "title" and len(group) > 1:
             cautions.append(["reference_title_collision", sorted(group)])
     for i, ref in refs.items():
-        if not any(k != "title" for k, _ in keys(ref)):
+        if i not in pending and not any(k != "title" for k, _ in keys(ref)):
             cautions.append(["no_strong_reference_id", i])
         if ref.get("retracted"):
             cautions.append(["retracted_in_known_set", i])
+    observed = False
     for q in queries:
         if q.get("mode", "local") == "local":
             if (not isinstance(q["fields"], list) or not q["fields"] or not isinstance(q["terms"], list)
@@ -148,24 +203,37 @@ def run(data):
                 raise ValueError("Missing original source locator")
             gate, evidence = evaluate(q, rec)
             matched = []
-            possible = set().union(*(index.get(k, set()) for k in keys(rec)))
-            strong = set().union(*(index.get(k, set()) for k in keys(rec) if k[0] != "title"))
+            record_keys = tuple(keys(rec))
+            possible = set().union(*(index.get(k, set()) for k in record_keys))
+            strong = set().union(*(index.get(k, set()) for k in record_keys if k[0] != "title"))
+            excluded_ids = sorted(set().union(*(excluded_keys.get(k, set()) for k in record_keys)))
             for i in sorted(possible):
-                verdict, basis = compare(refs[i], rec)
-                if len(strong) > 1:
+                if i in pending:
+                    verdict, basis = "review", "pending_reference"
+                elif excluded_ids:
+                    verdict, basis = "review", "excluded_identifier"
+                elif len(strong) > 1:
                     verdict, basis = "review", "incompatible_reference_ids"
+                else:
+                    verdict, basis = compare(refs[i], rec)
                 matched.append(dict(ref=i, identity=verdict, basis=basis))
                 events[i].append(dict(identity=verdict, basis=basis, record=rec,
                                       gate=gate, evidence=evidence))
             if gate == "retrieved":
+                screening = "excluded_reference" if excluded_ids else "check_relevance"
                 returned.append(dict(record=rec, matches=evidence, links=matched,
-                                     screening="check_relevance" if not matched else "inspect_links"))
+                                     excluded_links=excluded_ids,
+                                     screening="inspect_links" if matched else screening))
         before = covered.copy()
         hits, unresolved = set(), set()
         for i in refs:
             items = events[i]
             confirmed = [e for e in items if e["identity"] == "verified"]
-            if any(e["gate"] == "retrieved" for e in confirmed):
+            if i in pending:
+                cause = "pending_reference"
+                if any(e["gate"] == "retrieved" for e in items):
+                    unresolved.add(i)
+            elif any(e["gate"] == "retrieved" for e in confirmed):
                 cause = "hit"
                 covered.add(i)
                 hits.add(i)
@@ -185,6 +253,7 @@ def run(data):
                 cautions.append([q["id"], "check_identity", i])
         by_source[q["source"]].update(hits)
         measurable = status == "ok" or bool(src.get("records"))
+        observed = observed or measurable
         sample = "complete" if status == "ok" else ("partial" if measurable else "unavailable")
         steps.append(dict(query=q, source_status=status, candidates=returned,
                           measurement=sample,
@@ -194,6 +263,11 @@ def run(data):
                           unresolved_links=sorted(unresolved),
                           retrieved_rows=len(returned), new_hits=sorted(covered-before),
                           covered=sorted(covered), missed=sorted(refs.keys()-covered),
+                          pending_returned=sorted(unresolved & pending.keys()),
+                          confirmed_keys=sorted(stable[i] for i in covered),
+                          conditional_coverage=len(covered)/n_resolved if observed and n_resolved else None,
+                          identity_interval=([len(covered)/len(refs), (len(covered)+len(pending))/len(refs)]
+                                             if observed and refs else None),
                           coverage=len(covered)/len(refs) if refs else None,
                           omission=(len(refs)-len(covered))/len(refs) if refs else None))
     base = set(steps[n-1]["covered"])
@@ -202,6 +276,10 @@ def run(data):
     return dict(case_id=data["case_id"], question=data["question"], reference_version=data["reference_version"],
                 reference_sha256=digest(data["references"]), replay_sha256=digest(data),
                 reference_count=len(refs), aliases=aliases, excluded=excluded,
+                pending_references=pending, pending_count=len(pending),
+                resolved_count=n_resolved, pending_fraction=len(pending)/len(refs) if refs else None,
+                reference_basis="One slot per DOI or non-DOI row after exclusions. Pending slots stay uncredited.",
+                other_unconfirmed=sorted(refs.keys()-covered-pending.keys()),
                 hits_by_source={key: sorted(values) for key, values in by_source.items()},
                 observed_gain=((len(covered)-len(base))/len(refs)
                                if refs and has_baseline and has_followup else None),
@@ -209,7 +287,7 @@ def run(data):
                 first_seen_after_baseline=sorted(covered-base),
                 recovered=sorted(covered-base) if has_baseline else None,
                 residual=sorted(refs.keys()-covered), queries=steps,
-                matrix=[dict(reference=a, alias_evidence=inherited.get(i, {}), history=ledger[i])
+                matrix=[dict(reference=a, unit_key=stable[i], alias_evidence=inherited.get(i, {}), history=ledger[i])
                         for i, a in refs.items()],
                 status="no_denominator" if not refs else ("partial" if cautions else "complete_local_replay"),
                 uncertainty=cautions, scope="Observed retained records only; unverified links do not count.")

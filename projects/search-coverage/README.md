@@ -34,3 +34,17 @@ python -m pytest -q
 `python examples/aliases.py` 离线复跑 [PLOS 0233432 的参考表](https://doi.org/10.1371/journal.pone.0233432)与 [Crossref 登记](https://api.crossref.org/works/10.1371/journal.pone.0233432)的合并。该表 4 条参考文献带 PMID，扣除已在前一轮开发用的 [PLOS 0265545](https://doi.org/10.1371/journal.pone.0265545) 参考表中出现的 1 条，剩 3 条。其中 2 条另有同 DOI 的 Crossref 登记，登记缺少 PMID。按 DOI 合并时保留出版商给出的 PMID 及其原始定位。
 
 [输入清单](examples/aliases.json)按时间保留三次 Europe PMC 主题检索。第一次请求读取超时，第二次收到 85 行，其中 2 条匹配。重试第一条原查询得到 2 行，其中 1 条匹配。累计确认 3/3，交换书目来源顺序也得到相同 DOI 集合。第一次没有可用结果，无法计算相对该次查询的增益。这是小样本标识对齐检查，检索词参考过已知书目，不能据此估计未知论文的召回率。
+
+## 整期书目中的数学公式
+
+`python examples/demo.py` 的后半段读入[整期登记与查询快照](examples/issue.json)。逐条复核可运行下列命令。
+
+```sh
+python skill/scripts/audit.py examples/issue.json --out reports/issue.json
+```
+
+取 [Physical Review Letters 第 124 卷第 10 期](https://pubmed.ncbi.nlm.nih.gov/?term=%22Phys+Rev+Lett%22%5Bjour%5D+AND+124%5Bvol%5D+AND+10%5Bissue%5D)，将 PubMed 的整期登记与 [Crossref 月度书目](https://api.crossref.org/journals/0031-9007/works?filter=from-pub-date:2020-03-01,until-pub-date:2020-03-31&rows=500&select=DOI,title,volume,issue,published,type)按期号及 DOI 对照。65 条中有两封评论不满足 PubMed Journal Article 条件，保留 63 个独立 DOI。11 组的标题涉及 MathML 和纯文本分歧。查看 `pending_references` 可定位两份原始标题。核对完原文再另存裁决，脚本不会猜测公式是否等价。
+
+Europe PMC 的量子主题查询超时，重试收到 503。另两个题名查询分别返回 3 与 4 条，累计确认 6 篇、待核 1 篇。整期查询作为正对照，返回 65 行。相邻一期作为负对照，也返回 65 行，没有误计。累计确认 **52/63**，待核 **11/63**。仅看 52 个已解决的参考项为 52/52，固定分母下只改变待核项认定的范围为 52/63 到 63/63。整期对照用于检验标识关联。主题检索增益因初查失败而未知。
+
+快照只保留复算字段。每条记录的定位前缀指向 JSON 内 `source_manifest` 的请求资料，包含采集时间、公开 URL 及收到响应时的原始 SHA-256。在线数据库会更新。未另附完整接口响应，离线重放使用保存的字段。
