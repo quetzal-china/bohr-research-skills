@@ -121,3 +121,68 @@ def test_returned_conflict_takes_precedence_over_filtered_copy(case):
     rows.append(dict(rows[3], title="Scientific collaboration", locator="test#variant"))
     step = run(case)["queries"][0]
     assert "R22" in step["unresolved_links"] and "R22" not in step["hits"]
+
+
+def test_duplicate_doi_preserves_identifiers_and_locators_in_either_order(case):
+    cr = case["references"][0]
+    publisher = dict(cr, id="publisher-A", origin="publisher.xml#A", pmid="1234567")
+    case["sources"]["Crossref"] = {"status": "ok", "records": [
+        {"pmid": "1234567", "locator": "journal#1"}]}
+    case["queries"] = [{"id": k, "source": "Crossref", "mode": "retained",
+                        "expression": "journal retrieval"} for k in ("A", "B")]
+    for rows in ([cr, publisher], [publisher, cr]):
+        case["references"] = rows
+        frozen = copy.deepcopy(case)
+        result = run(case)
+        assert case == frozen
+        assert result["reference_count"] == 1
+        assert result["queries"][0]["query_coverage"] == 1
+        assert result["queries"][1]["repeated_hits"] == [rows[0]["id"]]
+        assert result["queries"][1]["marginal_gain"] == 0
+        assert result["matrix"][0]["reference"]["pmid"] == "1234567"
+        if rows[0] is cr:
+            assert result["matrix"][0]["alias_evidence"]["pmid"]["origin"] == "publisher.xml#A"
+
+
+def test_two_disagreeing_aliases_cannot_silently_merge(case):
+    primary = case["references"][0]
+    case["references"] += [dict(primary, id=s, pmid=s) for s in ("1234567", "7654321")]
+    with pytest.raises(ValueError, match="duplicate reference DOI"):
+        run(case)
+
+
+def test_failed_supplement_is_not_an_observed_zero(case):
+    case["queries"][1]["source"] = "more"
+    case["sources"]["more"] = {"status": "timeout", "records": None}
+    report = run(case)
+    step = report["queries"][1]
+    assert step["measurement"] == "unavailable"
+    assert step["marginal_gain"] is None and step["query_coverage"] is None
+    assert report["observed_gain"] is None and report["recovered"] == []
+    assert step["covered"] == report["baseline_hits"]
+    case["sources"]["more"] = {"status": "ok", "records": []}
+    report = run(case)
+    assert report["queries"][1]["measurement"] == "complete"
+    assert report["queries"][1]["query_coverage"] == 0
+    assert report["observed_gain"] == 0
+
+
+def test_no_supplement_has_no_measured_gain(case):
+    case["baseline_queries"] = len(case["queries"])
+    assert run(case)["observed_gain"] is None
+
+
+def test_inherited_id_cannot_link_another_record(case):
+    case["references"][1]["pmid"] = "1234567"
+    case["references"].append(dict(case["references"][0], id="alias", pmid="1234567"))
+    with pytest.raises(ValueError, match="duplicate reference pmid"):
+        run(case)
+
+
+
+def test_unavailable_baseline_does_not_turn_returns_into_recoveries(case):
+    case["queries"][0]["source"] = "failed"
+    case["sources"]["failed"] = {"status": "timeout"}
+    report = run(case)
+    assert report["recovered"] is None and report["observed_gain"] is None
+    assert report["first_seen_after_baseline"] == ["R22", "R26"]

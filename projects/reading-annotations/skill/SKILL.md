@@ -18,6 +18,8 @@ description: 将科研批注、原始文件与版本记录整理为可回查的�
     python scripts/ledger.py build /input/materials /app/output/index
     python scripts/ledger.py find /app/output/index/ledger.json 英法
 
+对双栏引文可按 matches 中的 line_boxes 回看每行。阅读顺序不明或遮挡时，回到原页验证后记录处理依据。copy_restricted 只盘点，使用经许可的材料再补录。
+
 若有外部批注，先检查已有字段，再将其映射为 [导出数组](METHOD.md)，保留原条目 ID 与原始位置。第二次 build 使用新目录并加 --marks /app/work/marks.json，交付导出映射。没有可信历史哈希的旧批注绝不借用当前哈希。对原生 Word 批注按 comments.xml 的 ID 与 document.xml 的 commentRangeStart、commentRangeEnd 配对，记录段序、选中文字和评论，页码未知留空。网页保留 URL、抓取日期、DOM 定位和前后文。手写、扫描件、边注、双栏错序以原页渲染和坐标逐条复核，OCR 候选与人工更正保留差异，不把邻近句当成选区。无法判定时附原位置和待办。颜色用途仅按已有图例解释。
 
 逐条打开锚点和前后文。把能回答用户问题的条目写为短卡片，保留 note_id、原问题、原文摘引、作者陈述及条件、读者判断、可复用场景、待验证点、标签、来源页和 annotation_id。读者的疑问不能当作者结论。每个独立论断指向原片段，必要时补页或缩小结论。只为有证据的关系连边，列两端 ID、关系、依据和限制。例：旧版与新版同一指标数值不同，分别给出两页依据，保留旧值，明确写明用哪一版回答。仅同词不连边。

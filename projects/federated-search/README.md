@@ -36,6 +36,30 @@ python skill/scripts/replay.py examples/manifest-versions.json --out build/versi
 
 [Adam v1](https://arxiv.org/abs/1412.6980v1) 和 [Adam v9](https://arxiv.org/abs/1412.6980v9) 的页面共用 DOI。示例从每页摘录题名、版本链接和 DOI，附原始网页元素定位。查看 `deduplication` 下的 `review_revision`，两版分别保留，状态为 `partial`，需要按研究问题决定是否合并计数。记录中的 `pointer` 指向保留的 JSON，`original_field_locator` 指向原网页。脚本识别 arXiv 版本链接，其他版本体系仍需人工判断。
 
+## 从两篇文献到第三篇
+
+```sh
+python skill/scripts/replay.py examples/manifest-journals-full.json --previous examples/manifest-journals-first.json --out build/import.json
+```
+
+这里用三篇文献计量学论文的书目响应分两批导入。第一批只保留两篇的 Crossref 与 PLOS 记录。第二批加入第三篇以及 Europe PMC 的查询结果。清单由同批实际响应构造，演示本地增量导入。每个查询保留网址，成功响应记录采集时刻和原始哈希。公开样例仅保留书目字段，PLOS 网页取 citation 元数据。
+
+- `comparison.only_current` 有[一篇新记录](https://doi.org/10.1371/journal.pone.0297005)。[另一篇](https://doi.org/10.1371/journal.pone.0202712)补齐 PMID、PMCID，已有的 DOI 保持不变。
+- [第三个 DOI](https://doi.org/10.1371/journal.pone.0143108) 的 Europe PMC 查询超时。另两源仍能核对其第 10 卷第 11 期和文章编号 e0143108。该次查询无法判断 Europe PMC 收录情况。
+- 汇总 8 行、3 项，状态 `partial`。观察到的文章编号来自页码字段，不能据此推算页数。三项均有出版商 PDF 网址，未测试全文获取。
+
+## 检查会议录、重复检索和分页
+
+```sh
+python skill/scripts/replay.py examples/manifest-metrics.json --out build/metrics.json
+```
+
+此示例可离线复跑。六份公开响应共七条题录，分别取自 ACL Anthology、Crossref 和 OpenAlex。请求、采集时刻与原始响应 SHA-256 在 [清单](examples/manifest-metrics.json) 中。保留 JSON 仅摘录必要字段，作者数组保留原顺序，ACL 网页取 citation 元数据。回放报告的文件哈希对应摘录后的本地文件。
+
+- [BLEU 会议录](https://aclanthology.org/P02-1040/)的年份为 2002。[Crossref](https://api.crossref.org/works/10.3115/1073083.1073135) 与 [OpenAlex](https://openalex.org/W2101105183) 均记录为 2001。查看 `field_differences.year`，按研究问题选择日期口径。会议录名与 PDF 链接分别见 `proceedings` 和 `pdf_url`。
+- [OpenAlex 的 2005 年记录](https://openalex.org/W2123301721)在检索和编号查询中各出现一次，按相同 W 编号合并。[同题名 ACL 记录](https://aclanthology.org/W05-0909/)没有共同标识，留给人工核实。另一个 2007 年结果保留自己的 DOI。
+- 输出为 4 组记录，包括待核项。OpenAlex 检索仅保留两行，`query_log` 标明分页范围，状态为 `partial`。该示例检验来源和身份判断，不能推断全库覆盖。
+
 ## Skill 使用
 
 入口见 [skill/SKILL.md](skill/SKILL.md)，字段映射及离线输入格式见 [skill/REPLAY.md](skill/REPLAY.md)。`skill/` 是 Harbor 提交目录。平台按实际案例运行程序，目录中只包含 Skill 与其运行说明。

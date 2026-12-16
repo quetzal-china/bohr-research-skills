@@ -143,3 +143,59 @@ def test_pdf_alias_and_mixed_column_export(tmp_path):
     assert native["path"] == "real.pdf" and native["quote"] == "Left"
     assert export["anchor"] == "check_pdf_reading_order"
     assert not list(find(report, ["Left Right"]))
+
+
+@pytest.mark.skipif(pdf is None, reason="Optional PyMuPDF")
+def test_same_column_line_wrap_with_visual_positions(tmp_path):
+    src = tmp_path / "in"
+    src.mkdir()
+    path = src / "column.pdf"
+    with pdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((45, 70), "First line of the left column\ncontinues on this line.")
+        page.insert_text((315, 70), "Right column about other work.")
+        doc.save(path)
+    records = [dict(path=path.name, sha256=digest(path), page=1, quote=q)
+               for q in ["left column continues", "this line. Right column"]]
+    first, second = index(src, *records)["annotations"]
+    assert first["anchor"] == "anchored"
+    boxes = first["matches"][0]["line_boxes"]
+    assert len(boxes) == 2 and all(box[2] < 300 for box in boxes)
+    assert second["anchor"] == "check_pdf_reading_order"
+
+
+@pytest.mark.skipif(pdf is None, reason="Optional PyMuPDF")
+@pytest.mark.parametrize("cover", [True, False])
+def test_opaque_cover_vs_background(tmp_path, cover):
+    src = tmp_path / "in"
+    src.mkdir()
+    path = src / "reading.pdf"
+    quote = "A clearly marked finding"
+    with pdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((60, 90), quote)
+        quad, = page.search_for(quote, quads=True)
+        page.add_highlight_annot(quad)
+        page.draw_rect(quad.rect, color=None, fill=(1, 1, 1), overlay=cover)
+        doc.save(path)
+    report = index(src, dict(path=path.name, sha256=digest(path), page=1, quote=quote))
+    assert len(report["annotations"]) == 2
+    assert {r["anchor"] for r in report["annotations"]} == {"check_visibility" if cover else "anchored"}
+    assert len(list(find(report, ["marked"]))) == (0 if cover else 2)
+
+
+@pytest.mark.skipif(pdf is None, reason="Optional PyMuPDF")
+def test_copy_restriction_applies_to_alias_and_export(tmp_path):
+    src = tmp_path / "in"
+    src.mkdir()
+    path = src / "restricted.pdf"
+    with pdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((50, 90), "Index only the permitted source")
+        page.add_highlight_annot(page.search_for("permitted", quads=True))
+        doc.save(path, encryption=pdf.PDF_ENCRYPT_AES_256, owner_pw="test-owner", permissions=pdf.PDF_PERM_PRINT)
+    (src / "a.txt").write_bytes(path.read_bytes())
+    report = index(src, dict(path="a.txt", sha256=digest(path), page=1, quote="permitted"))
+    assert {f["status"] for f in report["files"]} == {"copy_restricted", "byte_alias"}
+    assert len(report["annotations"]) == 1
+    assert not list(find(report, ["permitted"]))

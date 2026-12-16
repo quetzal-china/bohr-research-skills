@@ -55,7 +55,7 @@ def inventory(root, folder=None):
         yield row
 
 
-def highlighted(page, annot):
+def highlighted(page, annot, covers=()):
     """Only read glyphs inside individual markup quads, never the union box."""
     vertices = annot.vertices or []
     if annot.type[1] not in {"Highlight", "Underline", "Squiggly", "StrikeOut"}:
@@ -68,6 +68,8 @@ def highlighted(page, annot):
         if not quad.is_rectangular or abs(quad.ul.y - quad.ur.y) > 0.5:
             return "", "rotated_or_skewed"
         rect = quad.rect
+        if any(cover.contains(rect) for cover in covers):
+            return "", "check_visibility"
         lines = []
         for block in page.get_text("rawdict", clip=rect + (-3, -5, 3, 5))["blocks"]:
             for line in block.get("lines", []):
@@ -81,19 +83,64 @@ def highlighted(page, annot):
     return " ".join(fragments), "anchored"
 
 
-class PDFText(str):
-    """Track line boundaries to avoid turning PDF reading order into quoted prose."""
+def opaque_covers(page, lines):
+    """Ignore backgrounds printed behind text. Only consider flat rectangular overlays."""
+    if not any(kind == "fill-path" for kind, _ in page.get_bboxlog()):
+        return []
+    covers = []
+    for drawing in page.get_drawings():
+        if drawing.get("fill_opacity") != 1 or len(drawing["items"]) != 1:
+            continue
+        shape = drawing["items"][0]
+        if shape[0] != "re":
+            continue
+        rect = (shape[1] * page.rotation_matrix) & page.rect
+        if min(rect.width, rect.height) <= 4 or rect.get_area() > 1_000_000:
+            continue
+        if not any(shape[1].intersects(line) for line in lines):
+            continue
+        pix = page.get_pixmap(clip=rect + (1, 1, -1, -1), annots=False, colorspace=pdf.csGRAY)
+        if pix.width and pix.height and pix.is_unicolor:
+            covers.append(shape[1] + (-.5, -.5, .5, .5))
+    return covers
 
-    def __new__(cls, raw):
-        lines = [line for line in map(clean, raw.splitlines()) if line]
+
+class PDFText(str):
+    """Use physical line geometry only where extracted text maps unambiguously."""
+
+    def __new__(cls, page):
+        lines = [line for line in map(clean, page.get_text().splitlines()) if line]
         value = super().__new__(cls, " ".join(lines))
-        value.breaks = []
+        layouts = defaultdict(list)
+        for block in page.get_text("dict", flags=pdf.TEXTFLAGS_TEXT)["blocks"]:
+            for i, line in enumerate(block.get("lines", [])):
+                content = clean("".join(s["text"] for s in line["spans"]))
+                if tuple(line["dir"]) == (1, 0):
+                    layouts[content].append((block["number"], i, pdf.Rect(line["bbox"])))
+        value.lines = []
+        value.covers = opaque_covers(page, [r for group in layouts.values() for _, _, r in group])
         start = 0
-        for line in lines[:-1]:
-            start += len(line)
-            value.breaks.append(start)
-            start += 1
+        for line in lines:
+            choices = layouts[line]
+            value.lines.append((start, start + len(line), choices[0] if len(choices) == 1 else None))
+            start += len(line) + 1
         return value
+
+    def check(self, hit, quote):
+        pos = hit["offset"]
+        rows = [row for start, end, row in self.lines if start < pos + len(quote) and end > pos]
+        if any(row is None for row in rows):
+            return "check_pdf_reading_order" if len(rows) > 1 else "anchored"
+        hit["line_boxes"] = [list(r) for _, _, r in rows]
+        if any(cover.contains(rect) for _, _, rect in rows for cover in self.covers):
+            return "check_visibility"
+        for (block, i, a), (other, j, b) in zip(rows, rows[1:]):
+            overlap = min(a.x1, b.x1) - max(a.x0, b.x0)
+            height = max(a.height, b.height)
+            if (other != block or j != i + 1 or overlap < .5 * min(a.width, b.width)
+                    or not .5 * height <= b.y0 - a.y0 <= 1.65 * height):
+                return "check_pdf_reading_order"
+        return "anchored"
 
 
 def read_pdf(path, row, notes):
@@ -104,10 +151,14 @@ def read_pdf(path, row, notes):
         if doc.needs_pass:
             row["status"] = "encrypted"
             return []
-        row.update(pages=len(doc), metadata=doc.metadata, permissions=doc.permissions, no_text=[])
+        row.update(pages=len(doc), permissions=doc.permissions)
+        if not doc.permissions & pdf.PDF_PERM_COPY:
+            row["status"] = "copy_restricted"
+            return []
+        row.update(metadata=doc.metadata, no_text=[])
         texts = []
         for number, page in enumerate(doc, 1):
-            text = PDFText(page.get_text())
+            text = PDFText(page)
             texts.append(text)
             if not text:
                 row["no_text"].append(number)
@@ -119,7 +170,7 @@ def read_pdf(path, row, notes):
                         "anchor": "visual_check", "quote": ""}
                 notes.append(item)
                 try:
-                    item["quote"], item["anchor"] = highlighted(page, annot)
+                    item["quote"], item["anchor"] = highlighted(page, annot, text.covers)
                 except Exception as exc:
                     item["error"] = str(exc)
         if row["no_text"]:
@@ -167,11 +218,11 @@ def anchor_export(entry, files, pages, origin):
         item["anchor"] = "version_changed"
     elif len(hits) != 1:
         item["anchor"] = "ambiguous" if hits else "not_found"
-    elif any(hits[0]["offset"] <= pos < hits[0]["offset"] + len(quote)
-             for pos in getattr(pages[name][hits[0]["page"] - 1], "breaks", ())):
-        item["anchor"] = "check_pdf_reading_order"
     else:
-        item.update(anchor="anchored", quote=quote, page=hits[0]["page"])
+        text = pages[name][hits[0]["page"] - 1]
+        item["anchor"] = text.check(hits[0], quote) if isinstance(text, PDFText) else "anchored"
+        if item["anchor"] == "anchored":
+            item.update(quote=quote, page=hits[0]["page"])
     return item
 
 

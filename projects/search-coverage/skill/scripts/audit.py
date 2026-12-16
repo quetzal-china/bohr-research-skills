@@ -71,7 +71,7 @@ def run(data):
     if type(n) is not int or not 1 <= n <= len(queries) or len({q["id"] for q in queries}) != len(queries):
         raise ValueError("Check baseline length and unique query IDs")
     refs, seen, aliases, excluded = {}, {}, [], []
-    ids = set()
+    ids, inherited = set(), defaultdict(dict)
     for a in data["references"]:
         if not a.get("origin") or not a.get("reason") or not a.get("id") or a["id"] in ids:
             raise ValueError("Each reference needs a distinct id, origin and reason")
@@ -84,9 +84,18 @@ def run(data):
             target = seen[key]
             if compare(refs[target], a)[0] != "verified":
                 raise ValueError(f"Resolve inconsistent duplicate reference DOI {key} before freezing")
+            # Compatible duplicate DOI entries can carry different identifiers.
+            # Use only reference evidence, never fields learned from later searches.
+            for field in ("pmid", "pmcid", "accession", "title", "author", "year"):
+                if not norm(refs[target].get(field)) and norm(a.get(field)):
+                    refs[target][field] = a[field]
+                    inherited[target][field] = {"id": a["id"], "origin": a["origin"]}
+            if a.get("retracted") and not refs[target].get("retracted"):
+                refs[target]["retracted"] = a["retracted"]
+                inherited[target]["retracted"] = {"id": a["id"], "origin": a["origin"]}
             aliases.append({"canonical": target, "alias": a})
             continue
-        refs[a["id"]] = a
+        refs[a["id"]] = dict(a)
         if key:
             seen[key] = a["id"]
     ledger = {i: [] for i in refs}
@@ -134,7 +143,7 @@ def run(data):
             cautions.append([q["id"], status, src.get("detail")])
         events = defaultdict(list)
         returned = []
-        for rec in src.get("records", []):
+        for rec in src.get("records") or []:
             if not rec.get("locator"):
                 raise ValueError("Missing original source locator")
             gate, evidence = evaluate(q, rec)
@@ -175,7 +184,12 @@ def run(data):
             if any(e["identity"] == "review" for e in items):
                 cautions.append([q["id"], "check_identity", i])
         by_source[q["source"]].update(hits)
+        measurable = status == "ok" or bool(src.get("records"))
+        sample = "complete" if status == "ok" else ("partial" if measurable else "unavailable")
         steps.append(dict(query=q, source_status=status, candidates=returned,
+                          measurement=sample,
+                          query_coverage=len(hits)/len(refs) if refs and measurable else None,
+                          marginal_gain=len(covered-before)/len(refs) if refs and measurable else None,
                           hits=sorted(hits), repeated_hits=sorted(hits & before),
                           unresolved_links=sorted(unresolved),
                           retrieved_rows=len(returned), new_hits=sorted(covered-before),
@@ -183,14 +197,20 @@ def run(data):
                           coverage=len(covered)/len(refs) if refs else None,
                           omission=(len(refs)-len(covered))/len(refs) if refs else None))
     base = set(steps[n-1]["covered"])
+    has_baseline = any(step["measurement"] != "unavailable" for step in steps[:n])
+    has_followup = any(step["measurement"] != "unavailable" for step in steps[n:])
     return dict(case_id=data["case_id"], question=data["question"], reference_version=data["reference_version"],
                 reference_sha256=digest(data["references"]), replay_sha256=digest(data),
                 reference_count=len(refs), aliases=aliases, excluded=excluded,
                 hits_by_source={key: sorted(values) for key, values in by_source.items()},
-                observed_gain=(len(covered)-len(base))/len(refs) if refs else None,
-                baseline_queries=n, baseline_hits=sorted(base), recovered=sorted(covered-base),
+                observed_gain=((len(covered)-len(base))/len(refs)
+                               if refs and has_baseline and has_followup else None),
+                baseline_queries=n, baseline_hits=sorted(base),
+                first_seen_after_baseline=sorted(covered-base),
+                recovered=sorted(covered-base) if has_baseline else None,
                 residual=sorted(refs.keys()-covered), queries=steps,
-                matrix=[dict(reference=a, history=ledger[i]) for i, a in refs.items()],
+                matrix=[dict(reference=a, alias_evidence=inherited.get(i, {}), history=ledger[i])
+                        for i, a in refs.items()],
                 status="no_denominator" if not refs else ("partial" if cautions else "complete_local_replay"),
                 uncertainty=cautions, scope="Observed retained records only; unverified links do not count.")
 

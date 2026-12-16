@@ -1,0 +1,39 @@
+{
+  "id": "https://openalex.org/W2101105183",
+  "doi": "https://doi.org/10.3115/1073083.1073135",
+  "title": "BLEU: a method for automatic evaluation of machine translation",
+  "publication_year": 2001,
+  "type": "conference-paper",
+  "is_retracted": false,
+  "authorships": [
+    {
+      "author": {
+        "display_name": "Kishore Papineni"
+      }
+    },
+    {
+      "author": {
+        "display_name": "Salim Roukos"
+      }
+    },
+    {
+      "author": {
+        "display_name": "Todd Ward"
+      }
+    },
+    {
+      "author": {
+        "display_name": "Wei-Jing Zhu"
+      }
+    }
+  ],
+  "primary_location": {
+    "landing_page_url": "https://doi.org/10.3115/1073083.1073135",
+    "pdf_url": null,
+    "raw_source_name": "Proceedings of the 40th Annual Meeting on Association for Computational Linguistics - ACL '02",
+    "source": {
+      "type": "conference",
+      "display_name": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+    }
+  }
+}

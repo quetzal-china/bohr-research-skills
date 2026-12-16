@@ -1,0 +1,54 @@
+{
+  "case_id": "acl-metrics",
+  "question": "What needs review when reconciling BLEU and METEOR metadata?",
+  "queries": [
+    {
+      "id": "bleu",
+      "source": "publisher",
+      "path": "retained/bleu.json",
+      "request": "https://aclanthology.org/P02-1040/",
+      "captured_at": "2026-12-16T13:55:20.648938+00:00",
+      "upstream_sha256": "961d6ec18347f84a3fe45792fe33044902f9d4d31fb79ecd6c86921a6802045e"
+    },
+    {
+      "id": "bleu-crossref",
+      "source": "crossref",
+      "path": "retained/bleu-crossref.json",
+      "request": "https://api.crossref.org/works/10.3115/1073083.1073135",
+      "captured_at": "2026-12-16T13:55:21.995719+00:00",
+      "upstream_sha256": "cf3583ce372be4fc873acb6baaf94773d9f1e91f7541e80d453342108fae11c6"
+    },
+    {
+      "id": "bleu-openalex",
+      "source": "openalex",
+      "path": "retained/bleu-openalex.json",
+      "request": "https://api.openalex.org/works/https://doi.org/10.3115/1073083.1073135",
+      "captured_at": "2026-12-16T13:55:23.524920+00:00",
+      "upstream_sha256": "74d9ceca5755713ba5d81bd775cc1c2b7d2064a4dedf30a84f8948de4a4143f9"
+    },
+    {
+      "id": "meteor",
+      "source": "publisher",
+      "path": "retained/meteor.json",
+      "request": "https://aclanthology.org/W05-0909/",
+      "captured_at": "2026-12-16T13:55:29.122283+00:00",
+      "upstream_sha256": "80fc1715cf6162a78532cb3862898be51e32c3433fe553961165182f3ec00ddc"
+    },
+    {
+      "id": "oa-page",
+      "source": "openalex",
+      "request": "https://api.openalex.org/works?search=METEOR%3A+An+Automatic+Metric+for+MT+Evaluation+with+Improved+Correlation+with+Human+Judgments&per_page=2&select=id%2Cdoi%2Ctitle%2Cpublication_year%2Cprimary_location%2Cauthorships%2Ctype%2Cis_retracted",
+      "captured_at": "2026-12-16T13:57:02.803486+00:00",
+      "path": "retained/openalex-page.json",
+      "upstream_sha256": "bd36960d5d139306d3b92a4eb1ce03a5c4c467c4d2f4d1417a575bb220cf66d7"
+    },
+    {
+      "id": "oa-meteor",
+      "source": "openalex",
+      "request": "https://api.openalex.org/works/W2123301721",
+      "captured_at": "2026-12-16T13:57:21.022111+00:00",
+      "path": "retained/meteor-single.json",
+      "upstream_sha256": "6192a7c38cdbb0ea5c5f4366d3caec5706a88400d6eb9969b39087065b1f87a0"
+    }
+  ]
+}

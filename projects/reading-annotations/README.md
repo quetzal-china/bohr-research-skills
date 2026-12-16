@@ -38,3 +38,14 @@ Python 3.11+。文本示例仅使用标准库。在本项目目录执行：
 ## 处理自己的文献
 
 使用 [Skill](skill/SKILL.md) 和 [导入格式与最小示例](skill/METHOD.md)。自动定位覆盖 PDF 水平标记和 UTF-8 文本、Markdown、PDF 的外部引文记录。手写、无文本层、Word 和网页需额外处理。历史版本缺少依据时保留待核，不用当前摘要代填。原文件、导出记录和索引可能含个人信息，请在允许的环境下处理。
+
+## 双栏跨行引文复查
+
+从 [ACL Anthology](https://aclanthology.org/N19-1423.pdf) 下载 BERT 论文至 paper.pdf。安装上述 PDF 解析器后运行：
+
+    python examples/column_demo.py paper.pdf column-run
+    python skill/scripts/ledger.py find column-run/index/ledger.json right --page 2
+
+示例按下载文件的 SHA-256 固定版面，在 16 页的每个左右栏分别取一对连续长行，模拟 32 条外部摘录。取样只含在页内唯一出现、换行前后为字母的文字。查看 column-run/index/ledger.json 的 matches 与 line_boxes，可在对应页核对两行位置。行框为 PDF 点坐标，包含摘录所在整行。原版 b3d9d21 将这 32 条全部交给人工。新版本在同样输入上定位了全部 32 条，并返回位于预期栏内的行框。取样和解析使用相同的 PDF 库，这个实验检验选定版式上的几何定位，不能推断检索覆盖率或引用观点是否正确。
+
+对于页面被纯色矩形覆盖、阅读顺序不明或禁止复制的 PDF，请先查看 [核验与限制](skill/METHOD.md)。本工具不执行脱敏，索引及演示输出仅在许可范围内使用。

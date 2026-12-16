@@ -1,0 +1,29 @@
+{
+  "citation_title": [
+    "Bleu: a Method for Automatic Evaluation of Machine Translation"
+  ],
+  "citation_author": [
+    "Kishore Papineni",
+    "Salim Roukos",
+    "Todd Ward",
+    "Wei-Jing Zhu"
+  ],
+  "citation_conference_title": [
+    "Proceedings of the 40th Annual Meeting of the Association for Computational Linguistics"
+  ],
+  "citation_publication_date": [
+    "2002/7"
+  ],
+  "citation_pdf_url": [
+    "https://aclanthology.org/P02-1040.pdf"
+  ],
+  "citation_firstpage": [
+    "311"
+  ],
+  "citation_lastpage": [
+    "318"
+  ],
+  "citation_doi": [
+    "10.3115/1073083.1073135"
+  ]
+}

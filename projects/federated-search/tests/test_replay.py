@@ -139,3 +139,80 @@ def test_same_revision_merges_but_unknown_does_not_bridge_revisions(tmp_path):
             "doi:10.48550/arxiv.1412.6980#arxiv:1412.6980v9": 1,
             "doi:10.48550/arxiv.1412.6980": 1,
         }
+
+
+def test_real_conference_and_paginated_openalex():
+    result = replay(ROOT / "examples" / "manifest-metrics.json")
+    assert result["status"] == "partial"
+    assert result["coverage"]["input_rows"] == 7
+    assert result["coverage"]["unique_works"] == 4
+    works = {w["work_id"]: w for w in result["works"]}
+    bleu = works["doi:10.3115/1073083.1073135"]
+    assert set(bleu["sources"]) == {"publisher", "crossref", "openalex"}
+    assert "journal" not in bleu["fields"]
+    assert bleu["fields"]["proceedings"]["selected"]["pointer"] == "/citation_conference_title/0"
+    assert bleu["fields"]["pdf_url"]["selected"]["pointer"] == "/citation_pdf_url/0"
+    assert {x["source"]: x["value"] for x in bleu["field_differences"]["year"]} == {
+        "publisher": 2002, "crossref": 2001, "openalex": 2001,
+    }
+    assert bleu["fields"]["is_retracted"]["value"] is False
+    assert works["openalex_id:W2123301721"]["row_ids"] == ["oa-meteor:1", "oa-page:1"]
+    assert "unresolved:meteor:1" in works
+    assert result["uncertainty"]["identity_review_count"] == 1
+    assert result["uncertainty"]["incomplete_query_ids"] == ["oa-page"]
+    q = next(q for q in result["query_log"] if q["id"] == "oa-page")
+    assert q["page_scope"] == {"total_pointer": "/meta/count", "response_rows": 2, "reported_hits": 8363}
+    for work in works.values():
+        for field in work["fields"].values():
+            for obs in field["observations"]:
+                raw = json.loads((ROOT / "examples" / obs["snapshot_path"]).read_text(encoding="utf-8"))
+                for key in obs["pointer"].strip("/").split("/"):
+                    raw = raw[int(key)] if isinstance(raw, list) else raw[key]
+                assert obs["raw"] == raw
+
+
+def test_short_page_uses_reported_bound(tmp_path):
+    write_json(tmp_path / "page.json", {"message": {"total-results": 3, "items": [{"title": ["A"]}]}})
+    q = {"id": "q", "source": "crossref", "path": "page.json"}
+    result = run_manifest(tmp_path, [q])
+    assert result["status"] == "partial"
+    assert result["query_log"][0]["page_scope"]["total_pointer"] == "/message/total-results"
+    assert run_manifest(tmp_path, [dict(q, complete=True)])["status"] == "complete"
+    write_json(tmp_path / "page.json", {"hitCount": 1, "resultList": {"result": []}})
+    assert run_manifest(tmp_path, [dict(q, source="europepmc")])["status"] == "partial"
+
+
+def test_openalex_key_cannot_join_conflicting_dois(tmp_path):
+    write_json(tmp_path / "oa.json", {"results": [
+        {"id": "https://openalex.org/W1234", "title": "A", "doi": "10.1234/a"},
+        {"id": "W1234", "title": "B", "doi": "10.1234/b"},
+    ]})
+    result = run_manifest(tmp_path, [{"id": "s", "source": "openalex", "path": "oa.json"}])
+    assert result["coverage"]["unique_works"] == 2
+    assert result["deduplication"][0]["action"] == "review_identifier_conflict"
+
+
+def test_journal_import_preserves_electronic_page_numbers_and_failed_source():
+    from replay import compare_snapshots
+    earlier = replay(ROOT / "examples" / "manifest-journals-first.json")
+    latest = replay(ROOT / "examples" / "manifest-journals-full.json")
+    delta = compare_snapshots(earlier, latest)
+    assert latest["status"] == "partial"
+    assert latest["coverage"]["input_rows"] == 8
+    assert latest["coverage"]["unique_works"] == 3
+    assert latest["uncertainty"]["incomplete_query_ids"] == ["error0143108"]
+    assert delta["only_current"] == ["doi:10.1371/journal.pone.0297005"]
+    assert delta["only_previous"] == []
+    change, = delta["changed"]
+    assert change["work_id"] == "doi:10.1371/journal.pone.0202712"
+    assert change["changed_selected_fields"] == ["pmcid", "pmid"]
+    assert change["current_sources"] == ["crossref", "europepmc", "publisher"]
+    expected = {"0143108": ("10", "11"), "0202712": ("14", "3"), "0297005": ("19", "4")}
+    for work in latest["works"]:
+        key = work["identifiers"]["doi"].split(".")[-1]
+        fields = work["fields"]
+        assert (fields["volume"]["value"], fields["issue"]["value"]) == expected[key]
+        assert fields["page_info"]["value"] == fields["first_page"]["value"] == "e" + key
+        assert fields["type"]["value"] == "journal-article"
+        assert fields["pdf_url"]["selected"]["pointer"] == "/citation_pdf_url/0"
+        assert {o["source"] for o in fields["volume"]["observations"]} == set(work["sources"])
