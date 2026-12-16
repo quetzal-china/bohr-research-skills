@@ -27,7 +27,7 @@ python tools/pack_check.py
 
 ## 五次实际观察
 
-北京时间 2026 年 12 月 16 日 19:12 至 23:00，在五个观察点读取 [arXiv cs.CL](https://arxiv.org/list/cs.CL/new) 当日列表及 [Crossref](https://api.crossref.org/works?filter=prefix%3A10.18653&sort=indexed&order=desc&rows=40) 前缀 10.18653 最近索引的 40 条题录。标题过滤词为 language model、language models、LLM、LLMs。每轮都只看可取得的有限列表。第二轮 arXiv 读取超时，保留为失败。部署前调试提取器的请求不计入这组观察。
+北京时间 2026 年 12 月 16 日 19:12 至 23:00，在五个观察点读取 [arXiv cs.CL](https://arxiv.org/list/cs.CL/new) 当日列表及 [Crossref](https://api.crossref.org/works?filter=prefix%3A10.18653&sort=indexed&order=desc&rows=40) 使用前缀过滤参数 10.18653 并按索引时间倒序请求的前 40 条题录。五次返回共 200 行，193 行 DOI 以 10.18653 开头，另有 7 行以 10.3115 开头，这 7 行均未命中标题词。标题过滤词为 language model、language models、LLM、LLMs。每轮都只看可取得的有限列表。第二轮 arXiv 读取超时，保留为失败。部署前调试提取器的请求不计入这组观察。
 
 | 观察点 | 取得行数 | 本地首次命中 | 重复命中 |
 |---|---:|---:|---:|
@@ -37,7 +37,7 @@ python tools/pack_check.py
 | 22:00 | 237 | 2 | 73 |
 | 23:00 | 237 | 3 | 73 |
 
-初始基线之后的 17 条新增观察均来自 Crossref，DOI 创建时间全部早于所处观察窗，例如 [2024.acl-long.70](https://api.crossref.org/works/10.18653/v1/2024.acl-long.70)。**这 17 条不能作为本期新发表的证据。** 这里测量了重复识别和时间口径，无从估计完整召回率或实际阅读节时。
+初轮 arXiv 列表的 65 条命中里，31 条带替换标识。初始基线之后的 17 条新增观察均来自 Crossref，DOI 创建时间全部早于所处观察窗，例如 [2024.acl-long.70](https://api.crossref.org/works/10.18653/v1/2024.acl-long.70)。**这 17 条不能作为本期新发表的证据。** 这里测量了重复识别和时间口径，无从估计完整召回率或实际阅读节时。
 
 [压缩快照](examples/stream.json)按元数据行去重，indices 还原每次来源内的顺序。arXiv 提取列表标题、首个作者查询项、编号和可见 HTML 版本，Crossref 保留标题、DOI、索引、登记、出版日期以及原始数组位置。响应摘要用于回查自留的原始快照，不能从标题还原页面。stream.py 可还原 988 条观测，比较五种乱序及历史前缀。任何窗口的重放都不会自动对外发消息。
 
