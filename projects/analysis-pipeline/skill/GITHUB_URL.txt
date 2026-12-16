@@ -1,1 +1,1 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/codex/dec16-research/projects/analysis-pipeline
+https://github.com/quetzal-china/bohr-research-skills/tree/c6f7468cdc1ad62d2568aefe17291bceccead75d/projects/analysis-pipeline

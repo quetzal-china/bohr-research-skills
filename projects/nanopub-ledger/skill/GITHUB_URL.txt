@@ -1,1 +1,1 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/codex/dec16-research/projects/nanopub-ledger
+https://github.com/quetzal-china/bohr-research-skills/tree/c6f7468cdc1ad62d2568aefe17291bceccead75d/projects/nanopub-ledger
