@@ -1,0 +1,3 @@
+Status Report on the Chicago-Carnegie Hubble Program (CCHP): Measurement of the Hubble Constant Using the Hubble and James Webb Space Telescopes
+based on the TRGB method alone
+70.39 $\pm$ 1.22 (stat) $\pm$ 1.33 (sys) $\pm$ 0.70 ($\sigma_{SN})$

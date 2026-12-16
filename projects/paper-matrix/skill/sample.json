@@ -1,0 +1,35 @@
+{
+  "case_id": "illustration",
+  "question": "At the same declared budget, how do the two reported constants differ?",
+  "conditions": ["light"],
+  "documents": [
+    {
+      "source_document_id": "report-a", "study": "s1", "version": "v1",
+      "paragraphs": {"A-p1": "Dye removal under UV. Material Q, dye X at 60 min. Rate constant: 0.02 min-1."}
+    },
+    {
+      "source_document_id": "report-b", "study": "s2", "version": "v1",
+      "paragraphs": {"B-p1": "Dye removal under UV. Material Q, dye X at 1 h. Rate constant: 0.8 h-1."}
+    }
+  ],
+  "observations": [
+    {
+      "id": "A", "source_document_id": "report-a",
+      "cells": {
+        "task": ["Dye removal", "A-p1"], "metric": ["Rate constant", "A-p1"],
+        "value": ["0.02", "A-p1"], "units": ["min-1", "A-p1"],
+        "material": ["Material Q", "A-p1"], "pollutant": ["dye X", "A-p1"],
+        "budget": ["60 min", "A-p1"], "light": ["UV", "A-p1"]
+      }
+    },
+    {
+      "id": "B", "source_document_id": "report-b",
+      "cells": {
+        "task": ["Dye removal", "B-p1"], "metric": ["Rate constant", "B-p1"],
+        "value": ["0.8", "B-p1"], "units": ["h-1", "B-p1"],
+        "material": ["Material Q", "B-p1"], "pollutant": ["dye X", "B-p1"],
+        "budget": ["1 h", "B-p1"], "light": ["UV", "B-p1"]
+      }
+    }
+  ]
+}

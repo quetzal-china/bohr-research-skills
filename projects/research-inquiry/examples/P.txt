@@ -1,0 +1,3 @@
+Planck 2018 results. VI. Cosmological parameters
+Assuming the base-$\Lambda$CDM cosmology
+Hubble constant $H_0 = (67.4\pm 0.5)$km/s/Mpc

@@ -1,0 +1,16 @@
+{
+  "revision": "GW-1",
+  "locale": "dot",
+  "metrics": {
+    "distance": {
+      "aliases": ["luminosity distance", "luminosity_distance"],
+      "target": "Gpc",
+      "places": 5,
+      "min": "0",
+      "units": {
+        "Gpc": {"id": "GW-Gpc", "factor": "1"},
+        "Mpc": {"id": "GW-Mpc", "factor": "1/1000"}
+      }
+    }
+  }
+}

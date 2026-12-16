@@ -1,0 +1,10 @@
+{
+  "files": {
+    "a.txt": {"read": true, "revision": "1", "source": "Illustrative note"}
+  },
+  "questions": [
+    {"id":"reading", "question":"What was recorded?", "terms":["reading","ms"],
+     "claims":[{"id":"c1","statement":"The note records 17 ms.",
+                "refs":[{"path":"a.txt","quote":"Reading 17 ms","value":"17 ms"}]}]}
+  ]
+}

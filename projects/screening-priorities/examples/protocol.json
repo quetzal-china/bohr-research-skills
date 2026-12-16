@@ -1,0 +1,50 @@
+{
+  "question": "Which participant system papers should I read first to reconstruct WMT Quality Estimation task submissions?",
+  "k": 6,
+  "baseline_query": "WMT quality estimation shared task submissions participation",
+  "required": {
+    "topic": [
+      "quality estimation",
+      "QE",
+      "QEAPE"
+    ],
+    "participant": [
+      "submission",
+      "submissions",
+      "participation",
+      "participate",
+      "participated",
+      "participating",
+      "system description",
+      "system paper",
+      "our contribution"
+    ]
+  },
+  "support": {
+    "task": [
+      "shared task",
+      "shared tasks",
+      "task",
+      "subtask",
+      "sub-task"
+    ]
+  },
+  "exclude_title": {
+    "organizer_report": [
+      "findings of the",
+      "findings of wmt"
+    ]
+  },
+  "caution": {
+    "adjacent_track": [
+      "metrics shared task",
+      "metrics task",
+      "general translation task",
+      "general translation shared task",
+      "automatic post editing shared task",
+      "automatic post-editing shared task",
+      "news translation task"
+    ]
+  },
+  "reason": "Prioritize participant reports with evidence of quality estimation. Keep ambiguous cross-task submissions visible. Exclude organizer reports by explicit title pattern. A mention is not proof of primary relevance."
+}

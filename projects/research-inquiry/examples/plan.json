@@ -1,0 +1,290 @@
+{
+  "question": "Is a large disagreement with Planck shared by all local methods in these records, and what does the crowding test exclude?",
+  "sources": [
+    {
+      "id": "P",
+      "file": "P.txt",
+      "family": "Planck",
+      "url": "https://arxiv.org/abs/1807.06209v4",
+      "inclusion": "conditional early-universe estimate under base flat LCDM",
+      "sha256": "6a7684bae6035ba785de4208c6f7abc465345a89aa6ecacb5d7dbc19c30c8e88",
+      "origin": "Title, then two distinct abstract excerpts, each whitespace-folded.",
+      "abstract_sha256": "ce360c2c5af588815f3dae2f541c64da7c2c160f758845c86c8f0f998fa1f782"
+    },
+    {
+      "id": "R",
+      "file": "R.txt",
+      "family": "SH0ES",
+      "url": "https://arxiv.org/abs/2112.04510v2",
+      "inclusion": "baseline Cepheid + Type Ia SN ladder including systematics",
+      "sha256": "e0ff3c3eceaa577e37a9a1ba9c6c850417ba31026f9ab56f4aec347ea9efa7e8",
+      "origin": "Title, then two distinct abstract excerpts, each whitespace-folded.",
+      "abstract_sha256": "6befd4fe72d025bb4b0312d1fd3af6fc5f044a8048c37020ff3127fc16f21c77"
+    },
+    {
+      "id": "T",
+      "file": "T.txt",
+      "family": "Freedman",
+      "url": "https://arxiv.org/abs/2106.15656v1",
+      "inclusion": "TRGB with statistical and systematic errors",
+      "sha256": "e4455b056c5be5e8021d222ce31b24901d9e678731b2782bd9092febeed90632",
+      "origin": "Title, then two distinct abstract excerpts, each whitespace-folded.",
+      "abstract_sha256": "88a264af5c215e0c9d18bb2d6ef6bffc6c946609909c96efc49927999c31b520"
+    },
+    {
+      "id": "J",
+      "file": "J.txt",
+      "family": "JWST",
+      "url": "https://arxiv.org/abs/2401.04773v1",
+      "inclusion": "HST and JWST distance comparison, not a second Hubble constant",
+      "sha256": "04d9429bfe83f1236bb80431c6733d1609ae2cf099757be71125a1998ed55ff8",
+      "origin": "Title, then two distinct abstract excerpts, each whitespace-folded.",
+      "abstract_sha256": "994e7f59d86247bcde8fcfac22020ba9512af56f8927f7807d5e42340fdfea28"
+    },
+    {
+      "id": "V1",
+      "file": "V1.txt",
+      "family": "CCHP",
+      "url": "https://arxiv.org/abs/2408.06153v1",
+      "inclusion": "archived three-method combined value, flat prior",
+      "sha256": "7cd99816d63fbab09e1d2dad3623808fbf6a047ed6c1238f77262f23bf04579a",
+      "origin": "Title, then two distinct abstract excerpts, each whitespace-folded.",
+      "abstract_sha256": "bd0d02570143c6f04c3b722afb5334b95c8d544fb17f614c1e08b4ee6d94d283"
+    },
+    {
+      "id": "V2",
+      "file": "V2.txt",
+      "family": "CCHP",
+      "url": "https://arxiv.org/abs/2408.06153v2",
+      "inclusion": "later TRGB-only estimate with JWST and HST calibrators",
+      "sha256": "e85590911ea3fa4f9d53728ffce1e2eafd37de309f484e2ccea5763858212579",
+      "origin": "Title, then two distinct abstract excerpts, each whitespace-folded.",
+      "abstract_sha256": "b8e2d8898ad6e9b772e8422f2a4936117c7a9cd60d205d63bd5e63f9925951e4"
+    }
+  ],
+  "steps": [
+    {
+      "id": "CMB",
+      "question": "What late-time estimate follows under the stated model?",
+      "terms": [
+        "cosmological parameters",
+        "LCDM",
+        "CDM"
+      ],
+      "after": [],
+      "stop": "Find model plus estimate, otherwise retain a baseline gap."
+    },
+    {
+      "id": "Cepheids",
+      "question": "Which value is the baseline, as distinct from an analysis variant?",
+      "terms": [
+        "SH0ES",
+        "Cepheid-SN"
+      ],
+      "after": [],
+      "stop": "Find estimate, uncertainties and baseline scope."
+    },
+    {
+      "id": "TRGB",
+      "question": "Can a local calibration disagree less?",
+      "terms": [
+        "TRGB",
+        "Tensions in Perspective"
+      ],
+      "after": [
+        "CMB",
+        "Cepheids"
+      ],
+      "stop": "Find a different method and both uncertainty terms."
+    },
+    {
+      "id": "crowding",
+      "question": "Has the distance-dependent crowding explanation been directly tested?",
+      "terms": [
+        "crowding",
+        "mag"
+      ],
+      "after": [
+        "Cepheids"
+      ],
+      "stop": "Keep the direct distance comparison separate from H0."
+    },
+    {
+      "id": "revision",
+      "question": "Do the two CCHP versions estimate the same combination?",
+      "terms": [
+        "Chicago-Carnegie",
+        "TRGB"
+      ],
+      "after": [
+        "TRGB"
+      ],
+      "stop": "Retain both versions and their estimator descriptions."
+    }
+  ],
+  "evidence": [
+    {
+      "id": "P.number",
+      "step": "CMB",
+      "source": "P",
+      "quote": "Hubble constant $H_0 = (67.4\\pm 0.5)$km/s/Mpc"
+    },
+    {
+      "id": "P.scope",
+      "step": "CMB",
+      "source": "P",
+      "quote": "Assuming the base-$\\Lambda$CDM cosmology"
+    },
+    {
+      "id": "R.number",
+      "step": "Cepheids",
+      "source": "R",
+      "quote": "H0=73.04+-1.04 km/s/Mpc"
+    },
+    {
+      "id": "R.scope",
+      "step": "Cepheids",
+      "source": "R",
+      "quote": "Our baseline result from the Cepheid-SN sample"
+    },
+    {
+      "id": "T.number",
+      "step": "TRGB",
+      "source": "T",
+      "quote": "Ho = 69.8 $\\pm$ 0.6 (stat) $\\pm$ 1.6 (sys) km/s/Mpc"
+    },
+    {
+      "id": "T.scope",
+      "step": "TRGB",
+      "source": "T",
+      "quote": "No statistically significant difference"
+    },
+    {
+      "id": "J.number",
+      "step": "crowding",
+      "source": "J",
+      "quote": "a formal difference of -0.01+/-0.03 mag"
+    },
+    {
+      "id": "J.scope",
+      "step": "crowding",
+      "source": "J",
+      "quote": "unrecognized crowding of Cepheid photometry from HST that grows with distance"
+    },
+    {
+      "id": "V1.number",
+      "step": "revision",
+      "source": "V1",
+      "quote": "Ho = 69.96 +/- 1.05 (stat) +/- 1.12 (sys) km/s/Mpc"
+    },
+    {
+      "id": "V1.scope",
+      "step": "revision",
+      "source": "V1",
+      "quote": "combining these methods adopting a flat prior"
+    },
+    {
+      "id": "V2.number",
+      "step": "revision",
+      "source": "V2",
+      "quote": "70.39 $\\pm$ 1.22 (stat) $\\pm$ 1.33 (sys) $\\pm$ 0.70 ($\\sigma_{SN})$"
+    },
+    {
+      "id": "V2.scope",
+      "step": "revision",
+      "source": "V2",
+      "quote": "based on the TRGB method alone"
+    }
+  ],
+  "claims": [
+    {
+      "id": "pair",
+      "text": "The stated baseline and the model estimate are numerically separated.",
+      "needs": [
+        [
+          "P.scope"
+        ],
+        [
+          "P.number"
+        ],
+        [
+          "R.scope"
+        ],
+        [
+          "R.number"
+        ]
+      ]
+    },
+    {
+      "id": "generalize",
+      "text": "Given the baseline pair, test whether the large nominal gap generalizes to other local routes.",
+      "needs": [
+        [
+          "P.scope"
+        ],
+        [
+          "P.number"
+        ],
+        [
+          "R.scope"
+        ],
+        [
+          "R.number"
+        ]
+      ],
+      "counter": [
+        "T.scope",
+        "T.number",
+        "V2.scope",
+        "V2.number"
+      ],
+      "requires": [
+        "pair"
+      ]
+    },
+    {
+      "id": "scope",
+      "text": "A direct photometry test narrows a particular crowding explanation.",
+      "needs": [
+        [
+          "J.scope"
+        ],
+        [
+          "J.number"
+        ]
+      ]
+    },
+    {
+      "id": "revision",
+      "text": "The revised CCHP estimate changed the combination being estimated.",
+      "needs": [
+        [
+          "V1.scope"
+        ],
+        [
+          "V1.number"
+        ],
+        [
+          "V2.scope"
+        ],
+        [
+          "V2.number"
+        ]
+      ]
+    }
+  ],
+  "stress": {
+    "distance-ladder-related": [
+      "R",
+      "J",
+      "T",
+      "V1",
+      "V2"
+    ],
+    "TRGB-route": [
+      "T",
+      "V1",
+      "V2"
+    ]
+  }
+}
