@@ -1,18 +1,39 @@
 ---
 name: bounded-novelty-assessment
-description: Assess a research proposal against supplied literature or an authorized search, compare its closest prior work, and turn unresolved feasibility assumptions into a testable decision.
+description: Assess a research proposal's novelty and feasibility against supplied literature, deduplicating versions into a prior-art matrix, checking falsifiable hypotheses, and surfacing bounded decisions without overclaiming global novelty.
 ---
 
-# 科研选题与创新性评估
+# Bounded Novelty Assessment: Evidence Before Claims
 
-适用于确定课题增量、挑选基线和决定是否启动小试。把用户的研究设想变为可证伪陈述，再从原文查找最接近的先例。研究者可以用结论决定重写什么、先验证什么。
+## 0. Contract-First Rule
+1. Read `/input/case.json`, `/input/task.md`, and `environment/resources.yaml` (if present). Preserve `case_id`, exact `output_contract`, scope limits, cutoff date, and verbatim proposal — `output_contract` **always overrides** helper schemas.
+2. Inspect raw inputs directly (zero schema setup):
+   `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
+3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, write `assessment.md` (or contract-named file) to `/app/output/`, then finalize.
+4. **Scope rule**: In bounded multi-source cases (e.g., 9 sources / 10 records), restrict claims to the supplied corpus — never claim global completeness, first-ever novelty, or completed experiments.
 
-1. 读取 /input/case.json、task.md 和实际材料。抄录 case_id、输出契约、限制、截止与提案原话。把资源缺失、读取失败和未检索到证据分别记录。提供封闭材料时按封闭范围做，允许联网时记录真实查找的来源、检索式、日期、筛选步骤与停止条件。
-2. 在解读材料前写下问题、可证伪的创新陈述和纳排规则。把每条陈述拆成研究对象、目标、方法、基线与评估。按题面约束完成前瞻筛选或检索协议，协议中的未来检索与实际已完成的检索日志分开。
-3. 浏览全部实际记录，合并同一论文的版本与重复索引，保存每条记录的去留理由。对直接先例、最强反例和可能的近邻优先读全文相关段和补充材料。结论引文短而逐字，标注版本、段落/页码/表格行。PDF 提取空白时检查相应页图并标注定位。摘要或只读元数据时将证据用途限定在所见范围。针对每条提案陈述逐维比对。不同目标、数据、比较条件或指标的结果需要说明何处不可直接比较。
-4. 把发现转成有条件的决策。一个同范围先例必须由同一研究支持所有维度。方法、数据、场景迁移、评价协议和结果修正逐项描述具体增量。遇到冲突先核对数据版本、对象、指标和实验口径。缺失必要的文献、数据或预算时说明核查门槛、失败触发条件及下一步。
-5. 先在 /app/output 保存包含 case_id 的可读部分结果，再补齐证据。使用 scripts/assemble.py 检查引用归属、版本归并和证据边界，字段见 references/packet.md。可选的本地文本定位检查只能核对字面匹配。逐条核对引用是否支持含义、是否混用了来源与新增推断。
-6. 用 scripts/publish.py 按原 case.json 的 output_contract 精确映射字段并交付 /app/output/result.json，命令和映射见 references/packet.md。契约形状不受支持时按原题自行生成并核对最终文件。工具生成的 assessment.json 是可组装的中间结果，保留其中问题、结论、来源定位、矩阵、状态、不确定性和变更记录，按原字段名及类型映射。将 assessment.md 或同等可读报告放入 /app/output。处理过程和文献摘录放在 /app/work。交付前重读原始 case_id、约定的文件名、键名、类型、必填项和目录，逐项检查。
+## 1. Decompose Proposal & Protocol
+- Split each proposal claim into falsifiable fields: `object | goal | method | baseline | dataset | metric | falsification criterion`.
+- Separate **prospective search/screening protocol** (planned queries, inclusion/exclusion, stopping rule) from **actual executed log** (real queries, dates, hits, keep/drop reasons).
+- Distinguish **missing file**, **unreadable/blank PDF**, and **no match in corpus** — never equate "not found" with "unstudied globally".
 
-资料损坏或无权限时保留已核实结果，列出受影响的结论。关键材料全缺时说明补件条件。给出可行性条件或研究计划时标清已核实事实、假设、缺失项和拟进行的实验。
+## 2. Deduplicate Versions & Prior-Art Matrix
+- Inspect every record; merge duplicate/preprint-vs-journal versions under canonical work ID (e.g., DOI) with keep/drop rationale.
+- Build a prior-art matrix: `canonical_work | record_ids | access | method | dataset/setting | metric | limitation | overlap | locator + verbatim quote`.
+- **Same-study rule**: `prior_in_scope` requires **ONE single canonical study** covering **all** core dimensions — never stitch two papers together.
+- Grade novelty vs incrementalism on 5 axes: `method`, `data`, `scenario transfer`, `evaluation protocol`, `result correction`.
+- **Conflict rule**: require **two independent canonical works**; align version, object, metric, and protocol before flagging disagreement.
 
+## 3. Bounded Feasibility & Decision
+Emit a conditional decision (`proceed_with_pilot`, `narrow_scope`, `reframe_baseline`, `insufficient_evidence`):
+- Audit data, compute, setup, timeline, and budget constraints; label each `verified` (requires source quote), `assumption`, or `unknown`.
+- Give explicit **go/no-go gates**, **failure triggers**, and **next minimum discriminating experiment** (never present planned pilots as completed).
+
+## 4. Optional Helpers & Direct-Output Audit
+Optional strict tools ([packet.md](references/packet.md)):
+- `python /skills/weekly-skill/scripts/assemble.py packet.json --source-root <dir> --out /app/work`
+- `python /skills/weekly-skill/scripts/publish.py /input/case.json /app/work/packet.json mapping.json --output /app/output`
+
+Always finish with:
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
+On exit code `1`, fix contract drift, placeholders, fabricated DOIs, or overclaims and re-run until `0`. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
