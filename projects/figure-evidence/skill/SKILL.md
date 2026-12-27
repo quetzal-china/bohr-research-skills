@@ -1,24 +1,39 @@
 ---
 name: figure-evidence
-description: 解析科研图片、曲线、误差线、多子图和原表，逐项标定单位与位置，核对图表差异，交付可追溯的读数、边界与解释。Use for evidence-based figure reading and table reconciliation.
+description: Inspect scientific figures, axes, error bars, spectra, microscopy scale bars, multi-panel captions, and source tables; produce contract-compliant, pixel- and table-grounded readouts with explicit uncertainty and missing-pixel gaps.
 ---
 
-# 每个读数指出取自哪里
+# Figure Evidence: Read What Is Actually Plotted
 
-把输入当作待核的原材料。先读用户问题、真实文件、表头和图注，不按领域标签猜图型。在评测环境读 /input/case.json、任务说明和资源清单，保留原 case_id 及 output_contract 的全部键与类型。中间计算写 /app/work。先在 /app/output/result.json 存诚实的阶段结果，再补齐并回读校验。原图、所有原表和已提供的文字都要实际检查。其他图只有图注时明确缺少像素，禁止仿制补齐。
+## 0. Contract-First Rule
+1. Read `/input/case.json`, `/input/task.md`, and `environment/resources.yaml` (if present). Preserve `case_id` and exact `output_contract` keys, types, enums, and paths — `output_contract` **always overrides** any helper schema.
+2. Inspect raw inputs directly (zero schema setup):
+   `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
+3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, then refine and overwrite cleanly.
+4. **Scope rule**: Read every supplied image and every supplied table/text file. Figures cited only by caption with NO image pixels MUST be listed as missing-pixel gaps — **never** fabricate or interpolate absent plots.
 
-## 从任务倒查证据
+## 1. Visual Calibration Protocol
+Read the full image first; map zoomed crops back to original top-left `(x, y)` pixels.
+- **Ignore non-data elements**: borders, gridlines, legend boxes, panel letters, fit/reference curves, annotations, zero lines.
+- **Axis type (>= 3 ticks required, verify >= 1 interior tick)**:
+  - **Linear**: `t=(p-p0)/(p1-p0)`, `v=v0+t*(v1-v0)`.
+  - **Log10**: check positive ticks & decade spacing; `log10(v)=log10(v0)+t*(log10(v1)-log10(v0))`, `v=10**log10(v)`. Watch `\u2212` minus & `10^k`.
+  - **Dual / broken axes**: calibrate each separately; list candidate assignments when ambiguous.
+  - **Units**: preserve exact prefix (`mV`/`V`, `µM`/`mM`, `nm`/`µm`, `×10^3`, `%`/fraction, normalization). Never turn missing units into `0`.
+- **Series tracking**: bind via verbatim legend + color + marker + linestyle; trace crossings from separated segments.
 
-1. 清点文件名、页码、图号、分面、图例、单位、全部表号和行列范围。分清原图像素、原表数值、正文叙述和本次计算。对每项问题记录已回答、部分回答、证据缺失或无法辨别及原因。用材料实际语言和要求的格式交付。
-2. 先看完整图再看局部。原点在左上，记录原宽高、绘图区、刻度中心及其标签。放大只帮助读数，缩放裁切后映回原坐标。图例、边框、字母、拟合线、参考虚线和零线不能当成测量。用颜色、符号、线型及图例原文绑定序列。双轴分别标定，不能确定归属就并列候选。颜色相似先找分离区域，再沿轨迹回查交叉处。
-3. 区分线性、对数、分类、分段和反向坐标，记录轴截断、倍率、归一化分母、单位与换算。对照至少一个内点验算标定。像素位置 p 在两刻度 p0,p1 间的比例 t=(p-p0)/(p1-p0)。线性轴取 v0+t(v1−v0)，对数轴在 log10 空间插值再还原。两刻度无法自行证明轴型。不要把无单位、数据缺失或超出校准区写成零。
+## 2. Figure-Type Decision Trees
+- **Scatter / line / kinetics**: use `read_plot.py` ([METHOD.md](METHOD.md)) for solid-marker extraction; read sparse/table values directly. Tag each value as `direct_table_value`, `direct_pixel_readout`, `visual_estimate`, or `derived_calculation`.
+- **Spectra**: record axis direction, baseline, peak position/intensity/FWHM (ranges for plateaus), and overlap zones. Do not infer unique composition from peak position alone.
+- **Statistical plots**: verify bar baseline, stacked deltas, box/whisker/cap definitions, reference group, brackets. Name `SD`/`SE`/`95% CI`/`n`/`p` **only** when stated; overlapping error bars never prove/disprove significance.
+- **Microscopy**: calibrate each panel against its **own** scale bar; record dimensions and ROI bounds.
+- **Tables & reconciliation**: keep original headers, merged labels, footnotes, missing tokens (`NA`/`ND`/`-`), and sig figs. **Join figure vs table on independent keys** (`panel`, `series`, `x`, `unit`) — never match by nearest y-value. On conflict, report **both** values, locators, delta, and unit check without overwriting either.
 
-## 按图型选择最短可靠路径
+## 3. Honesty & Anti-Hallucination
+- Separate observed image features, verbatim table/text reports, computed values, and conditional inferences.
+- Never claim causality/significance without test output, nor decimals beyond pixel resolution (quote `±` step).
+- Keep `status` honest (`ok`/`partial`/`insufficient_evidence` or contract enum) with exact human-review handoffs.
 
-- 实心标记散点或带点折线，可按 METHOD.md 用本目录 read_plot.py 从实图提取，或只给已读坐标。命令示例：python read_plot.py panel.json points.json --image chart.png --table aligned.csv。纯表格、文本、柱段和少量散点可直接核对。脚本只生成中间证据。
-- 连续线或光谱先确认轴方向、峰形、基线、采样间隔和重叠段。按题意取点，记录实测标记、图上采样或插值的区别，缺口分段，平台峰给范围。不能由峰位独断成分。统计图核对柱底、堆叠差、箱体与须定义、参考组和标记连线。只有图注明示才能写 SD、SE、CI、n、p 或比较对象。重叠误差线本身不能证明显著性。空间图先确认比例尺及适用分面，保留测量端点和缩放关系。
-- 逐表保留原列名、层级标题、合并单元格、行标签、脚注、单位和有效位。结构化保留全部题目指定单元格及缺测符号，不能只摘一行作例子。比较前统一变量、样本、时间、系列及单位。按独立键匹配，不可用最相近的纵轴值反向选点。无共同对象也要逐表给出结论与出处。冲突时并列图值与表值、各自定位、差值及可能的口径差异，不静默改写或填补图值。
-
-## 交付前复读
-
-将关键结果逐条绑定到文件、页/图/分面、系列、像素或表行列，提供原单位、估值、读取范围或可复算步骤。输出多点时附可编辑 CSV 或 JSON，对账预期与实际点数、遗漏和冲突，抽查端点、极值及最难分辨处。明确区分图中可见、原表直报、计算所得和有条件的推断。说明趋势对应的区间和量级，交代不支持的因果或统计推断。最后逐项检查原输出契约、引用位置和文件存在性。保留可用部分，指出哪里要原始数据、更清晰图像或人工核对。
+## 4. Audit & 1-Turn Self-Repair
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
+On exit code `1`, fix every item in `errors` and re-run until `0`. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
