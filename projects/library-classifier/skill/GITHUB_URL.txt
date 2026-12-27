@@ -1,2 +1,2 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/library-classifier
+https://github.com/quetzal-china/bohr-research-skills/tree/485dfe508ad78d5ea753b459f117cefde9afc114/projects/library-classifier
 SKILL.md
