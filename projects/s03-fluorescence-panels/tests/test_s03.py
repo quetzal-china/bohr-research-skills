@@ -149,8 +149,22 @@ def _scalebar_bbox(el: ET.Element) -> tuple[float, float, float, float]:
 
 
 def _element_text(el: ET.Element) -> str:
-    texts = [t.text.strip() for t in el.iter() if t.tag.endswith("text") and t.text]
-    return " ".join(texts)
+    txts = [t for t in el.iter() if t.tag.endswith("text")]
+    assert len(txts) == 1, f"Expected single verbatim <text> inside {el.attrib.get('id')}, got {len(txts)}"
+    return (txts[0].text or "").strip()
+
+
+def _text_pos_in_svg(t_el: ET.Element) -> tuple[float, float, bool]:
+    """Return (x, y, is_rotated_90) from matplotlib SVG <text transform=...>."""
+    tr = t_el.attrib.get("transform", "")
+    is_rot90 = "rotate(-90)" in tr or "rotate(90)" in tr
+    m_tr = re.search(r"translate\(([+-]?[0-9.eE+-]+)\s+([+-]?[0-9.eE+-]+)\)", tr)
+    if m_tr:
+        return float(m_tr.group(1)), float(m_tr.group(2)), is_rot90
+    m_rot = re.search(r"rotate\([+-]?[0-9.eE+-]+\s+([+-]?[0-9.eE+-]+)\s+([+-]?[0-9.eE+-]+)\)", tr)
+    if m_rot:
+        return float(m_rot.group(1)), float(m_rot.group(2)), is_rot90
+    return float(t_el.attrib.get("x", "0")), float(t_el.attrib.get("y", "0")), is_rot90
 
 
 def _wavelength_rgb(em_nm: float) -> tuple[float, float, float]:
@@ -253,7 +267,7 @@ def _verify_outputs(
             assert gid not in by_id, f"Duplicate SVG id: {gid}"
             by_id[gid] = el
 
-    # Verify all <text> elements have font-size strictly in [6.0, 8.0] pt
+    # Verify all <text> elements have font-size strictly in [6.0, 8.0] pt and anchor inside canvas
     all_texts = [el for el in root.iter() if el.tag.endswith("text")]
     assert len(all_texts) >= n_samples * 2 + n_channels
     for t_el in all_texts:
@@ -261,6 +275,9 @@ def _verify_outputs(
         m_fs = re.search(r"font-size\s*:\s*([0-9.]+)\s*(?:px|pt)?", style)
         fs_val = float(m_fs.group(1)) if m_fs else float(re.sub(r"[a-zA-Z]+$", "", t_el.attrib["font-size"]))
         assert 6.0 <= fs_val <= 8.0, f"Text font size {fs_val} pt outside [6, 8] pt: {t_el.text!r}"
+        tx, ty, _ = _text_pos_in_svg(t_el)
+        assert 0.0 <= tx <= svg_w_pt, f"Text x={tx} outside canvas [0, {svg_w_pt}]: {t_el.text!r}"
+        assert 0.0 <= ty <= svg_h_pt, f"Text y={ty} outside canvas [0, {svg_h_pt}]: {t_el.text!r}"
 
     # Verify headers and sample labels
     for k, ch in enumerate(expected_channels, start=1):
@@ -391,6 +408,12 @@ def _verify_outputs(
         actual_bar_um = frac * fov_um
         rel_err = abs(actual_bar_um - lbl_um) / lbl_um
         assert rel_err < 0.01, f"{sb_gid} physical length {actual_bar_um:.6f} um != label {lbl_um} um (err={rel_err:.4%})"
+
+        # Verify scalelabel anchor lies strictly inside host image panel
+        sl_txt = next(t for t in by_id[sl_gid].iter() if t.tag.endswith("text"))
+        lx, ly, _ = _text_pos_in_svg(sl_txt)
+        assert host_bbox[0] <= lx <= host_bbox[2], f"{sl_gid} x={lx} outside host panel {host_bbox}"
+        assert host_bbox[1] <= ly <= host_bbox[3], f"{sl_gid} y={ly} outside host panel {host_bbox}"
 
     return info
 
@@ -707,6 +730,125 @@ def test_narrow_four_samples_long_names_and_tiffdata_remap(tmp_path: Path) -> No
             {"name": "Alexa Fluor 647", "emission_nm": 665.0},
         ],
     )
+
+
+def test_extreme_aspect_ratios_narrow_5col_and_metadata_edge_cases(tmp_path: Path) -> None:
+    """Test 1024x256 + 256x1024 at 8.3cm 5-col, hex entity &#xB5;m, incomplete OME fallback, sparse channel."""
+    in_dir = tmp_path / "in"
+    out_dir = tmp_path / "out"
+    in_dir.mkdir()
+
+    # Sample 1: 256x1024 (1:4 wide!) with &#xB5;m hex entity and sparse channel where p99 == median
+    s1_ch1 = _make_synthetic_frame(256, 1024, seed=91, peak=3000)
+    s1_ch2 = np.full((256, 1024), 100, dtype=np.uint16)
+    s1_ch2[10:20, 10:20] = 2500  # ultra-sparse (< 0.1% signal, so p99 == median == 100)
+    s1_ch3 = _make_synthetic_frame(256, 1024, seed=93, peak=2800)
+    s1_ch4 = _make_synthetic_frame(256, 1024, seed=94, peak=3200)
+    ome_hex = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<OME xmlns="http://www.openmicroscopy.org/Schemas/OME/2016-06">'
+        '<Image ID="Image:0"><Pixels ID="Pixels:0" PhysicalSizeX="0.065" PhysicalSizeXUnit="&#xB5;m" '
+        'SignificantBits="12" SizeX="1024" SizeY="256" SizeC="4">'
+        '<Channel ID="C:0" Name="DAPI" EmissionWavelength="461"/>'
+        '<Channel ID="C:1" Name="Alexa Fluor 488" EmissionWavelength="519"/>'
+        '<Channel ID="C:2" Name="Alexa Fluor 568" EmissionWavelength="603"/>'
+        '<Channel ID="C:3" Name="Alexa Fluor 647" EmissionWavelength="665"/>'
+        '</Pixels></Image></OME>'
+    )
+    _save_multipage_tiff(in_dir / "wide.ome.tif", [s1_ch1, s1_ch2, s1_ch3, s1_ch4], description=ome_hex)
+
+    # Sample 2: 1024x256 (4:1 tall!) with incomplete OME-XML falling back to companion JSON + null SignificantBits
+    s2_ch1 = _make_synthetic_frame(1024, 256, seed=95, peak=2900)
+    s2_ch2 = np.full((1024, 256), 100, dtype=np.uint16)
+    s2_ch2[20:35, 20:35] = 1800
+    s2_ch3 = _make_synthetic_frame(1024, 256, seed=97, peak=2400)
+    s2_ch4 = _make_synthetic_frame(1024, 256, seed=98, peak=3100)
+    incomplete_ome = '<OME><Image><Pixels SizeX="256" SizeY="1024"/></Image></OME>'
+    _save_multipage_tiff(in_dir / "tall.ome.tif", [s2_ch1, s2_ch2, s2_ch3, s2_ch4], description=incomplete_ome)
+    (in_dir / "tall.json").write_text(json.dumps({
+        "physical_size_x": "500 nm",
+        "SignificantBits": None,
+        "channels": [
+            {"name": "DAPI", "emission_wavelength": "461 nm"},
+            {"name": "Alexa Fluor 488", "emission_wavelength": 519},
+            {"name": "Alexa Fluor 568", "emission_wavelength": 603},
+            {"name": "Alexa Fluor 647", "emission_wavelength": 665},
+        ],
+    }), encoding="utf-8")
+
+    (in_dir / "figure.json").write_text(json.dumps({
+        "width_cm": 8.3,
+        "samples": [
+            {"name": "Control-LongSampleName", "file": "wide.ome.tif"},
+            {"name": "siRNA-Treatment-24h", "file": "tall.ome.tif"},
+        ],
+    }), encoding="utf-8")
+
+    _run_cli(in_dir, out_dir)
+    _verify_outputs(
+        out_dir,
+        width_cm=8.3,
+        expected_samples=[
+            {
+                "name": "Control-LongSampleName",
+                "pixel_size_um": 0.065,
+                "bit_depth": 12,
+                "frames_by_name": {
+                    "DAPI": s1_ch1,
+                    "Alexa Fluor 488": s1_ch2,
+                    "Alexa Fluor 568": s1_ch3,
+                    "Alexa Fluor 647": s1_ch4,
+                },
+            },
+            {
+                "name": "siRNA-Treatment-24h",
+                "pixel_size_um": 0.5,
+                "bit_depth": 16,
+                "frames_by_name": {
+                    "DAPI": s2_ch1,
+                    "Alexa Fluor 488": s2_ch2,
+                    "Alexa Fluor 568": s2_ch3,
+                    "Alexa Fluor 647": s2_ch4,
+                },
+            },
+        ],
+        expected_channels=[
+            {"name": "DAPI", "emission_nm": 461.0},
+            {"name": "Alexa Fluor 488", "emission_nm": 519.0},
+            {"name": "Alexa Fluor 568", "emission_nm": 603.0},
+            {"name": "Alexa Fluor 647", "emission_nm": 665.0},
+        ],
+    )
+
+
+def test_single_channel_1024px_native_resolution_svg_and_pdf(tmp_path: Path) -> None:
+    """Verify 1024x1024 at 17.1cm embeds full 1024px bitmap in both SVG and PDF."""
+    in_dir = tmp_path / "in"
+    out_dir = tmp_path / "out"
+    in_dir.mkdir()
+
+    f1 = _make_synthetic_frame(1024, 1024, seed=101, peak=40000)
+    _save_multipage_tiff(in_dir / "big.tif", [f1])
+    (in_dir / "big.json").write_text(json.dumps({
+        "PhysicalSizeX": 0.1,
+        "PhysicalSizeXUnit": "\u00b5m",
+        "SignificantBits": 16,
+        "Channels": [{"Name": "DAPI", "EmissionWavelength": 461}],
+    }), encoding="utf-8")
+    (in_dir / "figure.json").write_text(json.dumps({
+        "width_cm": 17.1,
+        "samples": [{"name": "Control", "file": "big.tif"}],
+    }), encoding="utf-8")
+
+    _run_cli(in_dir, out_dir)
+    _verify_outputs(
+        out_dir,
+        width_cm=17.1,
+        expected_samples=[{"name": "Control", "pixel_size_um": 0.1, "bit_depth": 16, "frames_by_name": {"DAPI": f1}}],
+        expected_channels=[{"name": "DAPI", "emission_nm": 461.0}],
+    )
+    pdf_bytes = (out_dir / "figure.pdf").read_bytes()
+    assert b"/Width 1024" in pdf_bytes and b"/Height 1024" in pdf_bytes
 
 
 def test_official_sample_when_env_provided(tmp_path: Path) -> None:

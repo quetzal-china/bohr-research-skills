@@ -87,11 +87,38 @@ def _get_ci(mapping: dict[str, Any], key: str, default: Any = None) -> Any:
     return default
 
 
-def _to_um(value: float | str, unit: str | None) -> float:
+def _split_num_and_unit(value: float | int | str, unit: str | None) -> tuple[str, str]:
+    """Split an optional embedded unit suffix from a numeric string."""
+    s = html.unescape(str(value)).strip()
+    m = re.match(r"^([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*(.*)$", s)
+    if not m:
+        raise ValueError(f"Cannot parse numeric value: {value!r}")
+    num_str = m.group(1)
+    inline_unit = m.group(2).strip()
+    if unit is not None and str(unit).strip() != "":
+        eff_unit = html.unescape(str(unit)).strip()
+    else:
+        eff_unit = inline_unit
+    return num_str, eff_unit
+
+
+def _to_um(value: float | int | str, unit: str | None) -> float:
     """Convert a physical pixel size value to micrometers with clean decimal math."""
-    dec_val = Decimal(str(value).strip())
-    raw_unit = html.unescape(str(unit if unit is not None else "\u00b5m")).strip().lower()
-    if raw_unit in ("", "\u00b5m", "\u03bcm", "um", "micrometer", "micrometers", "micrometre", "micrometres", "micron", "microns"):
+    num_str, eff_unit = _split_num_and_unit(value, unit)
+    dec_val = Decimal(num_str)
+    raw_unit = eff_unit.lower()
+    if raw_unit in (
+        "",
+        "\u00b5m",
+        "\u03bcm",
+        "um",
+        "micrometer",
+        "micrometers",
+        "micrometre",
+        "micrometres",
+        "micron",
+        "microns",
+    ):
         return float(dec_val)
     if raw_unit in ("nm", "nanometer", "nanometers", "nanometre", "nanometres"):
         return float(dec_val / Decimal("1000"))
@@ -100,10 +127,11 @@ def _to_um(value: float | str, unit: str | None) -> float:
     raise ValueError(f"Unsupported pixel size unit: {unit!r}")
 
 
-def _to_nm(value: float | str, unit: str | None) -> float:
+def _to_nm(value: float | int | str, unit: str | None) -> float:
     """Convert an emission wavelength value to nanometers."""
-    val = float(str(value).strip())
-    raw_unit = html.unescape(str(unit if unit is not None else "nm")).strip().lower()
+    num_str, eff_unit = _split_num_and_unit(value, unit)
+    val = float(num_str)
+    raw_unit = eff_unit.lower()
     if raw_unit in ("", "nm", "nanometer", "nanometers", "nanometre", "nanometres"):
         return val
     if raw_unit in ("\u00b5m", "\u03bcm", "um"):
@@ -112,12 +140,14 @@ def _to_nm(value: float | str, unit: str | None) -> float:
 
 
 def _extract_tag270_text(im: Image.Image) -> str | None:
-    """Extract ImageDescription (TIFF tag 270) as a cleaned UTF-8 string if present."""
+    """Extract ImageDescription (TIFF tag 270) as a cleaned string if present."""
     desc = None
     if hasattr(im, "tag_v2"):
         desc = im.tag_v2.get(270)
     if desc is None and hasattr(im, "tag"):
         desc = im.tag.get(270)
+    if desc is None and hasattr(im, "info"):
+        desc = im.info.get("description")
     if desc is None:
         return None
     if isinstance(desc, (tuple, list)):
@@ -137,10 +167,19 @@ def _parse_ome_xml(xml_text: str) -> tuple[float, int, list[ChannelMeta]] | None
     """Parse OME-XML from TIFF tag 270. Returns (pixel_size_um, bit_depth, channels) or None."""
     if "<" not in xml_text or "OME" not in xml_text.upper():
         return None
+    cleaned = xml_text.replace("&micro;", "&#181;")
+    root = None
     try:
-        root = ET.fromstring(xml_text)
+        root = ET.fromstring(cleaned)
     except ET.ParseError:
-        return None
+        m = re.search(r"<(?:\w+:)?OME\b.*?</(?:\w+:)?OME>", cleaned, flags=re.S | re.I)
+        if m:
+            try:
+                root = ET.fromstring(m.group(0))
+            except ET.ParseError:
+                return None
+        else:
+            return None
 
     pixels_el = None
     for el in root.iter():
@@ -152,15 +191,20 @@ def _parse_ome_xml(xml_text: str) -> tuple[float, int, list[ChannelMeta]] | None
 
     p_attrib = dict(pixels_el.attrib)
     px_raw = _get_ci(p_attrib, "PhysicalSizeX")
-    if px_raw is None:
+    if px_raw in (None, ""):
         px_raw = _get_ci(p_attrib, "PhysicalSizeY")
-    if px_raw is None:
+    if px_raw in (None, ""):
         return None
 
     px_unit = _get_ci(p_attrib, "PhysicalSizeXUnit")
-    if px_unit is None:
-        px_unit = _get_ci(p_attrib, "PhysicalSizeYUnit", "\u00b5m")
-    pixel_size_um = _to_um(px_raw, px_unit)
+    if px_unit in (None, ""):
+        px_unit = _get_ci(p_attrib, "PhysicalSizeYUnit")
+    if px_unit in (None, ""):
+        px_unit = None
+    try:
+        pixel_size_um = _to_um(px_raw, px_unit)
+    except ValueError:
+        return None
 
     sig_bits_raw = _get_ci(p_attrib, "SignificantBits")
     bit_depth = int(float(sig_bits_raw)) if sig_bits_raw not in (None, "") else 16
@@ -176,25 +220,32 @@ def _parse_ome_xml(xml_text: str) -> tuple[float, int, list[ChannelMeta]] | None
     c_to_ifd: dict[int, int] = {}
     for td in tiffdata_els:
         td_attr = dict(td.attrib)
-        first_c = _get_ci(td_attr, "FirstC")
-        ifd = _get_ci(td_attr, "IFD")
-        plane_count = _get_ci(td_attr, "PlaneCount", "1")
-        if first_c is not None and ifd is not None and int(plane_count) == 1:
-            c_idx = int(first_c)
+        ifd_raw = _get_ci(td_attr, "IFD")
+        plane_count_raw = _get_ci(td_attr, "PlaneCount", "1")
+        if ifd_raw not in (None, "") and int(plane_count_raw) == 1:
+            first_c_raw = _get_ci(td_attr, "FirstC")
+            c_idx = int(first_c_raw) if first_c_raw not in (None, "") else 0
             if c_idx not in c_to_ifd:
-                c_to_ifd[c_idx] = int(ifd)
+                c_to_ifd[c_idx] = int(ifd_raw)
 
     channels: list[ChannelMeta] = []
     for idx, ch_el in enumerate(channel_els):
         c_attr = dict(ch_el.attrib)
         name = _get_ci(c_attr, "Name")
         if name is None or str(name).strip() == "":
+            name = _get_ci(c_attr, "Fluor")
+        if name is None or str(name).strip() == "":
             name = _get_ci(c_attr, "ID", f"Channel {idx + 1}")
         em_raw = _get_ci(c_attr, "EmissionWavelength")
-        if em_raw is None:
-            raise ValueError(f"OME-XML Channel {name!r} missing EmissionWavelength")
-        em_unit = _get_ci(c_attr, "EmissionWavelengthUnit", "nm")
-        em_nm = _to_nm(em_raw, em_unit)
+        if em_raw in (None, ""):
+            return None
+        em_unit = _get_ci(c_attr, "EmissionWavelengthUnit")
+        if em_unit in (None, ""):
+            em_unit = None
+        try:
+            em_nm = _to_nm(em_raw, em_unit)
+        except ValueError:
+            return None
         page_idx = c_to_ifd.get(idx, idx)
         channels.append(ChannelMeta(name=str(name), emission_nm=em_nm, page_index=page_idx))
 
@@ -237,23 +288,38 @@ def _parse_companion_json(json_path: str) -> tuple[float, int, list[ChannelMeta]
 
     # Allow optional nested Pixels dict if present
     meta_dict = data
-    if _get_ci(data, "PhysicalSizeX") is None and _get_ci(data, "PhysicalSizeY") is None:
+    if (
+        _get_ci(data, "PhysicalSizeX") is None
+        and _get_ci(data, "PhysicalSizeY") is None
+        and _get_ci(data, "PixelSizeX") is None
+        and _get_ci(data, "PixelSizeUm") is None
+    ):
         nested_pixels = _get_ci(data, "Pixels")
         if isinstance(nested_pixels, dict):
             meta_dict = nested_pixels
 
     px_raw = _get_ci(meta_dict, "PhysicalSizeX")
-    if px_raw is None:
+    if px_raw in (None, ""):
         px_raw = _get_ci(meta_dict, "PhysicalSizeY")
-    if px_raw is None:
+    if px_raw in (None, ""):
+        px_raw = _get_ci(meta_dict, "PixelSizeX")
+    if px_raw in (None, ""):
+        px_raw = _get_ci(meta_dict, "PixelSizeUm")
+    if px_raw in (None, ""):
         raise ValueError(f"Missing PhysicalSizeX in {json_path}")
 
     px_unit = _get_ci(meta_dict, "PhysicalSizeXUnit")
-    if px_unit is None:
-        px_unit = _get_ci(meta_dict, "PhysicalSizeYUnit", "\u00b5m")
+    if px_unit in (None, ""):
+        px_unit = _get_ci(meta_dict, "PhysicalSizeYUnit")
+    if px_unit in (None, ""):
+        px_unit = _get_ci(meta_dict, "PixelSizeUnit")
+    if px_unit in (None, ""):
+        px_unit = None
     pixel_size_um = _to_um(px_raw, px_unit)
 
     sig_bits_raw = _get_ci(meta_dict, "SignificantBits")
+    if sig_bits_raw in (None, ""):
+        sig_bits_raw = _get_ci(meta_dict, "BitDepth")
     bit_depth = int(float(sig_bits_raw)) if sig_bits_raw not in (None, "") else 16
 
     ch_list = _get_ci(meta_dict, "Channels")
@@ -270,13 +336,39 @@ def _parse_companion_json(json_path: str) -> tuple[float, int, list[ChannelMeta]
         if name is None or str(name).strip() == "":
             raise ValueError(f"Channel entry {idx} missing Name in {json_path}")
         em_raw = _get_ci(ch, "EmissionWavelength")
-        if em_raw is None:
+        if em_raw in (None, ""):
             raise ValueError(f"Channel {name!r} missing EmissionWavelength in {json_path}")
-        em_unit = _get_ci(ch, "EmissionWavelengthUnit", "nm")
+        em_unit = _get_ci(ch, "EmissionWavelengthUnit")
+        if em_unit in (None, ""):
+            em_unit = None
         em_nm = _to_nm(em_raw, em_unit)
         channels.append(ChannelMeta(name=str(name), emission_nm=em_nm, page_index=idx))
 
     return pixel_size_um, bit_depth, channels
+
+
+def _pil_frame_to_2d_float64(im: Image.Image, tiff_path: str, frame_idx: int) -> np.ndarray:
+    """Safely convert a PIL grayscale frame (including 16-bit LE/BE) to 2D float64 array."""
+    mode = im.mode
+    w, h = im.size
+    if mode == "I;16B":
+        arr = np.frombuffer(im.tobytes(), dtype=">u2").reshape(h, w)
+    elif mode == "I;16L":
+        arr = np.frombuffer(im.tobytes(), dtype="<u2").reshape(h, w)
+    elif mode == "I;16":
+        arr = np.asarray(im)
+        if arr.dtype.itemsize != 2:
+            arr = np.asarray(im.convert("I"))
+    else:
+        arr = np.asarray(im)
+
+    if arr.ndim == 3 and arr.shape[2] == 1:
+        arr = arr[:, :, 0]
+    if arr.ndim != 2:
+        raise ValueError(
+            f"Expected 2D grayscale page at frame {frame_idx} of {tiff_path}, got shape {arr.shape}"
+        )
+    return np.array(arr, dtype=np.float64, copy=True)
 
 
 def _read_tiff_pages(tiff_path: str) -> tuple[list[np.ndarray], str | None]:
@@ -289,13 +381,7 @@ def _read_tiff_pages(tiff_path: str) -> tuple[list[np.ndarray], str | None]:
         n_frames = getattr(im, "n_frames", 1)
         for i in range(n_frames):
             im.seek(i)
-            arr = np.asarray(im)
-            if arr.ndim == 3 and arr.shape[2] == 1:
-                arr = arr[:, :, 0]
-            if arr.ndim != 2:
-                raise ValueError(f"Expected 2D grayscale page at frame {i} of {tiff_path}, got shape {arr.shape}")
-            # Ensure native byte order and clean numeric array
-            pages.append(np.array(arr, dtype=np.float64, copy=True))
+            pages.append(_pil_frame_to_2d_float64(im, tiff_path, i))
     return pages, tag270
 
 
@@ -354,7 +440,6 @@ def load_sample(input_dir: str, index_1based: int, sample_spec: dict[str, Any]) 
 def unify_and_sort_channels(samples: list[SampleData]) -> list[ChannelMeta]:
     """Verify consistent channel sets across all samples and sort by ascending EmissionWavelength."""
     ref_channels = samples[0].channel_meta_list
-    # Canonical order sorted by ascending EmissionWavelength (tie-break by name)
     ordered = sorted(ref_channels, key=lambda c: (c.emission_nm, c.name))
     canonical_names = [c.name for c in ordered]
     canonical_low_map = {c.name.strip().lower(): c.name for c in ordered}
@@ -364,7 +449,6 @@ def unify_and_sort_channels(samples: list[SampleData]) -> list[ChannelMeta]:
             raise ValueError(
                 f"Sample {s.name!r} has {len(s.channel_meta_list)} channels, expected {len(ordered)}"
             )
-        # Re-key if whitespace/case differs slightly while verifying 1-to-1 match
         remapped: dict[str, np.ndarray] = {}
         for ch_name, arr in s.channels_by_name.items():
             if ch_name in canonical_names:
@@ -401,13 +485,12 @@ def compute_channel_luts(
     for ch in ordered_channels:
         pooled = np.concatenate([s.channels_by_name[ch.name].ravel() for s in samples])
         med = float(np.median(pooled))
-        p25 = float(np.percentile(pooled, 25.0))
         p99 = float(np.percentile(pooled, 99.0))
         p998 = float(np.percentile(pooled, 99.8))
         pmin = float(np.min(pooled))
         pmax = float(np.max(pooled))
 
-        vmin = int(math.floor(min(p25, med)))
+        vmin = int(math.floor(med))
         vmax = int(math.ceil(max(p998, p99)))
         if vmax <= vmin:
             vmax = int(math.ceil(pmax))
@@ -489,7 +572,6 @@ def choose_scale_bar(width_px: int, pixel_size_um: float, target_frac: float = 0
             candidates.append((um, f"{v_um} \u00b5m"))
 
     if not candidates:
-        # Fallback for extreme FOV outside standard range (still {1, 2, 5} * 10^n)
         exp = math.floor(math.log10(fov_um * target_frac))
         for e in (exp - 1, exp, exp + 1):
             for m in (1, 2, 5):
@@ -505,7 +587,6 @@ def choose_scale_bar(width_px: int, pixel_size_um: float, target_frac: float = 0
     if not candidates:
         raise ValueError(f"Could not find valid scale bar for fov_um={fov_um}")
 
-    # Prefer candidates comfortably away from the 8% and 40% edges (10%-35%) when available
     comfortable = [c for c in candidates if 0.10 * fov_um <= c[0] <= 0.35 * fov_um]
     pool = comfortable if comfortable else candidates
     best = min(pool, key=lambda c: abs(math.log((c[0] / fov_um) / target_frac)))
@@ -513,45 +594,32 @@ def choose_scale_bar(width_px: int, pixel_size_um: float, target_frac: float = 0
 
 
 def _measure_text_pt(text: str, fontsize_pt: float, weight: str = "normal") -> tuple[float, float]:
-    """Measure exact (width_pt, height_pt) of text using matplotlib's TextPath."""
+    """Measure exact (width_pt, height_pt) of single-line text using matplotlib's TextPath."""
     fp = FontProperties(family=_FONT_FAMILIES, size=fontsize_pt, weight=weight)
-    lines = text.split("\n")
-    max_w = 0.0
-    total_h = 0.0
-    line_gap = fontsize_pt * 0.32
-    for idx, line in enumerate(lines):
-        if not line:
-            lh = fontsize_pt
-            lw = 0.0
-        else:
-            tp = TextPath((0, 0), line, prop=fp)
-            bb = tp.get_extents()
-            lw = float(bb.width)
-            lh = max(float(bb.height), fontsize_pt * 0.85)
-        max_w = max(max_w, lw)
-        total_h += lh + (line_gap if idx > 0 else 0.0)
-    return max_w, total_h
+    if not text:
+        return 0.0, fontsize_pt
+    tp = TextPath((0, 0), text, prop=fp)
+    bb = tp.get_extents()
+    return float(bb.width), max(float(bb.height), fontsize_pt * 0.85)
 
 
-def _wrap_text_to_width(text: str, fontsize_pt: float, max_w_pt: float, weight: str = "normal") -> str:
-    """Wrap text onto 2 lines at a word boundary only if single-line exceeds max_w_pt."""
-    w, _ = _measure_text_pt(text, fontsize_pt, weight=weight)
-    if w <= max_w_pt or " " not in text.strip():
-        return text
-
-    words = text.split()
-    best_wrapped = text
-    best_max_w = w
-    for split_idx in range(1, len(words)):
-        line1 = " ".join(words[:split_idx])
-        line2 = " ".join(words[split_idx:])
-        w1, _ = _measure_text_pt(line1, fontsize_pt, weight=weight)
-        w2, _ = _measure_text_pt(line2, fontsize_pt, weight=weight)
-        mw = max(w1, w2)
-        if mw < best_max_w:
-            best_max_w = mw
-            best_wrapped = f"{line1}\n{line2}"
-    return best_wrapped
+def _compute_row_dims(
+    samples: list[SampleData],
+    col_w_pt: float,
+    n_cols: int,
+) -> list[tuple[float, float]]:
+    """Compute per-row exact (panel_w_pt, panel_h_pt) preserving native aspect ratio W/H."""
+    max_row_h_pt = min(col_w_pt * 2.5, (12.0 / 2.54) * 72.0) if n_cols == 1 else col_w_pt * 4.5
+    row_dims: list[tuple[float, float]] = []
+    for s in samples:
+        aspect_h_over_w = s.height_px / float(s.width_px)
+        pw = col_w_pt
+        ph = pw * aspect_h_over_w
+        if ph > max_row_h_pt:
+            ph = max_row_h_pt
+            pw = ph / aspect_h_over_w
+        row_dims.append((pw, ph))
+    return row_dims
 
 
 def render_figure(
@@ -580,20 +648,26 @@ def render_figure(
     n_cols = n_channels + (1 if has_merge else 0)
 
     fig_w_pt = (width_cm / 2.54) * 72.0
+    is_narrow = width_cm <= 10.0
 
     # Typography strictly inside [6.0, 8.0] pt at finished width.
-    if width_cm <= 10.0:
-        header_pt = 6.5 if n_cols <= 4 else 6.0
-        sample_pt = 6.5 if n_cols <= 4 else 6.0
+    # Use normal weight on narrow single-column layouts to keep labels compact and single-line.
+    if is_narrow:
+        header_weight = "normal"
+        sample_weight = "normal"
+        header_pt = 6.5 if n_cols <= 3 else 6.0
+        sample_pt = 6.5 if n_cols <= 3 else 6.0
         scale_pt = 6.0
         col_gap_pt = 3.0
         row_gap_pt = 3.5
-        margin_left_pt = 4.0
-        margin_right_pt = 4.0
+        margin_left_pt = 3.5
+        margin_right_pt = 3.5
         margin_top_pt = 4.5
         margin_bottom_pt = 4.0
-        label_pad_pt = 4.0
+        label_pad_pt = 3.5
     else:
+        header_weight = "bold"
+        sample_weight = "bold"
         header_pt = 7.5
         sample_pt = 7.5
         scale_pt = 6.5
@@ -605,71 +679,71 @@ def render_figure(
         margin_bottom_pt = 5.5
         label_pad_pt = 6.0
 
-    # Determine sample label orientation & left strip width so panels stay generous
+    # Keep EVERY sample label as ONE single verbatim <text> element (never split with '\n').
+    # Only rotate 90 degrees if horizontal strip is wide AND every row is tall enough to fit its rotated name.
     sample_names_raw = [s.name for s in samples]
-    max_sname_w_pt = max(_measure_text_pt(nm, sample_pt, weight="bold")[0] for nm in sample_names_raw)
-    max_horizontal_strip_pt = fig_w_pt * (0.16 if width_cm <= 10.0 else 0.14)
+    sample_widths_pt = [_measure_text_pt(nm, sample_pt, weight=sample_weight)[0] for nm in sample_names_raw]
+    max_sname_w_pt = max(sample_widths_pt)
+    if max_sname_w_pt > fig_w_pt * 0.22 and sample_pt > 6.0:
+        sample_pt = 6.0
+        sample_widths_pt = [_measure_text_pt(nm, sample_pt, weight=sample_weight)[0] for nm in sample_names_raw]
+        max_sname_w_pt = max(sample_widths_pt)
 
     rotate_sample_labels = False
-    sample_texts_display = list(sample_names_raw)
-    if max_sname_w_pt <= max_horizontal_strip_pt:
+    max_horiz_strip_pt = fig_w_pt * (0.28 if is_narrow else 0.22)
+    if max_sname_w_pt + label_pad_pt <= max_horiz_strip_pt:
         left_strip_pt = max_sname_w_pt + label_pad_pt
     else:
-        # Try gentle 2-line wrap first
-        wrapped = [_wrap_text_to_width(nm, sample_pt, max_horizontal_strip_pt, weight="bold") for nm in sample_names_raw]
-        max_wrapped_w = max(_measure_text_pt(nm, sample_pt, weight="bold")[0] for nm in wrapped)
-        if max_wrapped_w <= max_horizontal_strip_pt:
-            sample_texts_display = wrapped
-            left_strip_pt = max_wrapped_w + label_pad_pt
-        else:
-            # Fall back to clean vertical 90-degree labels on the left
+        # Test whether rotating 90 degrees fits strictly inside EVERY row without overflow
+        _, single_h_pt = _measure_text_pt("Ag", sample_pt, weight=sample_weight)
+        rot_strip_pt = single_h_pt + label_pad_pt + 2.0
+        rot_grid_w = fig_w_pt - margin_left_pt - rot_strip_pt - margin_right_pt
+        rot_col_w = (rot_grid_w - col_gap_pt * (n_cols - 1)) / n_cols
+        rot_row_dims = _compute_row_dims(samples, rot_col_w, n_cols)
+        all_fit_vert = all(
+            sw + 2.0 <= ph for sw, (_, ph) in zip(sample_widths_pt, rot_row_dims)
+        )
+        if all_fit_vert:
             rotate_sample_labels = True
-            _, single_h = _measure_text_pt("Ag", sample_pt, weight="bold")
-            left_strip_pt = single_h + label_pad_pt + 2.0
+            left_strip_pt = rot_strip_pt
+        else:
+            # Keep horizontal so labels never collide vertically or exit canvas
+            left_strip_pt = min(max_sname_w_pt + label_pad_pt, fig_w_pt * 0.42)
 
-    # Compute column width (uniform across all columns)
     grid_x0_pt = margin_left_pt + left_strip_pt
     avail_grid_w_pt = fig_w_pt - grid_x0_pt - margin_right_pt
     col_w_pt = (avail_grid_w_pt - col_gap_pt * (n_cols - 1)) / n_cols
     if col_w_pt <= 10.0:
         raise ValueError(f"Figure width {width_cm} cm is too narrow for {n_cols} columns")
 
-    # Prepare column headers and adjust font size inside [6.0, 8.0] pt to avoid overlap
+    # Keep EVERY column header as ONE single verbatim <text> element (never split with '\n').
+    # Step font size down within [6.0, 8.0] pt first; if adjacent headers would still overlap horizontally,
+    # stagger even/odd columns cleanly onto 2 non-overlapping horizontal tiers.
     raw_headers = [ch.name for ch in ordered_channels] + (["Merge"] if has_merge else [])
-    max_header_slot_pt = col_w_pt + col_gap_pt * 0.45
+    col_step_pt = col_w_pt + col_gap_pt
+
     chosen_header_pt = header_pt
-    while chosen_header_pt > 6.0:
-        max_hw = max(_measure_text_pt(h, chosen_header_pt, weight="bold")[0] for h in raw_headers)
-        if max_hw <= max_header_slot_pt:
+    while True:
+        hdr_dims = [_measure_text_pt(h, chosen_header_pt, weight=header_weight) for h in raw_headers]
+        adj_overlaps = any(
+            (hdr_dims[j][0] + hdr_dims[j + 1][0]) / 2.0 > (col_step_pt - 1.5)
+            for j in range(n_cols - 1)
+        )
+        if not adj_overlaps or chosen_header_pt <= 6.0:
             break
         chosen_header_pt = round(max(6.0, chosen_header_pt - 0.5), 2)
 
-    headers_display = [
-        _wrap_text_to_width(h, chosen_header_pt, max_header_slot_pt, weight="bold")
-        for h in raw_headers
-    ]
-    max_header_h_pt = max(_measure_text_pt(h, chosen_header_pt, weight="bold")[1] for h in headers_display)
+    hdr_dims = [_measure_text_pt(h, chosen_header_pt, weight=header_weight) for h in raw_headers]
+    stagger_headers = any(
+        (hdr_dims[j][0] + hdr_dims[j + 1][0]) / 2.0 > (col_step_pt - 1.5)
+        for j in range(n_cols - 1)
+    )
+    single_hdr_h_pt = max(h for _, h in hdr_dims)
+    tier_step_pt = single_hdr_h_pt + 2.5
     header_gap_pt = 3.5
-    header_band_pt = max_header_h_pt + header_gap_pt
+    header_band_pt = (single_hdr_h_pt + (tier_step_pt if stagger_headers else 0.0)) + header_gap_pt
 
-    # Compute per-row exact panel width & height preserving native aspect ratio W/H.
-    # Cap extreme aspect ratios for 1-column figures so figure height stays reasonable.
-    max_row_h_pt = min(col_w_pt * 2.5, (12.0 / 2.54) * 72.0) if n_cols == 1 else col_w_pt * 4.5
-    row_dims_pt: list[tuple[float, float]] = []
-    for s in samples:
-        aspect_h_over_w = s.height_px / float(s.width_px)
-        pw = col_w_pt
-        ph = pw * aspect_h_over_w
-        if ph > max_row_h_pt:
-            ph = max_row_h_pt
-            pw = ph / aspect_h_over_w
-        # If sample labels are rotated 90 deg, ensure row height can accommodate label width
-        if rotate_sample_labels:
-            lw, _ = _measure_text_pt(s.name, sample_pt, weight="bold")
-            if lw > ph and sample_pt > 6.0:
-                sample_pt = 6.0
-        row_dims_pt.append((pw, ph))
-
+    row_dims_pt = _compute_row_dims(samples, col_w_pt, n_cols)
     total_rows_h_pt = sum(ph for _, ph in row_dims_pt) + row_gap_pt * (n_samples - 1)
     fig_h_pt = margin_top_pt + header_band_pt + total_rows_h_pt + margin_bottom_pt
 
@@ -678,24 +752,27 @@ def render_figure(
 
     fig = plt.figure(figsize=(fig_w_in, fig_h_in), dpi=300, facecolor="#FFFFFF")
 
-    # Compute top-to-bottom row y-coordinates (in matplotlib figure bottom-up pt)
     y_cursor_top_pt = fig_h_pt - margin_top_pt - header_band_pt
     header_baseline_y_pt = y_cursor_top_pt + header_gap_pt
 
-    # Draw column headers (chlabel-<k> and chlabel-merge)
-    for col_idx, hdr_text in enumerate(headers_display):
-        col_center_x_pt = grid_x0_pt + col_idx * (col_w_pt + col_gap_pt) + col_w_pt / 2.0
+    # Draw column headers (chlabel-<k> and chlabel-merge), clamped inside canvas bounds
+    for col_idx, (hdr_text, (hw_pt, _)) in enumerate(zip(raw_headers, hdr_dims)):
+        col_center_x_pt = grid_x0_pt + col_idx * col_step_pt + col_w_pt / 2.0
+        min_cx = 2.0 + hw_pt / 2.0
+        max_cx = fig_w_pt - 2.0 - hw_pt / 2.0
+        if min_cx <= max_cx:
+            col_center_x_pt = max(min_cx, min(max_cx, col_center_x_pt))
+        y_hdr_pt = header_baseline_y_pt + (tier_step_pt if (stagger_headers and col_idx % 2 == 1) else 0.0)
         gid = f"chlabel-{col_idx + 1}" if col_idx < n_channels else "chlabel-merge"
         fig.text(
             col_center_x_pt / fig_w_pt,
-            header_baseline_y_pt / fig_h_pt,
+            y_hdr_pt / fig_h_pt,
             hdr_text,
             fontsize=chosen_header_pt,
-            fontweight="bold",
+            fontweight=header_weight,
             color="#000000",
             ha="center",
             va="bottom",
-            linespacing=1.15,
             gid=gid,
         )
 
@@ -705,7 +782,7 @@ def render_figure(
         row_bottom_pt = row_top_pt - panel_h_pt
         row_center_y_pt = row_bottom_pt + panel_h_pt / 2.0
 
-        # Sample row label (name-<i>)
+        # Sample row label (name-<i>): single verbatim <text> element
         if rotate_sample_labels:
             label_x_pt = margin_left_pt + (left_strip_pt - label_pad_pt) / 2.0
             fig.text(
@@ -713,7 +790,7 @@ def render_figure(
                 row_center_y_pt / fig_h_pt,
                 s.name,
                 fontsize=sample_pt,
-                fontweight="bold",
+                fontweight=sample_weight,
                 color="#000000",
                 ha="center",
                 va="center",
@@ -725,13 +802,12 @@ def render_figure(
             fig.text(
                 label_x_pt / fig_w_pt,
                 row_center_y_pt / fig_h_pt,
-                sample_texts_display[row_idx],
+                s.name,
                 fontsize=sample_pt,
-                fontweight="bold",
+                fontweight=sample_weight,
                 color="#000000",
                 ha="right",
                 va="center",
-                linespacing=1.15,
                 gid=f"name-{s.index}",
             )
 
@@ -745,7 +821,7 @@ def render_figure(
             norm_channels.append(norm)
             rgb_u8 = make_grayscale_rgb_u8(norm)
 
-            col_left_pt = grid_x0_pt + col_idx * (col_w_pt + col_gap_pt) + (col_w_pt - panel_w_pt) / 2.0
+            col_left_pt = grid_x0_pt + col_idx * col_step_pt + (col_w_pt - panel_w_pt) / 2.0
             ax = fig.add_axes(
                 [
                     col_left_pt / fig_w_pt,
@@ -770,7 +846,7 @@ def render_figure(
         if has_merge:
             merge_u8 = make_merge_rgb_u8(norm_channels, ordered_channels)
             col_idx = n_channels
-            col_left_pt = grid_x0_pt + col_idx * (col_w_pt + col_gap_pt) + (col_w_pt - panel_w_pt) / 2.0
+            col_left_pt = grid_x0_pt + col_idx * col_step_pt + (col_w_pt - panel_w_pt) / 2.0
             ax = fig.add_axes(
                 [
                     col_left_pt / fig_w_pt,
@@ -793,7 +869,8 @@ def render_figure(
 
         # Draw per-sample scale bar and label inside the rightmost panel of row i
         assert last_ax is not None
-        target_frac = 0.25 if panel_w_pt < 55.0 else 0.20
+        # For very short wide panels where label sits beside the bar, prefer a slightly more compact bar (within 8-40%)
+        target_frac = 0.14 if panel_h_pt < 12.0 else (0.25 if panel_w_pt < 55.0 else 0.20)
         bar_um, bar_label = choose_scale_bar(s.width_px, s.pixel_size_um, target_frac=target_frac)
         bar_w_px = bar_um / s.pixel_size_um
 
@@ -802,7 +879,7 @@ def render_figure(
 
         pad_right_pt = min(3.0, panel_w_pt * 0.05)
         pad_bottom_pt = min(3.0, panel_h_pt * 0.05)
-        bar_h_pt = 1.6 if panel_h_pt >= 45.0 else 1.3
+        bar_h_pt = 1.6 if panel_h_pt >= 45.0 else (1.3 if panel_h_pt >= 16.0 else 1.0)
         bar_h_px = bar_h_pt * px_per_pt_y
 
         x1 = (s.width_px - 0.5) - pad_right_pt * px_per_pt_x
@@ -822,27 +899,40 @@ def render_figure(
         )
         last_ax.add_patch(rect)
 
-        # Position scale bar label strictly inside the panel above the bar
+        # Position scale bar label strictly inside the host image panel
         sl_font_pt = scale_pt if panel_w_pt >= 55.0 else 6.0
-        est_label_w_pt, _ = _measure_text_pt(bar_label, sl_font_pt, weight="normal")
+        est_label_w_pt, est_label_h_pt = _measure_text_pt(bar_label, sl_font_pt, weight="normal")
         bar_w_pt = bar_w_px / px_per_pt_x
         label_gap_pt = 1.5
-        y_label = y0 - label_gap_pt * px_per_pt_y
+        stack_needed_h_pt = pad_bottom_pt + bar_h_pt + label_gap_pt + est_label_h_pt + 1.0
 
-        bar_center_x_px = x0 + bar_w_px / 2.0
-        half_lbl_px = (est_label_w_pt / 2.0) * px_per_pt_x
-        safe_edge_px = 1.5 * px_per_pt_x
+        if stack_needed_h_pt <= panel_h_pt:
+            # Place cleanly above the bar
+            y_label = y0 - label_gap_pt * px_per_pt_y
+            va_label = "bottom"
+            bar_center_x_px = x0 + bar_w_px / 2.0
+            half_lbl_px = (est_label_w_pt / 2.0) * px_per_pt_x
+            safe_edge_px = 1.5 * px_per_pt_x
 
-        if (
-            bar_w_pt >= est_label_w_pt * 0.85
-            and (bar_center_x_px + half_lbl_px) <= (s.width_px - 0.5 - safe_edge_px)
-            and (bar_center_x_px - half_lbl_px) >= (-0.5 + safe_edge_px)
-        ):
-            x_label = bar_center_x_px
-            ha_label = "center"
+            if (
+                bar_w_pt >= est_label_w_pt * 0.85
+                and (bar_center_x_px + half_lbl_px) <= (s.width_px - 0.5 - safe_edge_px)
+                and (bar_center_x_px - half_lbl_px) >= (-0.5 + safe_edge_px)
+            ):
+                x_label = bar_center_x_px
+                ha_label = "center"
+            elif (x1 - est_label_w_pt * px_per_pt_x) >= (-0.5 + safe_edge_px):
+                x_label = x1
+                ha_label = "right"
+            else:
+                x_label = -0.5 + safe_edge_px
+                ha_label = "left"
         else:
-            x_label = x1
+            # Very short wide panel: place label cleanly to the left of the scale bar inside the panel
+            x_label = x0 - 2.0 * px_per_pt_x
+            y_label = y1
             ha_label = "right"
+            va_label = "bottom"
 
         last_ax.text(
             x_label,
@@ -852,7 +942,7 @@ def render_figure(
             fontweight="normal",
             color="#FFFFFF",
             ha=ha_label,
-            va="bottom",
+            va=va_label,
             gid=f"scalelabel-{s.index}",
             zorder=11,
         )
