@@ -27,15 +27,23 @@ import matplotlib
 
 matplotlib.use("Agg")
 
+from matplotlib import font_manager
 import matplotlib.pyplot as plt
-from matplotlib.ticker import FixedLocator, FuncFormatter, LogFormatterSciNotation, LogLocator, NullFormatter
+from matplotlib.ticker import (
+    FixedLocator,
+    FuncFormatter,
+    LogFormatterSciNotation,
+    LogLocator,
+    MaxNLocator,
+    NullFormatter,
+)
 import numpy as np
 from scipy import stats
 
 
-MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none", "."}
+MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none", ".", "-", "--", "#n/a"}
 
-# Colorblind-safe Okabe-Ito / publication palette (up to 6+ groups)
+# Colorblind-safe Okabe-Ito / publication palette (up to 8 groups)
 GROUP_PALETTE = [
     "#3B7EA1",  # slate blue
     "#D95F02",  # vermilion
@@ -172,8 +180,8 @@ def load_and_prepare(csv_path: str, design_path: str) -> PreparedData:
                 global_unit_order.append(u_str)
 
     # Aggregate technical replicates per biological unit
-    # In linear mode: store arithmetic mean.
-    # In log mode: transform raw values with log10 first, then average in log10 space.
+    # Linear: arithmetic mean per biological unit.
+    # Log: transform raw values with log10 first, then arithmetic mean in log10 space.
     unit_stat_val: Dict[Tuple[str, str], float] = {}
     for key, vals in raw_buckets.items():
         if scale == "linear":
@@ -182,7 +190,7 @@ def load_and_prepare(csv_path: str, design_path: str) -> PreparedData:
             log_vals = np.log10(np.asarray(vals, dtype=float))
             unit_stat_val[key] = float(np.mean(log_vals))
 
-    # Paired design: keep only units present with valid data in ALL target groups
+    # Paired design: keep only units with valid data in EVERY target group (listwise exclusion)
     paired_units: List[str] = []
     paired_series: Dict[str, List[float]] = {}
     if paired:
@@ -289,7 +297,6 @@ def _compute_beeswarm_offsets(
     order = sorted(range(n), key=lambda idx: y_norm[idx])
     offsets = [0.0] * n
 
-    # Group into clusters of points close in y, then spread each cluster symmetrically
     clusters: List[List[int]] = []
     cur_cluster: List[int] = [order[0]]
     for idx in order[1:]:
@@ -305,11 +312,8 @@ def _compute_beeswarm_offsets(
         if m == 1:
             offsets[cluster[0]] = 0.0
             continue
-        # Symmetric spread within [-max_jitter, +max_jitter]
         step = min(max_jitter * 0.65, (2.0 * max_jitter) / max(m - 1, 1))
-        # Alternate outward from center for balanced visual appearance
         slots = [((k - (m - 1) / 2.0) * step) for k in range(m)]
-        # Clip safely within [-max_jitter, +max_jitter]
         for idx, dx in zip(cluster, slots):
             offsets[idx] = max(-max_jitter, min(max_jitter, dx))
 
@@ -332,14 +336,14 @@ def _compute_y_limits_and_ticks(data: PreparedData) -> Tuple[float, float, Optio
         pad_top = 0.14 * span
         pad_bot = 0.11 * span
         y_hi = y_max + pad_top
-        # Anchor at 0 when values are positive and close to 0, while keeping lowest point clear of spine
+        # Anchor at 0 when positive values are close to 0 yet clear of bottom spine
         if y_min >= 0.03 * span and y_min <= 0.45 * span:
             y_lo = 0.0
         else:
             y_lo = y_min - pad_bot
         return y_lo, y_hi, None, False
 
-    # Log scale
+    # Log scale: guarantee >= 3 clearly spaced labeled major ticks so axis scale is unambiguous
     log_vals = [math.log10(v) for v in all_y if v > 0.0]
     l_min = min(log_vals)
     l_max = max(log_vals)
@@ -358,43 +362,59 @@ def _compute_y_limits_and_ticks(data: PreparedData) -> Tuple[float, float, Optio
     k_max = math.floor(lim_l_hi)
     n_decades = k_max - k_min + 1
 
-    if n_decades >= 2:
+    if n_decades >= 3:
         step = 1
         if n_decades > 6:
-            step = math.ceil(n_decades / 5)
+            step = math.ceil((n_decades - 1) / 4)
         ticks = [10.0 ** k for k in range(k_min, k_max + 1, step)]
-        if len(ticks) < 2:
-            ticks = [10.0 ** k_min, 10.0 ** k_max]
+        if len(ticks) < 3:
+            ticks = [10.0 ** k_min, 10.0 ** ((k_min + k_max) // 2), 10.0 ** k_max]
         return y_lo, y_hi, ticks, True
 
-    # Narrow log range (< 2 powers of 10 inside limits): pick clean 1-2-5 ticks
-    candidates: List[float] = []
+    # Narrow log range (< 3 integer decades inside limits): pick clean 1-2-5 ticks (>= 3 ticks)
     base_lo = math.floor(lim_l_lo) - 1
     base_hi = math.ceil(lim_l_hi) + 1
-    for exp in range(base_lo, base_hi + 1):
-        for mult in (1.0, 2.0, 5.0):
-            val = mult * (10.0 ** exp)
-            if y_lo <= val <= y_hi:
-                candidates.append(val)
-    if len(candidates) < 2:
-        # Expand limits slightly to guarantee at least 2 clean major ticks
-        all_cands = [
+    all_125 = [
+        mult * (10.0 ** exp)
+        for exp in range(base_lo, base_hi + 1)
+        for mult in (1.0, 2.0, 5.0)
+    ]
+    candidates = [v for v in all_125 if y_lo <= v <= y_hi]
+
+    if len(candidates) < 3:
+        # Try 1-2-3-5 grid if very narrow range (< 0.5 decade)
+        all_1235 = [
             mult * (10.0 ** exp)
             for exp in range(base_lo, base_hi + 1)
-            for mult in (1.0, 2.0, 5.0)
+            for mult in (1.0, 1.5, 2.0, 3.0, 5.0, 7.0)
         ]
-        below = [c for c in all_cands if c <= y_lo]
-        above = [c for c in all_cands if c >= y_hi]
+        candidates = [v for v in all_1235 if y_lo <= v <= y_hi]
+
+    if len(candidates) < 3:
+        below = [c for c in all_125 if c < y_lo]
+        above = [c for c in all_125 if c > y_hi]
         if below:
             y_lo = below[-1] * 0.92
             candidates.insert(0, below[-1])
-        if above:
+        if above and len(candidates) < 3:
             y_hi = above[0] * 1.08
             candidates.append(above[0])
-    # Avoid overcrowding if more than 6 ticks
+
+    # Thin out if > 6 ticks so labels never crowd vertically
     if len(candidates) > 6:
-        step = math.ceil(len(candidates) / 5)
-        candidates = candidates[::step]
+        # Prefer powers of 10 and 3x10^k (half-decade) first
+        all_13 = [
+            mult * (10.0 ** exp)
+            for exp in range(base_lo, base_hi + 1)
+            for mult in (1.0, 3.0)
+            if y_lo <= mult * (10.0 ** exp) <= y_hi
+        ]
+        if 3 <= len(all_13) <= 6:
+            candidates = all_13
+        else:
+            idx = np.linspace(0, len(candidates) - 1, 5).round().astype(int)
+            candidates = sorted({candidates[i] for i in idx})
+
     return y_lo, y_hi, candidates, False
 
 
@@ -412,16 +432,47 @@ def _format_plain_number(val: float, _pos=None) -> str:
     return "0" if s == "-0" else s
 
 
+def _resolve_mathtext_font() -> str:
+    """Return 'Arial' if installed, else best available sans-serif metric match."""
+    for candidate in ("Arial", "Liberation Sans", "DejaVu Sans"):
+        try:
+            font_manager.findfont(candidate, fallback_to_default=False)
+            return candidate
+        except ValueError:
+            continue
+    return "DejaVu Sans"
+
+
 def _configure_matplotlib_style() -> None:
+    mt_font = _resolve_mathtext_font()
     plt.rcParams["svg.fonttype"] = "none"
+    plt.rcParams["path.simplify"] = False
     plt.rcParams["font.family"] = "sans-serif"
     plt.rcParams["font.sans-serif"] = ["Arial", "Liberation Sans", "DejaVu Sans"]
     plt.rcParams["mathtext.fontset"] = "custom"
-    plt.rcParams["mathtext.rm"] = "Arial"
-    plt.rcParams["mathtext.it"] = "Arial:italic"
-    plt.rcParams["mathtext.bf"] = "Arial:bold"
+    plt.rcParams["mathtext.rm"] = mt_font
+    plt.rcParams["mathtext.it"] = f"{mt_font}:italic"
+    plt.rcParams["mathtext.bf"] = f"{mt_font}:bold"
     plt.rcParams["mathtext.default"] = "regular"
     plt.rcParams["axes.unicode_minus"] = False
+
+
+def _visible_ytick_artists(ax, y_lo: float, y_hi: float):
+    """Return ONLY major y-tick text artists whose tick lies inside [y_lo, y_hi]."""
+    if ax.get_yscale() == "log":
+        lo_b = y_lo * (1.0 - 1e-6)
+        hi_b = y_hi * (1.0 + 1e-6)
+    else:
+        eps = max((y_hi - y_lo) * 1e-6, 1e-12)
+        lo_b = y_lo - eps
+        hi_b = y_hi + eps
+    visible = []
+    for loc, artist in zip(ax.get_yticks(), ax.get_yticklabels()):
+        if not artist.get_text():
+            continue
+        if lo_b <= loc <= hi_b:
+            visible.append(artist)
+    return visible
 
 
 def _bboxes_overlap(b1, b2, pad: float = 1.0) -> bool:
@@ -436,8 +487,7 @@ def _bboxes_overlap(b1, b2, pad: float = 1.0) -> bool:
 def _wrap_text(text: str, width: int) -> str:
     if len(text) <= width:
         return text
-    wrapped = textwrap.fill(text, width=width, break_long_words=True, break_on_hyphens=True)
-    return wrapped
+    return textwrap.fill(text, width=width, break_long_words=True, break_on_hyphens=True)
 
 
 def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
@@ -449,7 +499,7 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
 
     y_lo, y_hi, major_ticks, use_sci_log = _compute_y_limits_and_ticks(data)
 
-    # Candidate x-tick presentation strategies (ordered from cleanest to most compact)
+    # Candidate x-tick presentation strategies (prefer unwrapped verbatim labels first)
     # (rotation, ha, fontsize, wrap_width_or_None, height_cm)
     candidates: List[Tuple[float, str, float, Optional[int], float]] = [
         (0, "center", 7.0, None, 6.4),
@@ -457,7 +507,7 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
         (0, "center", 6.0, None, 6.4),
         (35, "right", 7.0, None, 7.0),
         (45, "right", 6.5, None, 7.2),
-        (45, "right", 6.0, None, 7.4),
+        (45, "right", 6.0, None, 7.5),
         (60, "right", 6.0, None, 7.6),
         (90, "center", 6.5, None, 7.6),
         (90, "center", 6.0, None, 7.8),
@@ -473,7 +523,6 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
         height_cm = min(height_cm, 7.8)
         height_in = height_cm / 2.54
 
-        # Try n-label fontsizes from 7.0 down to 6.0 (and slight staggering only if ultra-tight)
         n_layout_options = [
             (7.0, 7.0 if width_cm >= 6.5 else 6.5, False),
             (6.5, 6.5, False),
@@ -491,7 +540,8 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
             ax.set_xlim(-x_pad, n_groups - 1 + x_pad)
             if data.scale == "log":
                 ax.set_yscale("log")
-            ax.set_ylim(y_lo, y_hi)
+            cur_y_lo, cur_y_hi = y_lo, y_hi
+            ax.set_ylim(cur_y_lo, cur_y_hi)
 
             # Configure Y ticks
             if data.scale == "log":
@@ -506,11 +556,18 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                 ax.yaxis.set_minor_locator(LogLocator(base=10.0, subs=np.arange(2, 10) * 0.1))
                 ax.yaxis.set_minor_formatter(NullFormatter())
             else:
+                ax.yaxis.set_major_locator(MaxNLocator(nbins=5, min_n_ticks=3))
                 ax.yaxis.set_major_formatter(FuncFormatter(_format_plain_number))
 
-            ax.tick_params(axis="y", which="major", labelsize=ytick_fs, width=0.75, length=3.0, direction="out", colors="#1A1A1A")
-            ax.tick_params(axis="y", which="minor", width=0.5, length=1.8, direction="out", colors="#555555")
-            ax.tick_params(axis="x", which="major", labelsize=xtick_fs, width=0.75, length=3.0, direction="out", colors="#1A1A1A")
+            ax.tick_params(
+                axis="y", which="major", labelsize=ytick_fs, width=0.75, length=3.0, direction="out", colors="#1A1A1A"
+            )
+            ax.tick_params(
+                axis="y", which="minor", width=0.5, length=1.8, direction="out", colors="#555555"
+            )
+            ax.tick_params(
+                axis="x", which="major", labelsize=xtick_fs, width=0.75, length=3.0, direction="out", colors="#1A1A1A"
+            )
 
             # Spines
             ax.spines["top"].set_visible(False)
@@ -529,8 +586,8 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                 offsets = _compute_beeswarm_offsets(
                     gs.unit_values,
                     data.scale,
-                    y_lo,
-                    y_hi,
+                    cur_y_lo,
+                    cur_y_hi,
                     max_jitter=max_jitter,
                     min_y_frac=0.05 if not data.paired else 0.035,
                 )
@@ -540,7 +597,7 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                 for u, px, py in zip(gs.units, xs, ys):
                     point_coords[(g_idx, u)] = (px, py)
 
-            # 1. Paired lines (behind points), exact endpoints matching scatter points
+            # 1. Paired lines (behind points), exact vertices matching scatter points
             if data.paired:
                 used_pair_gids = set()
                 for u_idx, u in enumerate(data.paired_units):
@@ -563,6 +620,7 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
 
             # 2. Individual biological unit points per group
             marker_size = 18.0 if n_groups <= 4 and width_cm >= 7.0 else 14.0
+            marker_radius_pt = math.sqrt(marker_size / math.pi) + 0.3
             for g_idx, gs in enumerate(data.groups):
                 xs, ys = group_xs_ys[g_idx]
                 color = GROUP_PALETTE[g_idx % len(GROUP_PALETTE)]
@@ -621,10 +679,10 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                     rotation_mode="anchor",
                 )
 
-            # Y axis label (wrap if too tall for figure)
+            # Y axis label (keep verbatim on single line unless truly impossible at 6 pt)
             ylabel_fs = 7.5 if width_cm >= 6.8 else 7.0
             ylabel_text = data.y_label
-            ylabel_artist = ax.set_ylabel(ylabel_text, fontsize=ylabel_fs, labelpad=4.0, color="#1A1A1A")
+            ylabel_artist = ax.set_ylabel(ylabel_text, fontsize=ylabel_fs, labelpad=3.5, color="#1A1A1A")
 
             # Sample size annotations cleanly above each group (above axes top, never overlapping data)
             n_artists = []
@@ -642,7 +700,7 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                 )
                 n_artists.append(t)
 
-            # Iteratively refine margins using exact rendered bounding boxes
+            # Iteratively refine margins using exact rendered bounding boxes of VISIBLE artists
             left = 0.20
             right = 0.96
             bottom = 0.22
@@ -651,94 +709,113 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
 
             fig_w_px = width_in * fig.dpi
             fig_h_px = height_in * fig.dpi
-            pad_px = 3.5 * (fig.dpi / 72.0)  # 3.5 pt safety margin from canvas edge
+            pt_to_px = fig.dpi / 72.0
+            pad_px = 4.0 * pt_to_px  # 4 pt safety margin from canvas edge
 
-            for _ in range(4):
+            for _ in range(8):
                 fig.canvas.draw()
                 renderer = fig.canvas.get_renderer()
 
-                # Check if y_label exceeds canvas height -> wrap y_label
+                # Fit y_label vertically without wrapping if possible (reduce fontsize down to 6.0 first)
                 yl_bb = ylabel_artist.get_window_extent(renderer=renderer)
-                if yl_bb.height > fig_h_px * 0.84 and "\n" not in ylabel_text and len(ylabel_text) > 22:
-                    ylabel_text = _wrap_text(ylabel_text, max(18, len(ylabel_text) // 2 + 2))
-                    ylabel_artist.set_text(ylabel_text)
-                    if ylabel_fs > 6.5:
-                        ylabel_fs = 6.5
-                        ylabel_artist.set_fontsize(ylabel_fs)
+                while (yl_bb.y1 > fig_h_px - pad_px or yl_bb.y0 < pad_px) and ylabel_fs > 6.0:
+                    ylabel_fs = max(6.0, ylabel_fs - 0.5)
+                    ylabel_artist.set_fontsize(ylabel_fs)
                     fig.canvas.draw()
                     renderer = fig.canvas.get_renderer()
+                    yl_bb = ylabel_artist.get_window_extent(renderer=renderer)
 
-                # Collect all text artists
+                # If y_label still overflows top/bottom because ax is shifted off-center, recenter y_label in axes coords
+                if yl_bb.y1 > fig_h_px - pad_px or yl_bb.y0 < pad_px:
+                    ax_bb_now = ax.get_window_extent(renderer=renderer)
+                    if yl_bb.height <= fig_h_px - 2.0 * pad_px and ax_bb_now.height > 1.0:
+                        target_center_px = 0.5 * fig_h_px
+                        new_y_ax = (target_center_px - ax_bb_now.y0) / ax_bb_now.height
+                        ylabel_artist.set_y(max(0.05, min(0.95, new_y_ax)))
+                        fig.canvas.draw()
+                        renderer = fig.canvas.get_renderer()
+                        yl_bb = ylabel_artist.get_window_extent(renderer=renderer)
+                    elif "\n" not in ylabel_text and len(ylabel_text) > 22:
+                        ylabel_text = _wrap_text(ylabel_text, max(18, len(ylabel_text) // 2 + 2))
+                        ylabel_artist.set_text(ylabel_text)
+                        fig.canvas.draw()
+                        renderer = fig.canvas.get_renderer()
+
+                # Collect ONLY visible text artists (filtering out ghost off-ylim yticks!)
                 xtick_artists = [t for t in ax.get_xticklabels() if t.get_text()]
-                ytick_artists = [t for t in ax.get_yticklabels() if t.get_text()]
+                ytick_artists = _visible_ytick_artists(ax, cur_y_lo, cur_y_hi)
                 all_texts = xtick_artists + ytick_artists + n_artists + [ylabel_artist]
 
                 bbs = [t.get_window_extent(renderer=renderer) for t in all_texts]
-                min_x = min(b.x0 for b in bbs)
-                max_x = max(b.x1 for b in bbs)
-                min_y = min(b.y0 for b in bbs)
-                max_y = max(b.y1 for b in bbs)
-
-                # Also check axis box itself
                 ax_bb = ax.get_window_extent(renderer=renderer)
-                min_x = min(min_x, ax_bb.x0)
-                max_x = max(max_x, ax_bb.x1)
-                min_y = min(min_y, ax_bb.y0)
-                max_y = max(max_y, ax_bb.y1)
+                min_x = min([b.x0 for b in bbs] + [ax_bb.x0])
+                max_x = max([b.x1 for b in bbs] + [ax_bb.x1])
+                min_y = min([b.y0 for b in bbs] + [ax_bb.y0])
+                max_y = max([b.y1 for b in bbs] + [ax_bb.y1])
 
-                d_left = (pad_px - min_x) / fig_w_px if min_x < pad_px else (pad_px - min_x) * 0.5 / fig_w_px
-                d_right = (max_x - (fig_w_px - pad_px)) / fig_w_px if max_x > fig_w_px - pad_px else (max_x - (fig_w_px - pad_px)) * 0.5 / fig_w_px
-                d_bot = (pad_px - min_y) / fig_h_px if min_y < pad_px else (pad_px - min_y) * 0.5 / fig_h_px
-                d_top = (max_y - (fig_h_px - pad_px)) / fig_h_px if max_y > fig_h_px - pad_px else (max_y - (fig_h_px - pad_px)) * 0.5 / fig_h_px
+                d_left = (pad_px - min_x) / fig_w_px if min_x < pad_px else (pad_px - min_x) * 0.55 / fig_w_px
+                d_right = (max_x - (fig_w_px - pad_px)) / fig_w_px if max_x > fig_w_px - pad_px else (max_x - (fig_w_px - pad_px)) * 0.55 / fig_w_px
+                d_bot = (pad_px - min_y) / fig_h_px if min_y < pad_px else (pad_px - min_y) * 0.55 / fig_h_px
+                d_top = (max_y - (fig_h_px - pad_px)) / fig_h_px if max_y > fig_h_px - pad_px else (max_y - (fig_h_px - pad_px)) * 0.55 / fig_h_px
 
-                new_left = min(max(left + d_left, 0.11), 0.45)
+                new_left = min(max(left + d_left, 0.11), 0.46)
                 new_right = max(min(right - d_right, 0.985), new_left + 0.35)
                 new_bottom = min(max(bottom + d_bot, 0.10), 0.55)
                 new_top = max(min(top - d_top, 0.94), new_bottom + 0.35)
 
                 if (
-                    abs(new_left - left) < 0.002
-                    and abs(new_right - right) < 0.002
-                    and abs(new_bottom - bottom) < 0.002
-                    and abs(new_top - top) < 0.002
+                    abs(new_left - left) < 0.0015
+                    and abs(new_right - right) < 0.0015
+                    and abs(new_bottom - bottom) < 0.0015
+                    and abs(new_top - top) < 0.0015
                 ):
                     break
                 left, right, bottom, top = new_left, new_right, new_bottom, new_top
                 fig.subplots_adjust(left=left, right=right, bottom=bottom, top=top)
 
+            # Ensure lowest plotted scatter marker is strictly clear of bottom spine on linear scale
             fig.canvas.draw()
             renderer = fig.canvas.get_renderer()
+            ax_bb = ax.get_window_extent(renderer=renderer)
+            if data.scale == "linear":
+                min_data_y = min(min(gs.unit_values + [gs.err_low]) for gs in data.groups)
+                min_disp_y = ax.transData.transform((0.0, min_data_y))[1]
+                needed_clear_px = (marker_radius_pt + 1.2) * pt_to_px
+                if min_disp_y - ax_bb.y0 < needed_clear_px and ax_bb.height > 10.0:
+                    extra_frac = (needed_clear_px - (min_disp_y - ax_bb.y0)) / ax_bb.height + 0.02
+                    cur_y_lo = cur_y_lo - extra_frac * (cur_y_hi - cur_y_lo)
+                    ax.set_ylim(cur_y_lo, cur_y_hi)
+                    fig.canvas.draw()
+                    renderer = fig.canvas.get_renderer()
+                    ax_bb = ax.get_window_extent(renderer=renderer)
 
-            # Validate layout: clipping, axes size, and text overlaps
+            # Validate layout strictly using VISIBLE artists only
             xtick_artists = [t for t in ax.get_xticklabels() if t.get_text()]
-            ytick_artists = [t for t in ax.get_yticklabels() if t.get_text()]
+            ytick_artists = _visible_ytick_artists(ax, cur_y_lo, cur_y_hi)
             xt_bbs = [t.get_window_extent(renderer=renderer) for t in xtick_artists]
             yt_bbs = [t.get_window_extent(renderer=renderer) for t in ytick_artists]
             n_bbs = [t.get_window_extent(renderer=renderer) for t in n_artists]
             yl_bb = ylabel_artist.get_window_extent(renderer=renderer)
-            ax_bb = ax.get_window_extent(renderer=renderer)
 
             all_bbs = xt_bbs + yt_bbs + n_bbs + [yl_bb]
-            edge_eps = 1.0
+            edge_eps = 1.5 * pt_to_px
             clipped = any(
                 b.x0 < edge_eps or b.y0 < edge_eps or b.x1 > fig_w_px - edge_eps or b.y1 > fig_h_px - edge_eps
                 for b in all_bbs
             )
 
-            # Check axes minimum reasonable size
-            min_ax_h = 0.38 * fig_h_px
+            min_ax_h = 0.36 * fig_h_px
             min_ax_w = 0.42 * fig_w_px
             too_small_ax = ax_bb.height < min_ax_h or ax_bb.width < min_ax_w
 
-            # Check n-label overlaps
+            # Check n-label overlaps with generous 2.2 pt clearance (safe across Arial / Liberation / DejaVu)
+            gap_px = 2.2 * pt_to_px
             n_overlap = False
-            gap_px = 1.2 * (fig.dpi / 72.0)
             for i in range(len(n_bbs)):
                 for j in range(i + 1, len(n_bbs)):
                     if _bboxes_overlap(n_bbs[i], n_bbs[j], pad=gap_px):
                         n_overlap = True
                         break
-            # Check n-label vs ytick / ylabel
             for nb in n_bbs:
                 if _bboxes_overlap(nb, yl_bb, pad=gap_px):
                     n_overlap = True
@@ -750,8 +827,11 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
             yt_overlap = False
             for i in range(len(yt_bbs)):
                 for j in range(i + 1, len(yt_bbs)):
-                    if _bboxes_overlap(yt_bbs[i], yt_bbs[j], pad=0.5):
+                    if _bboxes_overlap(yt_bbs[i], yt_bbs[j], pad=1.0 * pt_to_px):
                         yt_overlap = True
+            for yb in yt_bbs:
+                if _bboxes_overlap(yb, yl_bb, pad=0.8 * pt_to_px):
+                    yt_overlap = True
 
             # Check x-tick overlaps
             xt_overlap = False
@@ -762,13 +842,11 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                             xt_overlap = True
                             break
             else:
-                # For angled parallel labels, check perpendicular spacing between adjacent anchor points
                 rad = math.radians(rot)
-                line_h_px = xtick_fs * (fig.dpi / 72.0) * 1.35
-                # Multiply by max line count
+                line_h_px = xtick_fs * pt_to_px * 1.55
                 max_lines = max(len(lbl.splitlines()) for lbl in x_labels)
                 needed_perp = line_h_px * max_lines + gap_px
-                tick_disp_x = [ax.transData.transform((x_positions[i], y_lo))[0] for i in range(n_groups)]
+                tick_disp_x = [ax.transData.transform((x_positions[i], cur_y_lo))[0] for i in range(n_groups)]
                 for i in range(n_groups - 1):
                     dx = tick_disp_x[i + 1] - tick_disp_x[i]
                     perp = dx * math.sin(rad)
@@ -812,8 +890,21 @@ def build_caption(data: PreparedData) -> str:
     }
     err_text = err_map[data.error_bar]
 
-    group_n_parts = [f"{gs.name} (n = {gs.n})" for gs in data.groups]
-    group_n_str = ", ".join(group_n_parts)
+    ns = [gs.n for gs in data.groups]
+    if len(set(ns)) == 1:
+        group_n_parts = [f"{gs.name} (n = {gs.n})" for gs in data.groups]
+        sample_size_sentence = (
+            f"Sample sizes (n) denote biological units (n = {ns[0]} {data.unit_name} per group: "
+            + ", ".join(group_n_parts)
+            + ")."
+        )
+    else:
+        group_n_parts = [f"{gs.name} (n = {gs.n} {data.unit_name})" for gs in data.groups]
+        sample_size_sentence = (
+            f"Sample sizes (n) denote biological units ({data.unit_name}): "
+            + ", ".join(group_n_parts)
+            + "."
+        )
 
     sentences: List[str] = []
     if data.scale == "log":
@@ -840,9 +931,9 @@ def build_caption(data: PreparedData) -> str:
 
     if data.paired:
         sentences.append(
-            f"Lines connect repeated measurements from the same biological unit ({data.unit_name}) "
-            f"across adjacent groups; {data.unit_name} with missing values in any group were "
-            f"excluded completely (listwise exclusion)."
+            f"Lines connect paired measurements from the same biological unit ({data.unit_name}) "
+            f"across adjacent groups; {data.unit_name} missing valid data in any group were "
+            f"excluded completely from all groups (listwise exclusion)."
         )
 
     if data.scale == "log":
@@ -868,9 +959,7 @@ def build_caption(data: PreparedData) -> str:
             f"Horizontal bars indicate the arithmetic mean and vertical error bars indicate {err_detail}."
         )
 
-    sentences.append(
-        f"Sample sizes (n) denote biological units ({data.unit_name}): {group_n_str}."
-    )
+    sentences.append(sample_size_sentence)
 
     return " ".join(sentences)
 

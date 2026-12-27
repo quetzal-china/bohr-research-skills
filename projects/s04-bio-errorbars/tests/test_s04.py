@@ -271,11 +271,18 @@ def inspect_svg(svg_path: Path, design: dict) -> dict:
             ytick_svg_ys.append(float(use_el.attrib["y"]))
             ytick_vals.append(_parse_ytick_value(g))
 
-    assert len(ytick_vals) >= 2, f"Need >=2 labeled major yticks to calibrate, got {len(ytick_vals)}"
+    assert len(ytick_vals) >= 3, f"Need >=3 labeled major yticks to calibrate and verify scale, got {len(ytick_vals)}: {ytick_vals}"
+    assert len(set(ytick_vals)) == len(ytick_vals), f"Duplicate ytick values: {ytick_vals}"
     is_log = design["scale"].strip().lower() == "log"
     y_trans = np.log10(np.asarray(ytick_vals, dtype=float)) if is_log else np.asarray(ytick_vals, dtype=float)
-    slope, intercept = np.polyfit(y_trans, np.asarray(ytick_svg_ys, dtype=float), 1)
+    y_svg_arr = np.asarray(ytick_svg_ys, dtype=float)
+    slope, intercept = np.polyfit(y_trans, y_svg_arr, 1)
     assert slope < 0, "SVG y-axis should decrease as data value increases"
+    pred = slope * y_trans + intercept
+    ss_res = float(np.sum((y_svg_arr - pred) ** 2))
+    ss_tot = float(np.sum((y_svg_arr - np.mean(y_svg_arr)) ** 2))
+    r2 = 1.0 - ss_res / max(ss_tot, 1e-12)
+    assert r2 > 0.9999, f"Y-axis calibration R^2 too low ({r2:.6f}) for scale={design['scale']}"
 
     def svg_y_to_data(y_svg: float) -> float:
         t = (y_svg - intercept) / slope
@@ -367,11 +374,11 @@ def verify_caption(caption: str, design: dict, expected_ns: Dict[str, int]) -> N
 
     # Paired mention iff paired == True
     if design["paired"]:
-        assert "line" in low and ("exclud" in low or "missing" in low), (
-            f"Paired caption must describe connecting lines and exclusion rule: {caption}"
+        assert "line" in low and "pair" in low and ("exclud" in low or "missing" in low), (
+            f"Paired caption must describe connecting paired lines and exclusion rule: {caption}"
         )
     else:
-        assert "listwise" not in low and "lines connect" not in low, (
+        assert "listwise" not in low and "lines connect" not in low and "paired" not in low, (
             f"Unpaired caption should not mention pairing lines: {caption}"
         )
 
@@ -383,6 +390,7 @@ def verify_case_end_to_end(
     expected_group_stats: Dict[str, dict],
     bom: bool = False,
 ) -> None:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     csv_path = tmp_path / "raw.csv"
     design_path = tmp_path / "design.json"
     out_dir = tmp_path / "out"
@@ -478,7 +486,7 @@ def verify_case_end_to_end(
             assert len(verts) == len(design["groups"]), f"{pid} has {len(verts)} vertices"
             for vx, vy in verts:
                 min_d = min(math.hypot(vx - px, vy - py) for px, py in all_pts_flat)
-                assert min_d <= 0.5, f"{pid} vertex ({vx},{vy}) not on a scatter point (min_d={min_d})"
+                assert min_d <= 0.05, f"{pid} vertex ({vx},{vy}) not on a scatter point (min_d={min_d})"
     else:
         assert len(info["pairs"]) == 0, f"Unpaired plot must have no pair lines, found {list(info['pairs'])}"
 
@@ -813,3 +821,212 @@ def test_narrow_5_5cm_six_long_groups_narrow_log_range(tmp_path: Path) -> None:
 
     expected = _independent_stats(unit_lists, "log", "SEM")
     verify_case_end_to_end(tmp_path, "\n".join(rows) + "\n", design, expected)
+
+
+def test_paired_collinear_and_partial_na_replicates_exact_vertices(tmp_path: Path) -> None:
+    """Collinear 3-timepoint paired subjects keep all 3 vertices; partial-NA wells kept; identical-y jitter matches."""
+    design = {
+        "columns": {"group": "t", "unit": "subj", "technical": "well", "value": "val"},
+        "groups": ["T0", "T1", "T2"],
+        "paired": True,
+        "error_bar": "SD",
+        "scale": "linear",
+        "y_label": "Biomarker level (U/mL)",
+        "unit_name": "subjects",
+        "width_cm": 7.5,
+    }
+    # U1 and U2 have identical values at T0 (triggers paired jitter) and strictly collinear T0->T1->T2!
+    # U3 has 1 valid well + 2 NA wells at T1 -> MUST be kept!
+    # U4 has all NA at T2 -> MUST be dropped from all 3 groups!
+    csv_text = """\
+ subj , t , well , val
+U1,T0,1,10
+U1,T0,2,10
+U1,T1,1,20
+U1,T1,2,20
+U1,T2,1,30
+U1,T2,2,30
+U2,T0,1,10
+U2,T0,2,10
+U2,T1,1,15
+U2,T1,2,15
+U2,T2,1,20
+U2,T2,2,20
+U3,T0,1,14
+U3,T0,2,16
+U3,T1,1,NA
+U3,T1,2,25
+U3,T1,3,-
+U3,T2,1,34
+U3,T2,2,36
+U4,T0,1,12
+U4,T1,1,22
+U4,T2,1,NA
+U4,T2,2,nan
+"""
+    unit_lists = {
+        "T0": [10.0, 10.0, 15.0],
+        "T1": [20.0, 15.0, 25.0],
+        "T2": [30.0, 20.0, 35.0],
+    }
+    expected = _independent_stats(unit_lists, "linear", "SD")
+    verify_case_end_to_end(tmp_path, csv_text, design, expected)
+
+
+def test_log_negative_exponents_and_two_decade_range(tmp_path: Path) -> None:
+    """Log scale with negative exponents (1e-4..1e-1) AND medium 1.8-decade range both get >=3 major yticks."""
+    d_neg = {
+        "columns": {"group": "g", "unit": "u", "technical": "w", "value": "v"},
+        "groups": ["Vehicle", "Inhibitor"],
+        "paired": False,
+        "error_bar": "SEM",
+        "scale": "log",
+        "y_label": "IC50 (uM)",
+        "unit_name": "assays",
+        "width_cm": 6.2,
+    }
+    c_neg = """\
+g,u,w,v
+Vehicle,A1,1,0.0002
+Vehicle,A1,2,0.0008
+Vehicle,A2,1,0.0005
+Vehicle,A2,2,0.0010
+Vehicle,A3,1,0.0003
+Vehicle,A3,2,0.0006
+Inhibitor,B1,1,0.04
+Inhibitor,B1,2,0.16
+Inhibitor,B2,1,0.08
+Inhibitor,B2,2,0.12
+Inhibitor,B3,1,0.05
+Inhibitor,B3,2,0.10
+"""
+    gmean = lambda a, b: 10.0 ** np.mean([math.log10(a), math.log10(b)])
+    exp_neg = _independent_stats(
+        {
+            "Vehicle": [gmean(0.0002, 0.0008), gmean(0.0005, 0.0010), gmean(0.0003, 0.0006)],
+            "Inhibitor": [gmean(0.04, 0.16), gmean(0.08, 0.12), gmean(0.05, 0.10)],
+        },
+        "log",
+        "SEM",
+    )
+    verify_case_end_to_end(tmp_path / "neg", c_neg, d_neg, exp_neg)
+
+    # Medium 1.8-decade log range (previously only 2 power-of-10 ticks, now >=3 clean ticks)
+    d_med = {
+        "columns": {"group": "g", "unit": "u", "technical": None, "value": "v"},
+        "groups": ["Low", "Mid", "High"],
+        "paired": False,
+        "error_bar": "SD",
+        "scale": "log",
+        "y_label": "Expression (TPM)",
+        "unit_name": "samples",
+        "width_cm": 7.2,
+    }
+    c_med = """\
+g,u,v
+Low,1,18
+Low,2,25
+Low,3,32
+Mid,1,80
+Mid,2,110
+Mid,3,140
+High,1,240
+High,2,310
+High,3,420
+"""
+    exp_med = _independent_stats(
+        {"Low": [18.0, 25.0, 32.0], "Mid": [80.0, 110.0, 140.0], "High": [240.0, 310.0, 420.0]},
+        "log",
+        "SD",
+    )
+    verify_case_end_to_end(tmp_path / "med", c_med, d_med, exp_med)
+
+
+def test_linear_high_floor_and_negative_n3_ci95(tmp_path: Path) -> None:
+    """High-floor viability (ghost yticks filtered) and negative linear n=3 CI95 (large t_crit)."""
+    d_hi = {
+        "columns": {"group": "g", "unit": "u", "technical": None, "value": "v"},
+        "groups": ["Control", "Dose 1", "Dose 2"],
+        "paired": False,
+        "error_bar": "CI95",
+        "scale": "linear",
+        "y_label": "Cell viability (%)",
+        "unit_name": "independent cultures",
+        "width_cm": 7.6,
+    }
+    c_hi = """\
+g,u,v
+Control,1,98
+Control,2,102
+Control,3,100
+Dose 1,1,82
+Dose 1,2,88
+Dose 1,3,85
+Dose 2,1,61
+Dose 2,2,69
+Dose 2,3,65
+"""
+    exp_hi = _independent_stats(
+        {"Control": [98.0, 102.0, 100.0], "Dose 1": [82.0, 88.0, 85.0], "Dose 2": [61.0, 69.0, 65.0]},
+        "linear",
+        "CI95",
+    )
+    verify_case_end_to_end(tmp_path / "hi", c_hi, d_hi, exp_hi)
+
+    d_neg = {
+        "columns": {"group": "g", "unit": "u", "technical": None, "value": "v"},
+        "groups": ["Placebo", "Treated"],
+        "paired": False,
+        "error_bar": "CI95",
+        "scale": "linear",
+        "y_label": "Weight change (%)",
+        "unit_name": "mice",
+        "width_cm": 6.0,
+    }
+    c_neg = """\
+g,u,v
+Placebo,1,1.5
+Placebo,2,3.0
+Placebo,3,-0.5
+Treated,1,-6.0
+Treated,2,-9.5
+Treated,3,-12.0
+"""
+    exp_neg = _independent_stats(
+        {"Placebo": [1.5, 3.0, -0.5], "Treated": [-6.0, -9.5, -12.0]},
+        "linear",
+        "CI95",
+    )
+    verify_case_end_to_end(tmp_path / "neg", c_neg, d_neg, exp_neg)
+
+
+def test_narrow_5_5cm_six_groups_n10_wide_yticks_verbatim_ylabel(tmp_path: Path) -> None:
+    """5.5cm figure with 6 groups, n=10 each, large 5-digit y-ticks, and 44-char verbatim y_label."""
+    groups = ["Grp 1", "Grp 2", "Grp 3", "Grp 4", "Grp 5", "Grp 6"]
+    ylabel = "Serum enzyme activity normalized (U/L total)"
+    design = {
+        "columns": {"group": "g", "unit": "u", "technical": "w", "value": "v"},
+        "groups": groups,
+        "paired": False,
+        "error_bar": "SD",
+        "scale": "linear",
+        "y_label": ylabel,
+        "unit_name": "samples",
+        "width_cm": 5.5,
+    }
+    rows = ["g,u,w,v"]
+    unit_lists: Dict[str, List[float]] = {}
+    for gi, g in enumerate(groups):
+        uvals = []
+        for ui in range(1, 11):
+            v1 = 10000.0 + gi * 3000.0 + ui * 240.0
+            v2 = v1 + 60.0
+            rows.append(f"{g},S{ui},1,{v1}")
+            rows.append(f"{g},S{ui},2,{v2}")
+            uvals.append((v1 + v2) / 2.0)
+        unit_lists[g] = uvals
+    expected = _independent_stats(unit_lists, "linear", "SD")
+    verify_case_end_to_end(tmp_path, "\n".join(rows) + "\n", design, expected)
+    # Confirm y_label appears verbatim without being split across multiple <text> nodes
+    svg_txt = (tmp_path / "out" / "figure.svg").read_text(encoding="utf-8")
+    assert ylabel in svg_txt, "y_label should remain verbatim in a single <text> element"
