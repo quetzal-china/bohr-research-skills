@@ -1,1 +1,1 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/agy/dec27-sprint/projects/s06-journal-export
+https://github.com/quetzal-china/bohr-research-skills/tree/f6127a96c16598b52b5ba273c4a6ba32fb58eb24/projects/s06-journal-export
