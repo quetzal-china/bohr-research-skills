@@ -1,30 +1,79 @@
 ---
 name: document-structure
-description: 将科研 PDF 转成可回查的页、区块、行和阅读次序。适用于双栏错序、结构化文本、章节与题注定位、表格和公式的核对。Preserve page-specific evidence during paper parsing.
+description: 将科研 PDF 解析为可逐页回查的结构化文档（双栏阅读顺序、章节层级树、图标题注、复杂与续页表格、公式与特殊符号索引、扫描/乱码自检）。Preserve page, block, and bbox evidence during scientific paper parsing.
 ---
 
-# 从 PDF 版面回到证据
+# 科研 PDF 结构化解析与证据回查
 
-先看真实工单，确定需交付的内容、文件格式和原文忠实度。读实际 PDF，记录文件、版本、物理页数、复制权限和可读范围。遵守授权，受限文件只做许可范围内的盘点。扫描页、特殊字体和遮盖区域必须对原图核查，不能把抽不到读成原文没有。
+始终以真实输入 PDF 为唯一事实源，不依据标签或猜测补造内容。遵守文件权限：加密或禁止复制的 PDF 只报告权限状态，不尝试绕过。
 
-评测环境先读 /input/case.json、task.md 及环境清单。临时文件在 /app/work。尽早把真实 case_id、完整 output_contract 所需字段和已知缺口写入 /app/output/result.json，完成后按原契约更新。最终全文、表格、位置索引、说明等放 /app/output。脚本生成的是中间结果。
+## 1. 先读工单并初始化输出骨架
 
-## 先取全，再按版面读
+1. 读取 `/input/case.json`、`/input/task.md` 及 `/input` 下实际文件清单，确认目标字段、交付格式（JSON/Markdown/HTML）和原文逐字要求。
+2. 中间文件放 `/app/work`，最终交付物放 `/app/output`。尽早将真实 `case_id`、`output_contract` 必填字段、初步 `status` 与已知缺口写入 `/app/output/result.json`，后续迭代更新，避免超时丢失结果。
 
-在本目录下运行，替换为实际 PDF 和新输出路径。
+## 2. 运行 `layout.py` 提取版面与结构索引
+
+在 Skill 所在目录执行（将 `<pdf>` 替换为 `/input` 下的实际文件，输出路径必须为新文件）：
 
 ```sh
-python layout.py article.pdf blocks.json --text reading.txt
+python layout.py <pdf> /app/work/blocks.json --text /app/work/reading.txt --structured /app/work/structure.json
 ```
 
-Python 3.10+，默认调用 PATH 中的 Poppler pdfinfo 和 pdftotext。没有 Poppler 时尝试 PyMuPDF（详见 METHOD.md）。先查看导航文本中的段号与原始页，再按块号从 JSON 找到行框和原始词。若某个引擎失败，保留失败页位置，用另一可用解析器、原图或允许的 OCR 补读。不可用时说明缺少的软件和材料。不要因一页失败而停止其余页。
+- **引擎选择**：默认 `auto` 优先调用 Poppler（`pdfinfo` + `pdftotext -bbox-layout`）；无 Poppler 时自动切换 PyMuPDF。若环境已装 PyMuPDF 且文档含表格、公式、扫描页或图表，建议直接或补充运行 PyMuPDF 并渲染待复核页：
+```sh
+python layout.py --engine pymupdf <pdf> /app/work/blocks_mupdf.json --text /app/work/reading_mupdf.txt --structured /app/work/structure_mupdf.json --render-flagged /app/work/renders
+```
+- **容错原则**：若返回 `status=restricted/unreadable`，如实写入运行状态与原因；若 `status=partial`，检查 `extract_errors` 与 `self_check.flagged_pages`，用另一引擎、渲染原图或可用 OCR 补读失败页，不因单页异常丢弃其余页。
 
-- 对每页核对物理页序和印刷页码。按 blocks 原序与 reading_order 对照；页边候选在 margins 中另列，复查是否误收正文或丢掉单位。页脚的小字脚注可能是正文证据，按引用符号关联，不要一扫而空。
-- 对双栏，在首尾段、浮动图表上下及跨页处查句子接续。发现右栏插入左栏时，看中缝两侧是否真是独立正文。通栏标题可以断开两段双栏区。公式、伪代码和横向表格应作为整体保留。多栏、斜排、窄栏、扫描和混排页优先看渲染图。回退到原序的部分仍要查，不把块顺序当作语义判断。
-- 逐章整理标题、作者单位、摘要、编号层级、正文、脚注、致谢和参考文献。按题目需要保留原样文本与校正文本两套。断词、连字符、换行、合字或页间拼接要能还原到原文。位置用文件、PDF 物理页和块号或坐标，跨栏/页给两处定位。
+## 3. 核查阅读顺序、页边与章节层级
 
-## 图表、公式与无法确定处
+先读 `/app/work/structure.json`（轻量结构索引）与 `/app/work/reading.txt`（按阅读顺序排布的导航文本），需要逐词/span 坐标时回查 `blocks.json`：
 
-1. 图表按编号、题注、范围和页码一一对照。图内文字单独归入图，摘要中的同名编号不能代替原图。图像可能由矢量路径组成，图片清单为空时也看页面。表头分层写出；每格保留行头、列头、单位、值、出处与合并跨度；空白、缺失、重复表头分列。续表须核编号、列和单位。
-2. 对公式逐个核编号、负号、不等号、上下标、希腊字母和分式。可用 PyMuPDF 的 span 原点、字号与字体作线索；结构仍以原图为准。字形未确认就给页框与待核字符，留下重查路径。无需解释公式的科学意义。
-3. 最后按原件回查页数、章节顺序、首末行、标题和题注覆盖、表格总行数、交叉引用以及所有改动位置。明确每处缺失、疑似冲突、操作失败及原因。输出面向任务的可编辑结果和证据，不能只交零散预览或脚本。
+- **版面与读序**：核对 `self_check.layout_methods` 与 `uncertain_order_pages`。对双栏文档，重点复核首尾段、通栏标题/图表上下及跨页处的句子接续；遇到 `native_uncertain`（如宽表、重叠跨栏块）必须结合块坐标与渲染图手动确认顺序。
+- **页眉页脚与脚注**：检查每页 `margins`（`folio`/`running_matter`），确认未误删正文或作者单位；检查 `footnotes`，按引用符号关联回正文，不得一并当作页脚清除。
+- **章节层级树**：以 `outline`（`title`、`byline`、`abstract`、编号标题 `1`/`1.1`/`I.`/`一、`、`acknowledgments`、`references`、`appendix`）及 PDF `bookmarks` 为基础，按 `level` 与 `parent_id` 还原完整层级，并用 `block_ids` 绑定每节正文。
+- **逐字保真与断词**：保留原文逐字版本；若任务需可读连贯正文，参考 `dehyphenation_suggestions` 合并行尾连字符（`confidence=review_compound` 的复合词如 `self-`/`cross-` 须人工确认是否保留连字符），并记录改动。
+- **可追溯定位**：每项结论、段落、表格、公式均附 `(file, page, block_id, bbox)`；跨栏或跨页元素给起止两处定位。
+
+## 4. 重建复杂表格与图标题注
+
+1. **图标题注**：核对 `captions` 中的 `Figure`/`Table`/`Algorithm`/`图`/`表` 编号、题注全文、页码与 `linked_image_boxes`。矢量图可能无位图框，必要时查看渲染图；图内文字归入图注说明，不混入正文段落。
+2. **复杂表格**：基于 PyMuPDF 产出的 `tables`（含 `rows`、`cells` 的 `rowspan`/`colspan`、`header_rows` 与 `markdown` 预览），还原多层表头、合并单元格、行列归属、单位、空白/缺失标记（区分 `""`、`—` 与 `N/A`）。
+3. **跨页续表**：检查 `continued_table_groups` 与 `continuation_of`（自动识别 `Table N (continued)`/`续表`、重复表头及页底-页顶同列结构）。合并续表时若 `repeated_header=true` 须去重表头行，并在出处注明跨越的物理页码与 `table_id`。
+4. **未抽取表格**：对 `self_check.unextracted_tables`（图片型、无边框或 Poppler 跑出的表），查看对应页渲染图或 `blocks.json` 坐标手工重建，无法确认的单元格如实标注。
+
+## 5. 公式与特殊字符核对
+
+- 遍历 `equations`（自动配对独立公式号 `(1)`/`(15a)`、行尾编号及含 `CMMI`/`CMSY`/`CambriaMath`/`STIX`/`Symbol` 字体、希腊字母、数学运算符与上下标几何线索的行）。
+- 对所有 `needs_visual_check=true` 的公式及 `self_check.glyph_warnings`（`\ufffd`、控制字节、PUA 私有区字符、`Symbol` 编码映射），结合 `/app/work/renders/page_NNN.png` 逐个核对公式编号、负号（`−`）、不等号（`≤`/`≥`）、上下标、希腊字母与分式。
+- 无需解释公式科学含义；字形确实无法确认时，保留 `(page, block_id, bbox)` 与原抽取串并标明待核，严禁编造。
+
+## 6. 完整性自查与最终交付
+
+在写最终 `/app/output/result.json` 前逐项核对 `self_check` 与 `cross_references`：
+
+1. **页数与扫描页**：确认 `extracted_page_count == page_count`、`missing_pages` 为空；对 `scanned_pages` / `zero_text_pages` / `rotated_pages` 注明已用渲染图/OCR 补核或标明受限原因。
+2. **覆盖与交叉引用**：核对 `cross_references.referenced_but_missing_captions`（正文提及但未抽到题注的图表）、章节顺序、首末行、表格总行数与 `references.entry_count_estimate`。
+3. **交付封装**：更新 `/app/output/result.json`（含 `case_id`、全部 `output_contract` 字段、诚实的 `status`、带页码/块号的 `sources`、`uncertainty` 及修正记录），并按任务要求将完整 Markdown/JSON 解析结果写入 `/app/output/`。
+
+## 最小调用示例（仅作接口示意，非正式案例结果）
+
+```sh
+# 示例输入：sample_paper.pdf（2 页双栏论文，含 1 张表和 1 条编号公式）
+python layout.py --engine pymupdf sample_paper.pdf /app/work/blocks.json \
+  --text /app/work/reading.txt --structured /app/work/structure.json \
+  --render-flagged /app/work/renders
+```
+
+示意 `structure.json` 关键片段（示例数据）：
+
+```json
+{
+  "document_meta": {"filename": "sample_paper.pdf", "page_count": 2, "status": "text_extracted"},
+  "outline": [{"id": "s1", "kind": "title", "level": 0, "title": "Sample Study", "page": 1, "block_id": "p1.b0"}],
+  "tables": [{"id": "p2.t1", "page": 2, "caption_label": "Table 1", "row_count": 3, "col_count": 3, "continuation_of": null}],
+  "equations": [{"id": "eq1", "equation_number": "(1)", "page": 1, "block_id": "p1.b6", "needs_visual_check": false}],
+  "self_check": {"scanned_pages": [], "flagged_pages": [], "reading_order_blocks_preserved": true}
+}
+```
