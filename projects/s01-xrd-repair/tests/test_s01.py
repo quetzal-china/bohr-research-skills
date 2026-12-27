@@ -318,6 +318,10 @@ def _edit_svg(pack_dir: pathlib.Path, fn) -> None:
         ("Co9S8@C", "9,8"),
         ("Fe3O4/rGO", "3,4"),
         ("In2O3_600", "2,3"),
+        ("10%Fe2O3/Al2O3", "2,3,2,3"),
+        ("αFe2O3", "2,3"),
+        ("In2O3(cubic)", "2,3"),
+        ("MAPbI3", "3"),
         ("Vac", ""),
         ("vac-air", ""),
         ("ar-air", ""),
@@ -326,6 +330,10 @@ def _edit_svg(pack_dir: pathlib.Path, fn) -> None:
         ("S1", ""),
         ("NS1", ""),
         ("CS1", ""),
+        ("NC800", ""),
+        ("CoNC900", ""),
+        ("F2", ""),
+        ("I2", ""),
         ("P25", ""),
         ("NCM811", ""),
         ("ZIF-8", ""),
@@ -679,3 +687,122 @@ def test_cli_interface_and_official_example_pack(tmp_path: pathlib.Path) -> None
     (out_dir / "data.json").write_text((example_dir / "data.json").read_text(encoding="utf-8"), encoding="utf-8")
     rerun_issues = fix_figure.fix_pack(out_dir, tmp_path / "rerun_example")
     assert rerun_issues == []
+
+
+def test_black_sample_color_zero_false_positives(tmp_path: pathlib.Path) -> None:
+    """A sample whose true color is black (#000000) must not trigger false positives on name/card."""
+    pack = tmp_path / "black_sample"
+    out = tmp_path / "out"
+    specs = [
+        {
+            "name": "Pristine",
+            "color": "#000000",
+            "peaks": [(30.52, 15000.0, 0.25), (51.06, 5500.0, 0.30)],
+            "card": None,
+        },
+        {
+            "name": "Co9S8",
+            "color": "#d62728",
+            "peaks": [(30.60, 14000.0, 0.28), (51.09, 5000.0, 0.30)],
+            "card": {
+                "name": "Co9S8 PDF#86-2273",
+                "two_theta": [25.0, 30.60, 40.0, 51.09, 60.0],
+                "intensity": [20.0, 100.0, 30.0, 45.0, 25.0],
+            },
+        },
+    ]
+    build_synthetic_pack(pack, column="single", samples_spec=specs, png_dpi=600)
+    issues = fix_figure.fix_pack(pack, out)
+    assert issues == [], f"False positive on black-colored sample: {issues}"
+
+
+def test_completely_out_of_canvas_text_detected_and_repaired(tmp_path: pathlib.Path) -> None:
+    """Text pushed completely outside the SVG viewBox must NOT be dropped by PyMuPDF clipping."""
+    pack = tmp_path / "far_oob"
+    out = tmp_path / "out"
+    build_synthetic_pack(pack, column="single")
+
+    def inject(root):
+        # Push name-1 completely outside right canvas edge (+55 pt)
+        fix_figure.shift_text_group(root.xpath(".//*[@id='name-1']")[0], 55.0, 0.0)
+        # Push panel-a completely above top canvas edge (-25 pt)
+        fix_figure.shift_text_group(root.xpath(".//*[@id='panel-a']")[0], 0.0, -25.0)
+
+    _edit_svg(pack, inject)
+    issues = fix_figure.fix_pack(pack, out)
+    elems = {it["element"] for it in issues}
+    assert {"name-1", "panel-a"}.issubset(elems)
+
+    (out / "data.json").write_text((pack / "data.json").read_text(encoding="utf-8"), encoding="utf-8")
+    assert fix_figure.fix_pack(out, tmp_path / "rerun") == []
+
+
+def test_doublet_peak_and_percent_tspan_zero_false_positives(tmp_path: pathlib.Path) -> None:
+    """Close doublet peaks and percentage font-size tspan subscripts must not false-alarm."""
+    pack = tmp_path / "doublet_pct"
+    out = tmp_path / "out"
+    specs = [
+        {
+            "name": "In2O3",
+            "color": "#1f77b4",
+            # Shorter labeled peak at 30.40 right next to a taller peak at 31.10 (0.7 deg apart)
+            "peaks": [(30.40, 7000.0, 0.15), (31.10, 16000.0, 0.15), (51.03, 5200.0, 0.25)],
+            "card": None,
+        },
+        {
+            "name": "NC800",
+            "color": "#2ca02c",
+            "peaks": [(30.55, 14000.0, 0.25), (51.08, 5000.0, 0.30)],
+            "card": None,
+        },
+    ]
+    build_synthetic_pack(pack, column="single", samples_spec=specs, png_dpi=600)
+
+    # Rewrite legend-1 with percentage font-size="70%" and dy="0.2em"
+    def use_pct_tspan(root):
+        g = root.xpath(".//*[@id='legend-1']")[0]
+        t = g.find(f".//{SVG_TAG}text")
+        for ch in list(t):
+            t.remove(ch)
+        t.text = "In"
+        for seg, sub in [("2", True), ("O", False), ("3", True)]:
+            ts = etree.SubElement(t, f"{SVG_TAG}tspan")
+            ts.set("dy", "0.2em" if sub else "-0.2em")
+            ts.set("style", f"font-size: {'70%' if sub else '100%'}")
+            ts.text = seg
+
+    _edit_svg(pack, use_pct_tspan)
+    issues = fix_figure.fix_pack(pack, out)
+    # Remove any plabel overlap if synthetic peaks 30.4 and 31.1 naturally touch — check legend-1 & NC800 specifically
+    elems = {it["element"] for it in issues}
+    assert "legend-1" not in elems, f"False positive on 70% tspan: {issues}"
+    assert "name-2" not in elems and "legend-2" not in elems, f"False positive on NC800: {issues}"
+
+
+def test_dense_five_sample_clean_pack_zero_issues(tmp_path: pathlib.Path) -> None:
+    """5-sample clean pack should report 0 issues."""
+    pack = tmp_path / "dense_5"
+    out = tmp_path / "out"
+    colors = ["#000000", "#1f77b4", "#d62728", "#2ca02c", "#9467bd"]
+    names = ["Vac", "Co9S8", "CoS1.097", "TiO2-500", "NC800"]
+    specs = [
+        {
+            "name": nm,
+            "color": col,
+            "peaks": [(30.50 + k * 0.03, 14000.0, 0.22), (51.05 + k * 0.02, 5000.0, 0.28)],
+            "card": (
+                {
+                    "name": "In2O3 PDF#71-2194",
+                    "two_theta": [21.5, 30.58, 35.46, 51.03, 60.68],
+                    "intensity": [14.0, 100.0, 30.0, 35.0, 25.0],
+                }
+                if k == 4
+                else None
+            ),
+        }
+        for k, (nm, col) in enumerate(zip(names, colors))
+    ]
+    build_synthetic_pack(pack, column="double", side_by_side=True, samples_spec=specs, png_dpi=300)
+    issues = fix_figure.fix_pack(pack, out)
+    assert issues == [], f"Unexpected false positives on 5-sample double-column 300 dpi pack: {issues}"
+

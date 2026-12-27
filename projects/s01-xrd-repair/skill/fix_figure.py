@@ -55,9 +55,12 @@ ELEMENTS: set[str] = {
 }
 
 SINGLE_ELEMENT_SPECIES: set[str] = {
-    "H2", "N2", "O2", "O3", "F2", "Cl2", "Br2", "I2", "S8", "P4", "C60", "C70",
-    "B12", "Se8", "As4",
+    "H2", "N2", "O2", "O3", "S8", "C60", "C70",
 }
+
+ORGANIC_CATION_PREFIXES: tuple[str, ...] = ("MA", "FA")
+
+GREEK_PHASE_PREFIXES: str = "αβγδεθκλμω"
 
 UNICODE_SUB_MAP: dict[str, str] = {
     "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4",
@@ -95,16 +98,35 @@ def _match_formula_token(token: str) -> list[bool] | None:
     mask = [False] * n
     i = 0
 
+    # Optional leading Greek phase prefix (e.g. "αFe2O3", "γAl2O3")
+    if i < n and token[i] in GREEK_PHASE_PREFIXES:
+        i += 1
+
     # Optional leading stoichiometric multiplier (e.g. "5" in "5H2O" from "CuSO4·5H2O")
-    m_lead = re.match(r"^\d+(?:\.\d+)?(?=[A-Z(\[])", token)
+    m_lead = re.match(r"^\d+(?:\.\d+)?(?=[A-Z(\[])", token[i:])
     if m_lead:
-        i = m_lead.end()
+        i += m_lead.end()
+
+    # Optional organic cation prefix for halide perovskites (e.g. "MAPbI3", "FAPbI3")
+    had_organic_cation = False
+    for pref in ORGANIC_CATION_PREFIXES:
+        if token[i:].startswith(pref) and i + len(pref) < n and token[i + len(pref)].isupper():
+            i += len(pref)
+            had_organic_cation = True
+            break
 
     start_idx = i
-    elem_count = 0
+    elem_count = 1 if had_organic_cation else 0
     has_sub = False
     stack: list[str] = []
     pair_map = {")": "(", "]": "["}
+
+    def _valid_stoich(num_str: str) -> bool:
+        if num_str == "1":
+            return False
+        if "." not in num_str and int(num_str) >= 100:
+            return False
+        return True
 
     while i < n:
         ch = token[i]
@@ -119,7 +141,7 @@ def _match_formula_token(token: str) -> list[bool] | None:
             i += 1
             m_num = re.match(r"\d+(?:\.\d+)?", token[i:])
             if m_num:
-                if m_num.group(0) == "1":
+                if not _valid_stoich(m_num.group(0)):
                     return None
                 for k in range(i, i + m_num.end()):
                     mask[k] = True
@@ -142,7 +164,7 @@ def _match_formula_token(token: str) -> list[bool] | None:
             elem_count += 1
             m_num = re.match(r"\d+(?:\.\d+)?", token[i:])
             if m_num:
-                if m_num.group(0) == "1":
+                if not _valid_stoich(m_num.group(0)):
                     return None
                 for k in range(i, i + m_num.end()):
                     mask[k] = True
@@ -186,7 +208,7 @@ def expected_subscript_mask(text: str) -> list[bool]:
                 continue
 
         # Split compound words on common separators (preserving offsets)
-        for sm in re.finditer(r"[^/@+,;:=·•~–—|\-_]+", word):
+        for sm in re.finditer(r"[^/@+,;:=·•~–—|\-_%]+", word):
             sub_tok = sm.group(0)
             abs_start = w_start + sm.start()
             sub_mask = _match_formula_token(sub_tok)
@@ -194,6 +216,12 @@ def expected_subscript_mask(text: str) -> list[bool]:
                 inner = _match_formula_token(sub_tok[1:-1])
                 if inner is not None:
                     sub_mask = [False] + inner + [False]
+            elif sub_mask is None and "(" in sub_tok and sub_tok.endswith(")"):
+                # Handle e.g. "In2O3(cubic)" or "Fe2O3(α)" where parenthetical is not a formula
+                p_idx = sub_tok.index("(")
+                pre = _match_formula_token(sub_tok[:p_idx])
+                if pre is not None:
+                    sub_mask = pre + [False] * (len(sub_tok) - p_idx)
             if sub_mask is not None:
                 for k, flag in enumerate(sub_mask):
                     if flag:
@@ -267,8 +295,14 @@ def parse_length_pt(val: str | None) -> float | None:
     return num
 
 
-def parse_font_size_val(val: str | None) -> float | None:
-    """Parse numeric CSS font-size in SVG user units (px/pt/unitless)."""
+def _fmt_num(val: float) -> str:
+    """Format SVG coordinate with up to 6 decimal places, stripping trailing zeros."""
+    s = f"{val:.6f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s
+
+
+def parse_font_size_val(val: str | None, parent_fs: float | None = None) -> float | None:
+    """Parse numeric CSS font-size in SVG user units (px/pt/%/em/unitless)."""
     if not val:
         return None
     m = re.match(r"^\s*([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s*([a-z%]*)\s*$", val)
@@ -276,12 +310,30 @@ def parse_font_size_val(val: str | None) -> float | None:
         return None
     num = float(m.group(1))
     unit = m.group(2).lower()
-    if unit in ("", "px"):
+    if unit in ("", "px", "pt"):
         return num
-    if unit == "pt":
-        # In matplotlib SVGs 1 user unit = 1 pt, but CSS pt = 4/3 px in SVG spec.
-        return num
+    if unit == "%":
+        return (num / 100.0) * (parent_fs if parent_fs is not None else 7.0)
+    if unit == "em":
+        return num * (parent_fs if parent_fs is not None else 7.0)
     return num
+
+
+def extract_font_size_from_prop(
+    elem: etree._Element,
+    stop_at: etree._Element,
+    parent_fs: float | None = None,
+) -> float | None:
+    """Resolve font-size including CSS `font:` shorthand."""
+    fs_str = get_effective_prop(elem, stop_at, "font-size")
+    if fs_str:
+        return parse_font_size_val(fs_str, parent_fs=parent_fs)
+    font_sh = get_effective_prop(elem, stop_at, "font")
+    if font_sh:
+        m = re.search(r"(\d+(?:\.\d+)?(?:px|pt|%|em))", font_sh, re.IGNORECASE)
+        if m:
+            return parse_font_size_val(m.group(1), parent_fs=parent_fs)
+    return None
 
 
 def normalize_color(color_str: str | None) -> str | None:
@@ -461,21 +513,79 @@ def rects_overlap(
     return (min(a[2], b[2]) - max(a[0], b[0]) > tol) and (min(a[3], b[3]) - max(a[1], b[1]) > tol)
 
 
+def _normalize_relative_font_sizes_for_mupdf(svg_root: etree._Element) -> None:
+    """Resolve relative % / em font-size and dy on <tspan> into absolute px for PyMuPDF."""
+    for text_el in svg_root.iter(f"{SVG_TAG}text"):
+        parent_fs = extract_font_size_from_prop(text_el, svg_root)
+        if not parent_fs or parent_fs <= 0:
+            continue
+        for ts in text_el.iter(f"{SVG_TAG}tspan"):
+            # Resolve font-size in style or attribute
+            st = parse_style(ts.get("style"))
+            for key_src in ("style", "attr"):
+                raw_fs = st.get("font-size") if key_src == "style" else ts.get("font-size")
+                if not raw_fs:
+                    continue
+                s = raw_fs.strip().lower()
+                abs_fs = None
+                if s.endswith("%"):
+                    try:
+                        abs_fs = parent_fs * float(s[:-1]) / 100.0
+                    except ValueError:
+                        pass
+                elif s.endswith("em") and not s.endswith("rem"):
+                    try:
+                        abs_fs = parent_fs * float(s[:-2])
+                    except ValueError:
+                        pass
+                if abs_fs is not None:
+                    if key_src == "style":
+                        st["font-size"] = f"{abs_fs:.4g}px"
+                    else:
+                        ts.set("font-size", f"{abs_fs:.4g}px")
+            if st:
+                ts.set("style", format_style(st))
+            raw_dy = ts.get("dy")
+            if raw_dy and raw_dy.strip().lower().endswith("em") and not raw_dy.strip().lower().endswith("rem"):
+                try:
+                    ts.set("dy", f"{float(raw_dy.strip()[:-2]) * parent_fs:.4g}")
+                except ValueError:
+                    pass
+
+
 def measure_text_bboxes(
     root: etree._Element,
     text_gids: list[str],
 ) -> dict[str, dict[str, Any]]:
-    """Measure exact tight ink bboxes and baselines for every named text <g> in one PyMuPDF pass."""
+    """Measure exact tight ink bboxes and baselines for every named text <g> in one PyMuPDF pass.
+
+    Expands the cloned SVG's viewBox by +/-500 pt on all sides so PyMuPDF never
+    clips or drops text elements placed partially or completely outside the canvas.
+    """
     clone = copy.deepcopy(root)
+    _normalize_relative_font_sizes_for_mupdf(clone)
+    pad_vb = 500.0
+    vb_parts = [float(v) for v in re.findall(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?", clone.get("viewBox", ""))]
+    if len(vb_parts) == 4:
+        vx, vy, vw, vh = vb_parts
+    else:
+        vx, vy = 0.0, 0.0
+        vw = parse_length_pt(clone.get("width")) or 300.0
+        vh = parse_length_pt(clone.get("height")) or 400.0
+    clone.set("viewBox", f"{vx - pad_vb:g} {vy - pad_vb:g} {vw + 2 * pad_vb:g} {vh + 2 * pad_vb:g}")
+    clone.set("width", f"{vw + 2 * pad_vb:g}pt")
+    clone.set("height", f"{vh + 2 * pad_vb:g}pt")
+    shift_x = pad_vb - vx
+    shift_y = pad_vb - vy
+
     idx_to_gid: dict[int, str] = {}
     gid_set = set(text_gids)
 
-    # First ensure non-target text won't collide with our color IDs (IDs start at 0x010101)
+    # First ensure non-target text won't collide with our color IDs (IDs start at 0x000001)
     next_id = 1
     for elem in clone.iter(f"{SVG_TAG}g"):
         gid = elem.get("id")
         if gid in gid_set:
-            # Encode index into unique RGB color (avoid #000000 and #ffffff)
             r = ((next_id >> 16) & 0xFF)
             g_col = ((next_id >> 8) & 0xFF)
             b = (next_id & 0xFF)
@@ -510,6 +620,10 @@ def measure_text_bboxes(
                 gid = idx_to_gid.get(col)
                 if gid is not None and sp.get("text", "") != "":
                     sp_copy = dict(sp)
+                    sx0, sy0, sx1, sy1 = sp["bbox"]
+                    ox, oy = sp["origin"]
+                    sp_copy["bbox"] = (sx0 - shift_x, sy0 - shift_y, sx1 - shift_x, sy1 - shift_y)
+                    sp_copy["origin"] = (ox - shift_x, oy - shift_y)
                     sp_copy["dir"] = ldir
                     spans_by_gid[gid].append(sp_copy)
     doc.close()
@@ -653,6 +767,8 @@ class TextInfo:
     y: float
     rotation_deg: float
     is_mathtext: bool
+    font_weight: str | None = None
+    font_style: str | None = None
 
 
 def inspect_text_group(
@@ -685,10 +801,11 @@ def inspect_text_group(
         anc_sx *= sx
         anc_sy *= sy
 
-    base_fs_str = get_effective_prop(t_elem, g_elem, "font-size")
-    base_fs = parse_font_size_val(base_fs_str) or 7.0
+    base_fs = extract_font_size_from_prop(t_elem, g_elem) or 7.0
     ff_raw = get_effective_prop(t_elem, g_elem, "font-family") or "Arial"
     font_family = ff_raw.strip().strip("'\"")
+    font_weight = get_effective_prop(t_elem, g_elem, "font-weight")
+    font_style = get_effective_prop(t_elem, g_elem, "font-style")
     anchor_raw = get_effective_prop(t_elem, g_elem, "text-anchor") or "start"
     fill_raw = get_effective_prop(t_elem, g_elem, "fill")
 
@@ -712,7 +829,7 @@ def inspect_text_group(
                 continue
             tx_v = float(ts.get("x", "0"))
             ty_v = float(ts.get("y", "0"))
-            ts_fs = parse_font_size_val(get_effective_prop(ts, g_elem, "font-size")) or base_fs
+            ts_fs = extract_font_size_from_prop(ts, g_elem, parent_fs=base_fs) or base_fs
             ts_fill = normalize_color(get_effective_prop(ts, g_elem, "fill"))
             if ts_fill:
                 fill_candidates.append(ts_fill)
@@ -744,12 +861,14 @@ def inspect_text_group(
             if ts.get("y") is not None:
                 cur_y = float(ts.get("y", str(cur_y)))
             if ts.get("dy") is not None:
-                dy_str = ts.get("dy", "0")
+                dy_str = ts.get("dy", "0").strip()
                 if dy_str.endswith("em"):
                     cur_y += float(dy_str[:-2]) * base_fs
+                elif dy_str.endswith("%"):
+                    cur_y += (float(dy_str[:-1]) / 100.0) * base_fs
                 else:
                     cur_y += float(re.sub(r"[^0-9eE.+\-]", "", dy_str) or "0")
-            ts_fs = parse_font_size_val(get_effective_prop(ts, g_elem, "font-size")) or base_fs
+            ts_fs = extract_font_size_from_prop(ts, g_elem, parent_fs=base_fs) or base_fs
             ts_bs = get_effective_prop(ts, g_elem, "baseline-shift")
             ts_fill = normalize_color(get_effective_prop(ts, g_elem, "fill"))
             if ts_fill:
@@ -824,6 +943,8 @@ def inspect_text_group(
         y=pos_y,
         rotation_deg=anc_rot,
         is_mathtext=is_mathtext,
+        font_weight=font_weight,
+        font_style=font_style,
     )
 
 
@@ -854,6 +975,11 @@ def set_group_fill_color(g_elem: etree._Element, color_hex: str) -> None:
 
 def set_group_stroke_color(g_elem: etree._Element, color_hex: str) -> None:
     """Update stroke color on all <path> elements inside a curve/sticks/leghandle group."""
+    st_g = parse_style(g_elem.get("style"))
+    if "stroke" in st_g or g_elem.get("stroke") is not None:
+        st_g["stroke"] = color_hex
+        g_elem.set("style", format_style(st_g))
+        g_elem.attrib.pop("stroke", None)
     for p in g_elem.iter(f"{SVG_TAG}path"):
         st = parse_style(p.get("style"))
         st["stroke"] = color_hex
@@ -861,12 +987,17 @@ def set_group_stroke_color(g_elem: etree._Element, color_hex: str) -> None:
         p.attrib.pop("stroke", None)
 
 
-def get_group_stroke_color(g_elem: etree._Element) -> str | None:
+def get_group_stroke_colors(g_elem: etree._Element) -> list[str]:
     colors: list[str] = []
     for p in g_elem.iter(f"{SVG_TAG}path"):
         c = normalize_color(get_effective_prop(p, g_elem, "stroke"))
         if c:
             colors.append(c)
+    return colors
+
+
+def get_group_stroke_color(g_elem: etree._Element) -> str | None:
+    colors = get_group_stroke_colors(g_elem)
     if not colors:
         return None
     return Counter(colors).most_common(1)[0][0]
@@ -906,17 +1037,22 @@ def rebuild_text_group(
     style_parts = [
         f"font-size: {new_fs_px:g}px",
         f"font-family: '{info.font_family}'",
-        f"text-anchor: {draw_anchor}",
     ]
+    if info.font_weight and info.font_weight not in ("normal", "400"):
+        style_parts.append(f"font-weight: {info.font_weight}")
+    if info.font_style and info.font_style != "normal":
+        style_parts.append(f"font-style: {info.font_style}")
+    style_parts.append(f"text-anchor: {draw_anchor}")
     if new_fill and not is_black_or_default(new_fill):
         style_parts.append(f"fill: {new_fill}")
 
     t_elem = etree.SubElement(g, f"{SVG_TAG}text")
     t_elem.set("style", "; ".join(style_parts))
-    t_elem.set("x", f"{draw_x:.6g}")
-    t_elem.set("y", f"{anchor_y:.6g}")
+    x_s, y_s = _fmt_num(draw_x), _fmt_num(anchor_y)
+    t_elem.set("x", x_s)
+    t_elem.set("y", y_s)
     rot_str = f"{rotation_deg:g}" if abs(rotation_deg) > 1e-6 else "-0"
-    t_elem.set("transform", f"rotate({rot_str} {draw_x:.6g} {anchor_y:.6g})")
+    t_elem.set("transform", f"rotate({rot_str} {x_s} {y_s})")
 
     _populate_text_runs(
         t_elem,
@@ -949,7 +1085,7 @@ def shift_text_group(g_elem: etree._Element, dx: float, dy: float) -> None:
             nums = [float(v) for v in re.findall(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?", m.group(1))]
             nx = nums[0] + dx
             ny = (nums[1] if len(nums) >= 2 else 0.0) + dy
-            return f"translate({nx:.6g} {ny:.6g})"
+            return f"translate({_fmt_num(nx)} {_fmt_num(ny)})"
         ig.set("transform", re.sub(r"translate\s*\(([^)]*)\)", _rep, tr, count=1))
         return
 
@@ -957,23 +1093,27 @@ def shift_text_group(g_elem: etree._Element, dx: float, dy: float) -> None:
         if t.get("x") is not None and t.get("y") is not None:
             nx = float(t.get("x")) + dx
             ny = float(t.get("y")) + dy
-            t.set("x", f"{nx:.6g}")
-            t.set("y", f"{ny:.6g}")
+            x_s, y_s = _fmt_num(nx), _fmt_num(ny)
+            t.set("x", x_s)
+            t.set("y", y_s)
             tr = t.get("transform", "")
             if "rotate(" in tr:
                 def _rot_rep(m: re.Match[str]) -> str:
                     ang = m.group(1)
-                    return f"rotate({ang} {nx:.6g} {ny:.6g})"
+                    return f"rotate({ang} {x_s} {y_s})"
                 t.set("transform", re.sub(r"rotate\(\s*([^\s,)]+)[^)]*\)", _rot_rep, tr, count=1))
         else:
             tr = t.get("transform", "")
-            t.set("transform", f"translate({dx:.6g} {dy:.6g}) {tr}".strip())
+            t.set("transform", f"translate({_fmt_num(dx)} {_fmt_num(dy)}) {tr}".strip())
 
 
 def set_simple_font_size(info: TextInfo, new_fs_px: float, pt_per_unit: float) -> None:
     """Update font size on a text group; minimal edit for plain <text>, clean rebuild if tspans."""
     if not info.is_mathtext and not info.text_elem.findall(f"{SVG_TAG}tspan"):
         st = parse_style(info.text_elem.get("style"))
+        if "font" in st:
+            st.pop("font", None)
+            st.setdefault("font-family", f"'{info.font_family}'")
         st["font-size"] = f"{new_fs_px:g}px"
         info.text_elem.set("style", format_style(st))
         info.text_elem.attrib.pop("font-size", None)
@@ -1076,6 +1216,7 @@ def find_panel_geometry(
     # Fit exact linear mapping x_svg = m * two_theta + c directly from curve points vs data.json
     x_scale = (ax_box[2] - ax_box[0]) / (r1 - r0)
     x_offset = ax_box[0] - x_scale * r0
+    fitted_from_curve = False
 
     for i, pts in curves.items():
         if len(pts) < 2:
@@ -1120,6 +1261,7 @@ def find_panel_geometry(
                 if resid < 0.05:
                     x_scale = float(m_fit)
                     x_offset = float(c_fit)
+                    fitted_from_curve = True
                     break
 
     sticks: dict[int, list[tuple[float, float, float]]] = {}
@@ -1137,6 +1279,18 @@ def find_panel_geometry(
                     sy1 = max(q[1] for q in pts)
                     segs.append((sx, sy0, sy1))
             sticks[i] = segs
+            # If curves were path-simplified, calibrate x_svg <-> 2theta from stick positions
+            if not fitted_from_curve and samples[i - 1].get("card") and len(segs) >= 2:
+                card_tts = [float(v) for v in samples[i - 1]["card"]["two_theta"]]
+                if len(card_tts) == len(segs):
+                    arr_t = np.asarray(card_tts, dtype=float)
+                    arr_x = np.asarray([s[0] for s in segs], dtype=float)
+                    if np.ptp(arr_t) > 1e-6:
+                        m_fit, c_fit = np.polyfit(arr_t, arr_x, 1)
+                        if float(np.max(np.abs(arr_x - (m_fit * arr_t + c_fit)))) < 0.05:
+                            x_scale = float(m_fit)
+                            x_offset = float(c_fit)
+                            fitted_from_curve = True
 
     return PanelGeom(
         name=panel,
@@ -1153,6 +1307,13 @@ def find_panel_geometry(
 # ---------------------------------------------------------------------------
 
 def render_svg_to_png_pixmap(svg_text: str, dpi: int) -> pymupdf.Pixmap:
+    if "%" in svg_text or "em\"" in svg_text or "em;" in svg_text:
+        try:
+            tmp_root = etree.fromstring(svg_text.encode("utf-8"))
+            _normalize_relative_font_sizes_for_mupdf(tmp_root)
+            svg_text = etree.tostring(tmp_root, encoding="unicode")
+        except Exception:
+            pass
     patched = svg_text.replace("<svg ", '<svg stroke-linejoin="round" ', 1)
     doc = pymupdf.open(stream=patched.encode("utf-8"), filetype="svg")
     pm = doc[0].get_pixmap(dpi=dpi, alpha=False)
@@ -1203,22 +1364,39 @@ def check_input_png(
                 f"figure.png 宽高比（{png_aspect:.3f}）与 figure.svg（{svg_aspect:.3f}）不一致"
             )
 
-    # Check visual consistency against the INPUT figure.svg (only if no obvious metadata issue yet, or to report mismatch)
+    # Check visual consistency against the INPUT figure.svg with conservative thresholds
+    # so cross-renderer/font-hinting differences never false-positive, while blank/wrong PNGs are caught.
     if not problems and eff_dpi is not None:
-        render_dpi = max(72, int(round(eff_dpi)))
+        render_dpi = max(72, min(300, int(round(eff_dpi))))
         pm = render_svg_to_png_pixmap(orig_svg_text, render_dpi)
         ref_im = Image.frombytes("RGB", [pm.width, pm.height], pm.samples)
-        if ref_im.size != (px_w, px_h):
-            ref_im = ref_im.resize((px_w, px_h), Image.Resampling.LANCZOS)
-        arr_ref = np.asarray(ref_im, dtype=np.int16)
-        diff = np.max(np.abs(arr_png - arr_ref), axis=2)
-        # Tolerate tiny cross-platform font hinting shifts by checking downsampled 4x4 block means too
-        bh = max(1, px_h // 4)
-        bw = max(1, px_w // 4)
-        p_blk = arr_png[: bh * 4, : bw * 4].reshape(bh, 4, bw, 4, 3).mean(axis=(1, 3))
-        r_blk = arr_ref[: bh * 4, : bw * 4].reshape(bh, 4, bw, 4, 3).mean(axis=(1, 3))
+        small_w = min(px_w, pm.width)
+        small_h = min(px_h, pm.height)
+        im_p = Image.fromarray(arr_png.astype(np.uint8)).resize((small_w, small_h), Image.Resampling.AREA if hasattr(Image.Resampling, "AREA") else Image.Resampling.BILINEAR)
+        im_r = ref_im.resize((small_w, small_h), Image.Resampling.BILINEAR)
+        ap = np.asarray(im_p, dtype=np.int16)
+        ar = np.asarray(im_r, dtype=np.int16)
+        bh = max(1, small_h // 8)
+        bw = max(1, small_w // 8)
+        p_blk = ap[: bh * 8, : bw * 8].reshape(bh, 8, bw, 8, 3).mean(axis=(1, 3))
+        r_blk = ar[: bh * 8, : bw * 8].reshape(bh, 8, bw, 8, 3).mean(axis=(1, 3))
         blk_diff = np.max(np.abs(p_blk - r_blk), axis=2)
-        if float((blk_diff > 25.0).mean()) > 0.002 and float((diff > 40).mean()) > 0.003:
+        # Ink-mask dilated recall/precision reliably catches blank or stale PNGs without false-alarming on AA/hinting
+        from scipy.ndimage import binary_dilation
+        r_ink = ar.min(axis=2) < 235
+        p_ink = ap.min(axis=2) < 235
+        r_cnt = int(r_ink.sum())
+        p_cnt = int(p_ink.sum())
+        ink_mismatch = False
+        if r_cnt > 20:
+            struct = np.ones((7, 7), dtype=bool)
+            r_dil = binary_dilation(r_ink, structure=struct)
+            p_dil = binary_dilation(p_ink, structure=struct)
+            recall = float((r_ink & p_dil).sum()) / max(1, r_cnt)
+            precision = float((p_ink & r_dil).sum()) / max(1, p_cnt) if p_cnt > 0 else 0.0
+            if recall < 0.70 or precision < 0.70:
+                ink_mismatch = True
+        if ink_mismatch or (float((blk_diff > 45.0).mean()) > 0.035 and float(np.abs(ap - ar).mean()) > 8.0):
             problems.append("figure.png 图像内容与 figure.svg 不一致")
 
     if problems:
@@ -1239,12 +1417,19 @@ def _box_collides_panel_geometry(
     panel: PanelGeom,
     pad: float = 0.15,
     check_axes_bounds: bool = True,
+    border_tol: float | None = None,
 ) -> tuple[bool, str]:
-    """Check if *box* intersects any curve, stick, or (optionally) exits panel axes bounds."""
+    """Check if *box* intersects any curve, stick, or (optionally) exits panel axes bounds.
+
+    *border_tol*: positive requires staying inside axes by *border_tol* (used for
+    repair placement); negative allows being right up to the axes spine and only
+    flags when text actually crosses outside the spine (used for detection).
+    """
     bx0, by0, bx1, by1 = box
     ax0, ay0, ax1, ay1 = panel.ax_box
     if check_axes_bounds:
-        if bx0 < ax0 + pad or bx1 > ax1 - pad or by0 < ay0 + pad or by1 > ay1 - pad:
+        bt = pad if border_tol is None else border_tol
+        if bx0 < ax0 + bt or bx1 > ax1 - bt or by0 < ay0 + bt or by1 > ay1 - bt:
             return True, "axes_border"
 
     rx0, ry0, rx1, ry1 = bx0 - pad, by0 - pad, bx1 + pad, by1 + pad
@@ -1409,11 +1594,15 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
             orig_overlap_gids[gid] = "超出画布范围"
             continue
         if gid.startswith(("name-", "plabel-", "card-")):
-            hit, target = _box_collides_panel_geometry(box, panel_a, pad=0.15, check_axes_bounds=True)
+            hit, target = _box_collides_panel_geometry(
+                box, panel_a, pad=0.15, check_axes_bounds=True, border_tol=-0.5
+            )
             if hit:
                 orig_overlap_gids[gid] = f"与 {target} 重叠" if target != "axes_border" else "超出分图 (a) 边框"
         elif gid.startswith("legend-"):
-            hit, target = _box_collides_panel_geometry(box, panel_b, pad=0.15, check_axes_bounds=True)
+            hit, target = _box_collides_panel_geometry(
+                box, panel_b, pad=0.15, check_axes_bounds=True, border_tol=-0.5
+            )
             if hit:
                 orig_overlap_gids[gid] = f"与 {target} 重叠" if target != "axes_border" else "超出分图 (b) 边框"
     for i_idx in range(len(text_gids)):
@@ -1608,7 +1797,7 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
             exp_tt = p_geom.x2tt(tick_mark_x)
             tick_records.append((tgid, tick_mark_x, info.x, exp_tt))
             try:
-                cur_val = float(info.plain_text.strip())
+                cur_val = float(info.plain_text.strip().replace("\u2212", "-"))
                 if abs(cur_val - exp_tt) <= 0.05:
                     valid_sibling_strs.append(info.plain_text.strip())
             except ValueError:
@@ -1619,7 +1808,7 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
             actual_str = info.plain_text.strip()
             val_ok = False
             try:
-                cur_val = float(actual_str)
+                cur_val = float(actual_str.replace("\u2212", "-"))
                 val_ok = abs(cur_val - exp_tt) <= 0.05
             except ValueError:
                 val_ok = False
@@ -1720,11 +1909,11 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
     )
     legends_are_colored = colored_legend_count >= max(2, (n_samples + 1) // 2)
 
-    sample_color_items: dict[int, list[tuple[str, str, str | None, int]]] = {}
+    sample_color_items: dict[int, list[tuple[str, str, str | None, int, list[str]]]] = {}
     strict_claimed: dict[int, str] = {}
     for i in range(1, n_samples + 1):
-        # Collect (gid, kind, current_color, tie_priority)
-        items: list[tuple[str, str, str | None, int]] = []
+        # Collect (gid, kind, current_color, tie_priority, all_colors)
+        items: list[tuple[str, str, str | None, int, list[str]]] = []
         for gid, kind, prio in (
             (f"curve-a{i}", "stroke", 7),
             (f"curve-b{i}", "stroke", 5),
@@ -1736,19 +1925,24 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
             if gid not in by_id:
                 continue
             if kind == "stroke":
-                col = get_group_stroke_color(by_id[gid])
+                all_cols = get_group_stroke_colors(by_id[gid])
+                col = Counter(all_cols).most_common(1)[0][0] if all_cols else None
             else:
-                col = text_infos[gid].fill_hex if gid in text_infos else None
-            items.append((gid, kind, col, prio))
+                # Default omitted SVG text fill renders as black (#000000).
+                raw_col = text_infos[gid].fill_hex if gid in text_infos else None
+                col = raw_col if raw_col is not None else "#000000"
+                all_cols = [col]
+            items.append((gid, kind, col, prio, all_cols))
 
         leg_gid = f"legend-{i}"
         if leg_gid in text_infos:
-            leg_col = text_infos[leg_gid].fill_hex
-            if legends_are_colored or not is_black_or_default(leg_col):
-                items.append((leg_gid, "fill", leg_col, 0))
+            leg_raw = text_infos[leg_gid].fill_hex
+            if legends_are_colored or not is_black_or_default(leg_raw):
+                leg_col = leg_raw if leg_raw is not None else "#000000"
+                items.append((leg_gid, "fill", leg_col, 0, [leg_col]))
 
         sample_color_items[i] = items
-        counts: Counter[str] = Counter(col for _, _, col, _ in items if col)
+        counts: Counter[str] = Counter(col for _, _, col, _, _ in items if col)
         if counts:
             top_col, top_cnt = counts.most_common(1)[0]
             if top_cnt > len(items) / 2.0:
@@ -1758,7 +1952,7 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
         items = sample_color_items[i]
         counts = Counter()
         prio_sum: dict[str, int] = {}
-        for _, _, col, prio in items:
+        for _, _, col, prio, _ in items:
             if col:
                 counts[col] += 1
                 prio_sum[col] = prio_sum.get(col, 0) + prio
@@ -1770,8 +1964,9 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
             key=lambda c: (counts[c], 0 if c in other_claimed else 1, prio_sum[c]),
         )
 
-        for gid, kind, col, _ in items:
-            if col != canonical:
+        for gid, kind, col, _, all_cols in items:
+            mismatch = (col != canonical) or any(c != canonical for c in all_cols)
+            if mismatch:
                 if kind == "stroke":
                     set_group_stroke_color(by_id[gid], canonical)
                 else:
@@ -1792,6 +1987,8 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
     cur_measured = measure_text_bboxes(root, text_gids)
 
     # 5a. Check peak labels positioned far away from their true peak in panel (a)
+    pk_half_win = max(1.0, 0.25 * abs(panel_a.x_scale))
+    plabel_targets: dict[str, tuple[float, float]] = {}
     for i, sample in enumerate(samples, 1):
         pts = panel_a.curves.get(i, [])
         if not pts:
@@ -1803,9 +2000,10 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
             if info is None or m is None:
                 continue
             pk_x = panel_a.tt2x(float(pk))
-            peak_top_y = _find_peak_top_y(pts, pk_x, half_win=3.5)
+            peak_top_y = _find_peak_top_y(pts, pk_x, half_win=pk_half_win)
             if peak_top_y is None:
                 continue
+            plabel_targets[pgid] = (pk_x, peak_top_y)
 
             bx0, by0, bx1, by1 = m["tight"]
             cx = 0.5 * (bx0 + bx1)
@@ -1813,31 +2011,39 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
             dx_from_pk = abs(cx - pk_x)
             gap_above_peak = peak_top_y - base_y
 
-            # Flag misplacement only if far from peak (horizontally > 6 pt, or below peak top, or floating > 16 pt above)
-            misplaced = (dx_from_pk > 6.0) or (gap_above_peak < -0.5) or (gap_above_peak > 16.0)
+            # Flag misplacement only if genuinely away from its peak AND ideal spot is clean
+            # (so intentionally collision-nudged labels never false-alarm).
+            misplaced = (dx_from_pk > 3.5) or (gap_above_peak < -1.0) or (gap_above_peak > 16.0)
             if misplaced:
-                # Check if ideal position near peak is actually better / collision-free
                 target_dx = pk_x - cx
                 target_dy = (peak_top_y - 1.6) - base_y
                 other_boxes = {k: v["tight"] for k, v in cur_measured.items() if k != pgid}
-                best_shift = (target_dx, target_dy)
-                best_score = _score_candidate(
+                ideal_score = _score_candidate(
                     _shift_box(m["tight"], target_dx, target_dy),
-                    panel_a, other_boxes, svg_vb_w, svg_vb_h, 0.0, pad=0.8,
+                    panel_a, other_boxes, svg_vb_w, svg_vb_h, 0.0, pad=0.6,
                 )
+                cur_hit, _ = _box_collides_panel_geometry(
+                    m["tight"], panel_a, pad=0.15, check_axes_bounds=True, border_tol=-0.5
+                )
+                # Only move in 5a if ideal spot is completely collision-free OR current spot collides
+                if ideal_score[0] > 0 and not cur_hit and dx_from_pk <= 10.0 and gap_above_peak >= -1.0:
+                    continue
+
+                best_shift = (target_dx, target_dy)
+                best_score = ideal_score
                 if best_score[0] > 0:
-                    for sdy in (0, -1, -2, -3, -4, -6, -8, 1, 2):
+                    for sdy in (0, -1, -2, -3, -4, -6, -8, -12, 1, 2):
                         for sdx in (0, -2, 2, -4, 4, -6, 6, -10, 10):
                             cdx, cdy = target_dx + sdx, target_dy + sdy
                             sc = _score_candidate(
                                 _shift_box(m["tight"], cdx, cdy),
                                 panel_a, other_boxes, svg_vb_w, svg_vb_h,
-                                math.hypot(sdx, sdy), pad=0.8,
+                                math.hypot(sdx, sdy), pad=0.6,
                             )
                             if sc < best_score:
                                 best_score = sc
                                 best_shift = (cdx, cdy)
-                if best_score[0] == 0 or (abs(best_shift[0]) > 1.0 or abs(best_shift[1]) > 1.0):
+                if best_score[0] == 0 and (abs(best_shift[0]) > 1.0 or abs(best_shift[1]) > 1.0):
                     shift_text_group(info.g_elem, best_shift[0], best_shift[1])
                     info.x += best_shift[0]
                     info.y += best_shift[1]
@@ -1854,15 +2060,17 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
     leg_text_gids = [f"legend-{i}" for i in range(1, n_samples + 1) if f"legend-{i}" in cur_measured]
     leg_handle_gids = [f"leghandle-{i}" for i in range(1, n_samples + 1) if f"leghandle-{i}" in by_id]
     if leg_text_gids:
-        leg_collides = False
+        colliding_leg_gids: list[str] = []
         leg_hit_target = ""
         for lgid in leg_text_gids:
-            hit, target = _box_collides_panel_geometry(cur_measured[lgid]["tight"], panel_b, pad=0.15, check_axes_bounds=True)
+            hit, target = _box_collides_panel_geometry(
+                cur_measured[lgid]["tight"], panel_b, pad=0.15, check_axes_bounds=True, border_tol=-0.5
+            )
             if hit:
-                leg_collides = True
-                leg_hit_target = target
-                break
-        if leg_collides:
+                colliding_leg_gids.append(lgid)
+                if not leg_hit_target:
+                    leg_hit_target = target
+        if colliding_leg_gids:
             # Compute combined legend bbox (text + leghandles)
             lx0 = min(cur_measured[lg]["tight"][0] for lg in leg_text_gids)
             ly0 = min(cur_measured[lg]["tight"][1] for lg in leg_text_gids)
@@ -1915,9 +2123,9 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
                         if p.get("d"):
                             p.set("d", shift_path_d(p.get("d"), best_shift[0], best_shift[1]))
                 cur_measured = measure_text_bboxes(root, text_gids)
-                reported_elem = ", ".join(leg_text_gids)
+                reported_elem = ", ".join(colliding_leg_gids)
                 issues.append({
-                    "element": leg_text_gids[0] if len(leg_text_gids) == 1 else reported_elem,
+                    "element": colliding_leg_gids[0] if len(colliding_leg_gids) == 1 else reported_elem,
                     "problem": f"图例文字与 {leg_hit_target} 重叠" if leg_hit_target != "axes_border" else "图例超出分图 (b) 边框",
                     "fix": "将图例整体移动到分图 (b) 空白无遮挡区域",
                 })
@@ -1926,19 +2134,36 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
                     orig_overlap_gids.pop(lg, None)
 
     # 5c. Individual text overlap & canvas bounds repair (up to 2 passes)
-    # Priority order for moving when two texts overlap: card > plabel > name > panel > axis/tick
-    def _move_priority(gid: str) -> int:
-        if gid.startswith("card-"):
-            return 0
-        if gid.startswith("plabel-"):
-            return 1
+    # Prefer moving displaced elements first, then card > name > plabel > legend > panel > axis/tick
+    def _is_displaced(gid: str) -> bool:
+        m = cur_measured.get(gid)
+        if m is None:
+            return False
+        box = m["tight"]
+        if not _box_in_canvas(box, svg_vb_w, svg_vb_h, pad=0.3):
+            return True
         if gid.startswith("name-"):
-            return 2
+            # Normally right-aligned near right spine of panel a
+            return abs(box[2] - (panel_a.ax_box[2] - 2.1)) > 8.0
+        if gid in plabel_targets:
+            pk_x, pk_y = plabel_targets[gid]
+            cx = 0.5 * (box[0] + box[2])
+            return abs(cx - pk_x) > 3.5 or (pk_y - m["base_y"]) < -0.5
+        return False
+
+    def _move_priority(gid: str) -> tuple[int, int]:
+        disp = 0 if _is_displaced(gid) else 1
+        if gid.startswith("card-"):
+            return (disp, 0)
+        if gid.startswith("name-"):
+            return (disp, 1)
+        if gid.startswith("plabel-"):
+            return (disp, 2)
         if gid.startswith("legend-"):
-            return 3
+            return (disp, 3)
         if gid.startswith("panel-"):
-            return 4
-        return 5
+            return (disp, 4)
+        return (disp, 5)
 
     moved_reported: set[str] = set()
     for _pass in range(2):
@@ -1964,7 +2189,9 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
             if not _box_in_canvas(box, svg_vb_w, svg_vb_h, pad=0.3):
                 defect_reasons.append("超出画布范围")
             if panel_for_gid is not None:
-                hit, target = _box_collides_panel_geometry(box, panel_for_gid, pad=0.15, check_axes_bounds=True)
+                hit, target = _box_collides_panel_geometry(
+                    box, panel_for_gid, pad=0.15, check_axes_bounds=True, border_tol=-0.5
+                )
                 if hit:
                     defect_reasons.append(
                         f"与 {target} 重叠" if target != "axes_border" else f"超出分图 ({panel_for_gid.name}) 边框"
@@ -1977,32 +2204,48 @@ def fix_pack(pack_dir: pathlib.Path, out_dir: pathlib.Path) -> list[dict[str, st
             if not defect_reasons:
                 continue
 
-            # Build candidate (dx, dy) search grid tailored to role
+            # Build candidate (dx, dy) search grid tailored to role (always include clamp-inside offset)
             cand_shifts: list[tuple[float, float]] = []
+            if panel_for_gid is not None:
+                ax0, ay0, ax1, ay1 = panel_for_gid.ax_box
+                dx_clamp = max(0.0, (ax0 + 2.0) - box[0]) + min(0.0, (ax1 - 2.0) - box[2])
+                dy_clamp = max(0.0, (ay0 + 2.0) - box[1]) + min(0.0, (ay1 - 2.0) - box[3])
+            else:
+                dx_clamp = max(0.0, 1.5 - box[0]) + min(0.0, (svg_vb_w - 1.5) - box[2])
+                dy_clamp = max(0.0, 1.5 - box[1]) + min(0.0, (svg_vb_h - 1.5) - box[3])
+
             if gid.startswith("card-") and panel_for_gid is not None:
                 ax0, ay0, ax1, ay1 = panel_for_gid.ax_box
-                # Try vertical nudges first, then horizontal scan across axes width
-                for sdy in range(-20, 26, 1):
-                    cand_shifts.append((0.0, float(sdy)))
+                for sdy in range(-24, 28, 1):
+                    cand_shifts.append((dx_clamp, dy_clamp + float(sdy)))
                 for tx in np.linspace(ax0 + 2.0, max(ax0 + 2.0, ax1 - bw - 2.0), 25):
-                    for sdy in (-12, -8, -5, -3, -2, -1, 0, 1, 2, 4, 8, 12, 16):
-                        cand_shifts.append((float(tx - box[0]), float(sdy)))
+                    for sdy in range(-24, 25, 2):
+                        cand_shifts.append((float(tx - box[0]), dy_clamp + float(sdy)))
             elif gid.startswith("name-") and panel_for_gid is not None:
-                for sdy in range(-24, 25, 1):
-                    for sdx in (0, -3, -6, -10, -16, -24, -36):
-                        cand_shifts.append((float(sdx), float(sdy)))
+                ax0, ay0, ax1, ay1 = panel_for_gid.ax_box
+                # Also try snapping back to right-aligned above own curve tail
+                dx_right = (ax1 - 2.1) - box[2]
+                for base_dx in (dx_clamp, dx_right):
+                    for sdy in range(-28, 29, 1):
+                        for sdx in (0, -3, -6, -10, -16, -24, -36):
+                            cand_shifts.append((base_dx + float(sdx), dy_clamp + float(sdy)))
             elif gid.startswith("plabel-") and panel_for_gid is not None:
-                for sdy in (0, -1, -2, -3, -4, -5, -6, -8, -10, -12, 1, 2, 3, 4, 6):
+                if gid in plabel_targets:
+                    pk_x, pk_y = plabel_targets[gid]
+                    cx = 0.5 * (box[0] + box[2])
+                    t_dx = pk_x - cx
+                    t_dy = (pk_y - 1.8) - m["base_y"]
+                    for sdy in (0, -1, -2, -3, -4, -6, -8, -10, -14, 1, 2):
+                        for sdx in (0, -2, 2, -4, 4, -8, 8, -12, 12):
+                            cand_shifts.append((t_dx + float(sdx), t_dy + float(sdy)))
+                for sdy in (0, -1, -2, -3, -4, -5, -6, -8, -10, -14, -18, -24, 1, 2, 3, 4, 6, 10):
                     for sdx in (0, -2, 2, -4, 4, -6, 6, -8, 8, -12, 12, -16, 16, -22, 22):
-                        cand_shifts.append((float(sdx), float(sdy)))
+                        cand_shifts.append((dx_clamp + float(sdx), dy_clamp + float(sdy)))
             else:
-                # Panel labels / axis labels / ticks: nudge into canvas and away from overlap
-                dx_in = max(0.0, 1.5 - box[0]) + min(0.0, (svg_vb_w - 1.5) - box[2])
-                dy_in = max(0.0, 1.5 - box[1]) + min(0.0, (svg_vb_h - 1.5) - box[3])
-                cand_shifts.append((dx_in, dy_in))
-                for sdy in range(-12, 13, 1):
-                    for sdx in range(-12, 13, 2):
-                        cand_shifts.append((dx_in + float(sdx), dy_in + float(sdy)))
+                cand_shifts.append((dx_clamp, dy_clamp))
+                for sdy in range(-16, 17, 1):
+                    for sdx in range(-16, 17, 2):
+                        cand_shifts.append((dx_clamp + float(sdx), dy_clamp + float(sdy)))
 
             best_shift = (0.0, 0.0)
             best_score = _score_candidate(box, panel_for_gid, other_boxes, svg_vb_w, svg_vb_h, 0.0, pad=0.8)
