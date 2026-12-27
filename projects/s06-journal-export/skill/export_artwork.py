@@ -13,6 +13,7 @@ Runtime dependencies: Python stdlib + matplotlib, numpy, Pillow, PyMuPDF (pymupd
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import importlib.util
 import json
@@ -20,7 +21,9 @@ import math
 import os
 import re
 import sys
+import textwrap
 import warnings
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -163,7 +166,6 @@ def _make_opaque_colormap(
     n = max(256, min(getattr(cmap, "N", 256), 1024))
     lut = cmap(np.linspace(0.0, 1.0, n))
     lut = _composite_rgba_array_on_white(lut, artist_alpha)
-    # Any fully transparent colormap stop becomes white over white background.
     zero_mask = lut[:, 3] <= 0.0
     if np.any(zero_mask):
         lut[zero_mask] = [1.0, 1.0, 1.0, 1.0]
@@ -196,7 +198,7 @@ def _composite_uint8_rgba_on_white(rgba: np.ndarray) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
-# Layer 1: Figure layout, transparency flattening, line width & image prep
+# Layer 1: Figure layout, legend reflow, transparency flattening & line width
 # ---------------------------------------------------------------------------
 
 def _collect_all_texts(fig: matplotlib.figure.Figure) -> list[matplotlib.text.Text]:
@@ -231,19 +233,198 @@ def _scale_figure_typography(fig: matplotlib.figure.Figure, factor: float, min_p
                         kw["labelsize"] = max(min_pt, float(kw["labelsize"]) * factor)
                     if "pad" in kw and isinstance(kw["pad"], (int, float)):
                         kw["pad"] = max(1.5, float(kw["pad"]) * max(0.65, factor))
+
         for leg in [ax.get_legend(), *fig.legends]:
             if leg is None:
                 continue
             for attr, floor in (
                 ("borderpad", 0.25),
                 ("labelspacing", 0.25),
-                ("handlelength", 1.2),
-                ("handletextpad", 0.4),
-                ("columnspacing", 0.8),
+                ("handlelength", 1.1),
+                ("handletextpad", 0.35),
+                ("columnspacing", 0.65),
             ):
                 val = getattr(leg, attr, None)
                 if isinstance(val, (int, float)):
                     setattr(leg, attr, max(floor, float(val) * max(0.7, factor)))
+
+
+def _rebuild_legend_with_ncols(
+    parent: matplotlib.axes.Axes | matplotlib.figure.Figure,
+    leg: matplotlib.legend.Legend,
+    new_ncols: int,
+) -> matplotlib.legend.Legend | None:
+    """Recreate an axes/figure legend with fewer columns, preserving handles, labels, and styling."""
+    handles = list(getattr(leg, "legend_handles", []) or [])
+    labels = [t.get_text() for t in leg.get_texts()]
+    if not handles or len(handles) != len(labels):
+        return None
+
+    frame = leg.get_frame()
+    frameon = leg.get_frame_on()
+    fontsize = leg.get_texts()[0].get_fontsize() if leg.get_texts() else None
+    title_txt = leg.get_title().get_text() if leg.get_title() else ""
+    title_fs = leg.get_title().get_fontsize() if leg.get_title() else None
+
+    loc = getattr(leg, "_loc", "best")
+    bbox = getattr(leg, "_bbox_to_anchor", None)
+    bbox_transform = getattr(leg, "_bbox_transform", None)
+
+    kwargs: dict[str, Any] = {
+        "loc": loc,
+        "ncols": max(1, int(new_ncols)),
+        "frameon": frameon,
+        "fontsize": fontsize,
+        "borderpad": getattr(leg, "borderpad", 0.4),
+        "labelspacing": getattr(leg, "labelspacing", 0.4),
+        "handlelength": getattr(leg, "handlelength", 1.4),
+        "handletextpad": getattr(leg, "handletextpad", 0.5),
+        "columnspacing": getattr(leg, "columnspacing", 0.8),
+        "borderaxespad": getattr(leg, "borderaxespad", 0.4),
+        "markerscale": getattr(leg, "markerscale", 1.0),
+    }
+    if title_txt:
+        kwargs["title"] = title_txt
+        if title_fs is not None:
+            kwargs["title_fontsize"] = title_fs
+    if bbox is not None:
+        kwargs["bbox_to_anchor"] = bbox
+        if bbox_transform is not None:
+            kwargs["bbox_transform"] = bbox_transform
+
+    fc = frame.get_facecolor() if frame is not None else None
+    ec = frame.get_edgecolor() if frame is not None else None
+    lw = frame.get_linewidth() if frame is not None else None
+    fa = frame.get_alpha() if frame is not None else None
+    leg_alpha = leg.get_alpha()
+
+    try:
+        if isinstance(parent, matplotlib.figure.Figure):
+            leg.remove()
+            new_leg = parent.legend(handles, labels, **kwargs)
+        else:
+            new_leg = parent.legend(handles, labels, **kwargs)
+        nf = new_leg.get_frame()
+        if nf is not None:
+            if fc is not None:
+                nf.set_facecolor(fc)
+            if ec is not None:
+                nf.set_edgecolor(ec)
+            if lw is not None:
+                nf.set_linewidth(lw)
+            if fa is not None:
+                nf.set_alpha(fa)
+        if leg_alpha is not None:
+            new_leg.set_alpha(leg_alpha)
+        return new_leg
+    except Exception:
+        return None
+
+
+def _reflow_overflowing_legends_and_texts(
+    fig: matplotlib.figure.Figure,
+    target_w_in: float,
+    target_h_in: float,
+    pad_in: float,
+) -> bool:
+    """Fix legends (by reducing ncols / tightening spacing) and oversized titles/labels
+    whose individual extent exceeds the figure width/height.
+    """
+    changed = False
+    max_w_in = max(0.5, target_w_in - 2.0 * pad_in)
+    max_h_in = max(0.5, target_h_in - 2.0 * pad_in)
+
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    dpi = float(fig.dpi)
+
+    # 1. Reflow overflowing legends (multi-column -> fewer columns)
+    legend_pairs: list[tuple[matplotlib.axes.Axes | matplotlib.figure.Figure, matplotlib.legend.Legend]] = []
+    for ax in fig.axes:
+        lg = ax.get_legend()
+        if lg is not None and lg.get_visible():
+            legend_pairs.append((ax, lg))
+    for lg in list(fig.legends):
+        if lg.get_visible():
+            legend_pairs.append((fig, lg))
+
+    for parent, leg in legend_pairs:
+        for _ in range(4):
+            try:
+                bb = leg.get_window_extent(renderer=renderer)
+            except Exception:
+                break
+            lw_in = bb.width / dpi
+            if lw_in <= max_w_in:
+                break
+            cur_ncols = int(getattr(leg, "_ncols", 1) or 1)
+            if cur_ncols > 1:
+                ratio = max_w_in / max(lw_in, 1e-6)
+                new_ncols = max(1, min(cur_ncols - 1, int(math.floor(cur_ncols * ratio))))
+                rebuilt = _rebuild_legend_with_ncols(parent, leg, new_ncols)
+                if rebuilt is not None:
+                    leg = rebuilt
+                    changed = True
+                    fig.canvas.draw()
+                    renderer = fig.canvas.get_renderer()
+                    continue
+            # Single column (or rebuild unavailable): tighten legend font & horizontal padding
+            shrunk = False
+            for t in list(leg.get_texts()) + ([leg.get_title()] if leg.get_title() else []):
+                sz = float(t.get_fontsize())
+                if sz > 5.0:
+                    t.set_fontsize(max(5.0, sz * 0.85))
+                    shrunk = True
+            for attr, floor in (("handlelength", 0.9), ("columnspacing", 0.5), ("handletextpad", 0.3)):
+                val = getattr(leg, attr, None)
+                if isinstance(val, (int, float)) and float(val) > floor:
+                    setattr(leg, attr, max(floor, float(val) * 0.8))
+                    shrunk = True
+            if not shrunk:
+                break
+            changed = True
+            fig.canvas.draw()
+            renderer = fig.canvas.get_renderer()
+
+    # 2. Shrink or wrap individual titles/labels wider than the entire figure (or taller than height)
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    candidate_texts: list[matplotlib.text.Text] = list(fig.texts)
+    for ax in fig.axes:
+        candidate_texts.extend([ax.title, ax._left_title, ax._right_title, ax.xaxis.label, ax.yaxis.label])
+
+    for txt in candidate_texts:
+        if txt is None or not txt.get_visible():
+            continue
+        raw = txt.get_text()
+        if not raw or not raw.strip():
+            continue
+        try:
+            bb = txt.get_window_extent(renderer=renderer)
+        except Exception:
+            continue
+        tw_in = bb.width / dpi
+        th_in = bb.height / dpi
+        rot = abs(float(txt.get_rotation())) % 180.0
+        is_vertical = 45.0 < rot < 135.0
+
+        if not is_vertical and tw_in > max_w_in:
+            ratio = (max_w_in / tw_in) * 0.95
+            cur_sz = float(txt.get_fontsize())
+            new_sz = max(5.5, cur_sz * ratio)
+            txt.set_fontsize(new_sz)
+            changed = True
+            # If still wider than figure at 5.5pt and contains spaces (and no multiline), wrap cleanly
+            if new_sz <= 5.6 and " " in raw and "\n" not in raw and "$" not in raw:
+                wrap_cols = max(18, int(len(raw) * (max_w_in / tw_in) * 0.92))
+                txt.set_text("\n".join(textwrap.wrap(raw, width=wrap_cols)))
+        elif is_vertical and th_in > max_h_in:
+            ratio = (max_h_in / th_in) * 0.95
+            cur_sz = float(txt.get_fontsize())
+            txt.set_fontsize(max(5.5, cur_sz * ratio))
+            changed = True
+
+    return changed
 
 
 def _measure_tight_bbox_in(fig: matplotlib.figure.Figure):
@@ -261,7 +442,7 @@ def _nudge_figure_texts_inside(
     """Nudge fig-level texts (such as suptitle) inward if they protrude beyond figure edges."""
     changed = False
     renderer = fig.canvas.get_renderer()
-    dpi = fig.dpi
+    dpi = float(fig.dpi)
     for txt in list(fig.texts):
         if not txt.get_visible() or not txt.get_text():
             continue
@@ -287,14 +468,24 @@ def _nudge_figure_texts_inside(
     return changed
 
 
+def _all_axes_gridspec_compatible(fig: matplotlib.figure.Figure) -> bool:
+    for ax in fig.axes:
+        if not ax.get_visible():
+            continue
+        if not hasattr(ax, "get_subplotspec") or ax.get_subplotspec() is None:
+            return False
+    return True
+
+
 def fit_figure_to_target(
     fig: matplotlib.figure.Figure,
     width_mm: float,
     max_height_mm: float | None,
+    fmt: str,
     dpi_for_pixel_floor: int | None = None,
 ) -> None:
     """Resize figure to exact target width_mm & aspect-preserving height <= max_height_mm,
-    then reflow layout so zero text/labels/legends/colorbars are clipped.
+    reflow overflowing legends/titles, and guarantee zero clipping inside canvas.
     """
     orig_w_in, orig_h_in = fig.get_size_inches()
     orig_w_in = max(float(orig_w_in), 0.1)
@@ -303,8 +494,12 @@ def fit_figure_to_target(
     target_w_in = float(width_mm) / MM_PER_INCH
     target_h_in = orig_h_in * (target_w_in / orig_w_in)
 
+    max_h_in: float | None = None
     if max_height_mm is not None:
         max_h_in = float(max_height_mm) / MM_PER_INCH
+        if fmt in ("PDF", "EPS"):
+            # Floor to whole points so even integer EPS %%BoundingBox is <= max_height_mm
+            max_h_in = math.floor(max_h_in * PT_PER_INCH) / PT_PER_INCH
         if target_h_in > max_h_in:
             target_h_in = max_h_in
 
@@ -316,136 +511,166 @@ def fit_figure_to_target(
         if max_height_mm is not None:
             max_px_h = max(1, math.floor((float(max_height_mm) / MM_PER_INCH) * dpi_for_pixel_floor))
             px_h = min(px_h, max_px_h)
+            max_h_in = (max_px_h + 1e-4) / float(dpi_for_pixel_floor)
         target_h_in = (px_h + 1e-4) / float(dpi_for_pixel_floor)
 
     scale = min(target_w_in / orig_w_in, target_h_in / orig_h_in)
 
-    # Initial draw so tick labels / dynamic elements exist before typography scaling
-    fig.canvas.draw()
-    if scale < 0.95:
-        font_factor = max(0.62, min(1.0, scale ** 0.55))
-        _scale_figure_typography(fig, font_factor, min_pt=6.0)
+    with matplotlib.rc_context({"figure.autolayout": False, "figure.constrained_layout.use": False}):
+        # Initial draw so tick labels & dynamic elements exist before typography scaling
+        fig.canvas.draw()
+        if scale < 0.95:
+            font_factor = max(0.62, min(1.0, scale ** 0.55))
+            _scale_figure_typography(fig, font_factor, min_pt=6.0)
 
-    fig.set_size_inches(target_w_in, target_h_in, forward=True)
+        fig.set_size_inches(target_w_in, target_h_in, forward=True)
 
-    # First layout attempt: constrained layout (if enabled) or tight_layout
-    engine = fig.get_layout_engine()
-    is_constrained = engine is not None and "constrained" in type(engine).__name__.lower()
+        pad_in = min(0.035, 0.012 * min(target_w_in, target_h_in))
+        _reflow_overflowing_legends_and_texts(fig, target_w_in, target_h_in, pad_in)
 
-    if not is_constrained and fig.axes:
-        saved_positions = [ax.get_position(original=True).frozen() for ax in fig.axes]
-        has_top_figtext = any(
-            t.get_visible() and t.get_text().strip() and t.get_position()[1] > 0.85
-            for t in fig.texts
-        )
-        rect = [0.0, 0.0, 1.0, 0.93] if has_top_figtext else [0.0, 0.0, 1.0, 1.0]
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                fig.tight_layout(pad=0.35, rect=rect)
-            fig.canvas.draw()
-            collapsed = any(
-                ax.get_position().width < 0.04 or ax.get_position().height < 0.04
-                for ax in fig.axes
-                if ax.get_visible()
+        # First layout attempt: constrained layout (if active) or tight_layout (if gridspec-compatible)
+        engine = fig.get_layout_engine()
+        is_constrained = engine is not None and "constrained" in type(engine).__name__.lower()
+
+        if not is_constrained and fig.axes and _all_axes_gridspec_compatible(fig):
+            saved_positions = [ax.get_position(original=True).frozen() for ax in fig.axes]
+            has_top_figtext = any(
+                t.get_visible() and t.get_text().strip() and t.get_position()[1] > 0.85
+                for t in fig.texts
             )
-            if collapsed:
+            rect = [0.0, 0.0, 1.0, 0.93] if has_top_figtext else [0.0, 0.0, 1.0, 1.0]
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    fig.tight_layout(pad=0.35, rect=rect)
+                fig.canvas.draw()
+                collapsed = any(
+                    ax.get_position().width < 0.05 or ax.get_position().height < 0.05
+                    for ax in fig.axes
+                    if ax.get_visible()
+                )
+                if collapsed:
+                    for ax, pos in zip(fig.axes, saved_positions):
+                        ax.set_position(pos)
+            except Exception:
                 for ax, pos in zip(fig.axes, saved_positions):
                     ax.set_position(pos)
-        except Exception:
-            for ax, pos in zip(fig.axes, saved_positions):
-                ax.set_position(pos)
 
-    # Iterative tight-bbox containment loop: guarantees zero clipping inside exact canvas
-    pad_in = min(0.035, 0.012 * min(target_w_in, target_h_in))
+        # Iterative tight-bbox containment loop: guarantees zero clipping inside exact canvas
+        max_expanded_h = (
+            min(max_h_in, target_h_in * 1.40) if max_h_in is not None else target_h_in * 1.40
+        )
 
-    for iteration in range(12):
-        tb = _measure_tight_bbox_in(fig)
-        if tb is None:
-            break
+        for iteration in range(14):
+            tb = _measure_tight_bbox_in(fig)
+            if tb is None:
+                break
 
-        over_l = max(0.0, pad_in - tb.x0)
-        over_r = max(0.0, tb.x1 - (target_w_in - pad_in))
-        over_b = max(0.0, pad_in - tb.y0)
-        over_t = max(0.0, tb.y1 - (target_h_in - pad_in))
+            over_l = max(0.0, pad_in - tb.x0)
+            over_r = max(0.0, tb.x1 - (target_w_in - pad_in))
+            over_b = max(0.0, pad_in - tb.y0)
+            over_t = max(0.0, tb.y1 - (target_h_in - pad_in))
 
-        if max(over_l, over_r, over_b, over_t) <= 0.002:
-            break
+            if max(over_l, over_r, over_b, over_t) <= 0.002:
+                break
 
-        # First nudge figure-level texts inward if they stick out
-        _nudge_figure_texts_inside(fig, target_w_in, target_h_in, pad_in)
+            # Re-check overflowing legends/titles in case axis redraw changed widths
+            if iteration in (0, 3, 6):
+                if _reflow_overflowing_legends_and_texts(fig, target_w_in, target_h_in, pad_in):
+                    continue
 
-        if not fig.axes:
-            break
+            _nudge_figure_texts_inside(fig, target_w_in, target_h_in, pad_in)
 
-        # Disable automatic layout engine before applying explicit affine containment
+            if not fig.axes:
+                break
+
+            try:
+                fig.set_layout_engine("none")
+            except Exception:
+                pass
+
+            vis_axes = [ax for ax in fig.axes if ax.get_visible()]
+            if not vis_axes:
+                break
+
+            boxes = [ax.get_position(original=False) for ax in vis_axes]
+            ax_x0 = min(b.x0 for b in boxes) * target_w_in
+            ax_x1 = max(b.x1 for b in boxes) * target_w_in
+            ax_y0 = min(b.y0 for b in boxes) * target_h_in
+            ax_y1 = max(b.y1 for b in boxes) * target_h_in
+
+            cur_w = max(ax_x1 - ax_x0, 1e-3)
+            cur_h = max(ax_y1 - ax_y0, 1e-3)
+
+            damp = 1.05 if iteration < 5 else 0.90
+            new_x0 = ax_x0 + over_l * damp
+            new_x1 = ax_x1 - over_r * damp
+            new_y0 = ax_y0 + over_b * damp
+            new_y1 = ax_y1 - over_t * damp
+
+            # If vertical decorations (e.g., wrapped bottom legend) would squash axes,
+            # gently expand height within max_height_mm while keeping width_mm exact.
+            if (new_y1 - new_y0) < 0.42 * target_h_in and target_h_in < max_expanded_h - 0.02:
+                extra = min(max_expanded_h - target_h_in, (over_b + over_t) * 1.15)
+                if extra > 0.01:
+                    new_target_h = target_h_in + extra
+                    if dpi_for_pixel_floor is not None:
+                        px_h = int(round(new_target_h * dpi_for_pixel_floor))
+                        if max_height_mm is not None:
+                            px_h = min(px_h, math.floor((float(max_height_mm) / MM_PER_INCH) * dpi_for_pixel_floor))
+                        new_target_h = (px_h + 1e-4) / float(dpi_for_pixel_floor)
+                    elif fmt in ("PDF", "EPS") and max_h_in is not None:
+                        new_target_h = min(max_h_in, new_target_h)
+                    target_h_in = new_target_h
+                    fig.set_size_inches(target_w_in, target_h_in, forward=True)
+                    continue
+
+            need_font_shrink = (
+                (new_x1 - new_x0) < 0.35 * target_w_in
+                or (new_y1 - new_y0) < 0.35 * target_h_in
+                or (tb.width > target_w_in - 2 * pad_in and iteration >= 3)
+                or (tb.height > target_h_in - 2 * pad_in and iteration >= 3)
+            )
+            if need_font_shrink:
+                _scale_figure_typography(fig, 0.88, min_pt=4.5)
+                min_w = 0.38 * target_w_in
+                min_h = 0.38 * target_h_in
+                if new_x1 - new_x0 < min_w:
+                    mid = 0.5 * (new_x0 + new_x1)
+                    new_x0 = max(pad_in, mid - 0.5 * min_w)
+                    new_x1 = min(target_w_in - pad_in, mid + 0.5 * min_w)
+                if new_y1 - new_y0 < min_h:
+                    mid = 0.5 * (new_y0 + new_y1)
+                    new_y0 = max(pad_in, mid - 0.5 * min_h)
+                    new_y1 = min(target_h_in - pad_in, mid + 0.5 * min_h)
+
+            new_w = max(new_x1 - new_x0, 0.25 * target_w_in)
+            new_h = max(new_y1 - new_y0, 0.25 * target_h_in)
+            sx = new_w / cur_w
+            sy = new_h / cur_h
+
+            for ax, b in zip(vis_axes, boxes):
+                if ax.get_axes_locator() is not None:
+                    try:
+                        ax.set_axes_locator(None)
+                    except Exception:
+                        pass
+                bx0_in = b.x0 * target_w_in
+                by0_in = b.y0 * target_h_in
+                bw_in = b.width * target_w_in
+                bh_in = b.height * target_h_in
+
+                nx0 = (new_x0 + (bx0_in - ax_x0) * sx) / target_w_in
+                ny0 = (new_y0 + (by0_in - ax_y0) * sy) / target_h_in
+                nw = (bw_in * sx) / target_w_in
+                nh = (bh_in * sy) / target_h_in
+                ax.set_position([nx0, ny0, max(nw, 0.01), max(nh, 0.01)])
+
+        # Freeze final layout so savefig never re-runs constrained/tight layout and undoes positioning
         try:
             fig.set_layout_engine("none")
         except Exception:
             pass
-
-        vis_axes = [ax for ax in fig.axes if ax.get_visible()]
-        if not vis_axes:
-            break
-
-        # Compute current union box of all axes in inches
-        boxes = [ax.get_position(original=False) for ax in vis_axes]
-        ax_x0 = min(b.x0 for b in boxes) * target_w_in
-        ax_x1 = max(b.x1 for b in boxes) * target_w_in
-        ax_y0 = min(b.y0 for b in boxes) * target_h_in
-        ax_y1 = max(b.y1 for b in boxes) * target_h_in
-
-        cur_w = max(ax_x1 - ax_x0, 1e-3)
-        cur_h = max(ax_y1 - ax_y0, 1e-3)
-
-        # Slightly damp adjustments to avoid oscillation when ticks reflow
-        damp = 1.05 if iteration < 4 else 0.9
-        new_x0 = ax_x0 + over_l * damp
-        new_x1 = ax_x1 - over_r * damp
-        new_y0 = ax_y0 + over_b * damp
-        new_y1 = ax_y1 - over_t * damp
-
-        # If content decorations are still too bulky for the canvas, shrink fonts slightly
-        need_font_shrink = (
-            (new_x1 - new_x0) < 0.30 * target_w_in
-            or (new_y1 - new_y0) < 0.30 * target_h_in
-            or (tb.width > target_w_in - 2 * pad_in and iteration >= 3)
-            or (tb.height > target_h_in - 2 * pad_in and iteration >= 3)
-        )
-        if need_font_shrink:
-            _scale_figure_typography(fig, 0.88, min_pt=4.5)
-            # Re-bound cautiously so axes never collapse
-            min_w = 0.35 * target_w_in
-            min_h = 0.35 * target_h_in
-            if new_x1 - new_x0 < min_w:
-                mid = 0.5 * (new_x0 + new_x1)
-                new_x0, new_x1 = max(pad_in, mid - 0.5 * min_w), min(target_w_in - pad_in, mid + 0.5 * min_w)
-            if new_y1 - new_y0 < min_h:
-                mid = 0.5 * (new_y0 + new_y1)
-                new_y0, new_y1 = max(pad_in, mid - 0.5 * min_h), min(target_h_in - pad_in, mid + 0.5 * min_h)
-
-        new_w = max(new_x1 - new_x0, 0.20 * target_w_in)
-        new_h = max(new_y1 - new_y0, 0.20 * target_h_in)
-        sx = new_w / cur_w
-        sy = new_h / cur_h
-
-        for ax, b in zip(vis_axes, boxes):
-            # Detach custom axes locator if present so position update takes effect
-            if ax.get_axes_locator() is not None:
-                try:
-                    ax.set_axes_locator(None)
-                except Exception:
-                    pass
-            bx0_in = b.x0 * target_w_in
-            by0_in = b.y0 * target_h_in
-            bw_in = b.width * target_w_in
-            bh_in = b.height * target_h_in
-
-            nx0 = (new_x0 + (bx0_in - ax_x0) * sx) / target_w_in
-            ny0 = (new_y0 + (by0_in - ax_y0) * sy) / target_h_in
-            nw = (bw_in * sx) / target_w_in
-            nh = (bh_in * sy) / target_h_in
-            ax.set_position([nx0, ny0, max(nw, 0.01), max(nh, 0.01)])
 
 
 def _flatten_patch(patch: matplotlib.patches.Patch) -> None:
@@ -479,8 +704,7 @@ def _flatten_patch(patch: matplotlib.patches.Patch) -> None:
 
 
 def flatten_figure_transparency(fig: matplotlib.figure.Figure) -> None:
-    """Flatten all semi-transparent artists onto white while preserving 'none' elements."""
-    # Ensure figure background is opaque white
+    """Flatten all semi-transparent vector/image artists onto white while preserving 'none'."""
     fig.patch.set_alpha(None)
     fig_fc = _composite_rgba_on_white(fig.patch.get_facecolor())
     fig.patch.set_facecolor((1.0, 1.0, 1.0, 1.0) if fig_fc == "none" else fig_fc)
@@ -494,7 +718,6 @@ def flatten_figure_transparency(fig: matplotlib.figure.Figure) -> None:
             continue
 
         if id(artist) in ax_patches:
-            # Preserve intentionally transparent overlay axes (e.g. twinx/twiny)
             fc = artist.get_facecolor()
             ec = artist.get_edgecolor()
             a = artist.get_alpha()
@@ -519,8 +742,7 @@ def flatten_figure_transparency(fig: matplotlib.figure.Figure) -> None:
             ):
                 col = getter()
                 if not _is_none_color(col):
-                    new_col = _composite_rgba_on_white(col, a)
-                    setter(new_col)
+                    setter(_composite_rgba_on_white(col, a))
             artist.set_alpha(None)
 
         elif isinstance(artist, matplotlib.patches.Patch):
@@ -531,14 +753,25 @@ def flatten_figure_transparency(fig: matplotlib.figure.Figure) -> None:
             has_array = artist.get_array() is not None
             if has_array and getattr(artist, "cmap", None) is not None:
                 if a is None or isinstance(a, (int, float)):
-                    artist.set_cmap(_make_opaque_colormap(artist.cmap, float(a) if a is not None else None))
+                    alpha_scalar = float(a) if a is not None else None
+                    artist.set_cmap(_make_opaque_colormap(artist.cmap, alpha_scalar))
                     artist.set_alpha(None)
                     try:
                         artist.changed()
+                        artist.update_scalarmappable()
                     except Exception:
                         pass
+                    # Flatten explicit non-mapped edgecolors once without double-applying alpha to facecolors
+                    if not isinstance(artist, matplotlib.collections.LineCollection):
+                        ecs = artist.get_edgecolors()
+                        if len(ecs):
+                            flat_ecs = _composite_rgba_array_on_white(ecs, alpha_scalar)
+                            artist.set_edgecolors(flat_ecs)
+                            if np.all(flat_ecs[:, 3] <= 0.0):
+                                artist.set_linewidths(0.0)
+                    continue
                 else:
-                    # Per-element alpha array with ScalarMappable: materialize RGBA & flatten
+                    # Per-element alpha array with ScalarMappable: materialize RGBA & flatten once
                     artist.update_scalarmappable()
                     fcs = _composite_rgba_array_on_white(artist.get_facecolors(), a)
                     ecs = _composite_rgba_array_on_white(artist.get_edgecolors(), a)
@@ -548,6 +781,8 @@ def flatten_figure_transparency(fig: matplotlib.figure.Figure) -> None:
                         artist.set_facecolors(fcs)
                     if len(ecs):
                         artist.set_edgecolors(ecs)
+                        if np.all(ecs[:, 3] <= 0.0):
+                            artist.set_linewidths(0.0)
                     continue
 
             fcs = artist.get_facecolors()
@@ -567,7 +802,6 @@ def flatten_figure_transparency(fig: matplotlib.figure.Figure) -> None:
             if arr is not None:
                 arr_np = np.asarray(arr)
                 if arr_np.ndim == 3 and arr_np.shape[2] == 4:
-                    # Direct RGBA image
                     if np.issubdtype(arr_np.dtype, np.integer):
                         f_arr = arr_np.astype(np.float32) / 255.0
                     else:
@@ -582,7 +816,6 @@ def flatten_figure_transparency(fig: matplotlib.figure.Figure) -> None:
                     artist.set_data(np.clip(rgb, 0.0, 1.0))
                     artist.set_alpha(None)
                 elif a is not None and not isinstance(a, (int, float)):
-                    # Per-pixel alpha array over colormapped data
                     rgba = artist.to_rgba(arr, bytes=False, norm=True)
                     aa = np.asarray(a, dtype=np.float32)
                     if aa.ndim == 2:
@@ -593,7 +826,9 @@ def flatten_figure_transparency(fig: matplotlib.figure.Figure) -> None:
                     artist.set_alpha(None)
                 else:
                     if getattr(artist, "cmap", None) is not None:
-                        artist.set_cmap(_make_opaque_colormap(artist.cmap, float(a) if a is not None else None))
+                        artist.set_cmap(
+                            _make_opaque_colormap(artist.cmap, float(a) if a is not None else None)
+                        )
                     artist.set_alpha(None)
             else:
                 artist.set_alpha(None)
@@ -626,9 +861,8 @@ def enforce_min_line_width(fig: matplotlib.figure.Figure, min_lw: float) -> None
         return
 
     for ax in fig.axes:
-        # Clamp tick parameters so lazily created ticks also respect min_lw
         for axis in (ax.xaxis, ax.yaxis):
-            for kw_name, which in (("_major_tick_kw", "major"), ("_minor_tick_kw", "minor")):
+            for kw_name in ("_major_tick_kw", "_minor_tick_kw"):
                 kw = getattr(axis, kw_name, None)
                 if isinstance(kw, dict):
                     cur_w = kw.get("width", None)
@@ -685,13 +919,14 @@ def enforce_min_line_width(fig: matplotlib.figure.Figure, min_lw: float) -> None
 
 
 def prepare_vector_images_and_artists(fig: matplotlib.figure.Figure) -> None:
-    """Ensure vector text/lines stay vector, and embedded AxesImages resample to export DPI."""
+    """Ensure vector text/lines stay vector, and embedded bitmaps resample to export DPI."""
     for artist in fig.findobj():
-        if isinstance(artist, matplotlib.image.AxesImage):
-            interp = artist.get_interpolation()
-            if interp in (None, "none"):
-                artist.set_interpolation("nearest")
-            artist.set_resample(True)
+        if isinstance(artist, matplotlib.image._ImageBase):
+            if hasattr(artist, "get_interpolation") and hasattr(artist, "set_interpolation"):
+                if artist.get_interpolation() in (None, "none"):
+                    artist.set_interpolation("nearest")
+            if hasattr(artist, "set_resample"):
+                artist.set_resample(True)
         elif isinstance(
             artist,
             (
@@ -701,7 +936,6 @@ def prepare_vector_images_and_artists(fig: matplotlib.figure.Figure) -> None:
                 matplotlib.axis.Axis,
             ),
         ):
-            # Never rasterize text or lines in vector output
             if artist.get_rasterized():
                 artist.set_rasterized(False)
 
@@ -732,7 +966,6 @@ def _sanitize_gc_and_fill(
     orig_forced = gc._forced_alpha
     orig_lw = float(gc._linewidth)
 
-    # Determine effective stroke alpha
     if orig_rgb is None:
         stroke_rgb = (0.0, 0.0, 0.0, 0.0)
     elif len(orig_rgb) == 3:
@@ -743,7 +976,6 @@ def _sanitize_gc_and_fill(
     stroke_alpha = float(orig_alpha) if orig_forced else stroke_rgb[3]
     will_stroke = orig_lw > 0.0 and stroke_alpha > 0.0 and stroke_rgb[3] > 0.0
 
-    # Sanitize fill color
     new_face = rgbFace
     if rgbFace is not None:
         if len(rgbFace) == 3:
@@ -791,7 +1023,6 @@ def _sanitize_gc_and_fill(
             gc._alpha = 1.0
             gc._forced_alpha = False
 
-    # Sanitize hatch if present
     if gc.get_hatch():
         if min_lw is not None and gc.get_hatch_linewidth() < min_lw:
             gc._hatch_linewidth = float(min_lw)
@@ -819,17 +1050,25 @@ def _vector_export_hooks(
     outline_text: bool,
     no_transparency: bool,
     min_lw: float | None,
+    compress_eps_images: bool = False,
 ):
-    """Temporarily hook Matplotlib PDF & PS renderers for outline text, zero transparency, and min_lw."""
+    """Temporarily hook Matplotlib PDF & PS renderers for outline text, zero transparency,
+    minimum linewidth, and optional PostScript Level 3 Flate/ASCII85 image compression.
+    """
+    orig_pdf_check_gc = RendererPdf.check_gc
     orig_pdf_draw_text = RendererPdf.draw_text
+    orig_pdf_draw_mathtext = RendererPdf.draw_mathtext
     orig_pdf_draw_path = RendererPdf.draw_path
     orig_pdf_draw_markers = RendererPdf.draw_markers
     orig_pdf_draw_pc = RendererPdf.draw_path_collection
     orig_pdf_draw_image = RendererPdf.draw_image
 
+    orig_ps_draw_ps = RendererPS._draw_ps
     orig_ps_draw_text = RendererPS.draw_text
+    orig_ps_draw_mathtext = RendererPS.draw_mathtext
     orig_ps_draw_path = RendererPS.draw_path
     orig_ps_draw_markers = RendererPS.draw_markers
+    orig_ps_draw_pc = RendererPS.draw_path_collection
     orig_ps_draw_image = RendererPS.draw_image
 
     def _draw_text_outline(self, gc, x, y, s, prop, angle, ismath=False, mtext=None):
@@ -870,12 +1109,57 @@ def _vector_export_hooks(
         self.draw_path(gc_new, path, trans, rgbFace=face)
         gc_new.restore()
 
+    def _pdf_check_gc(self, gc, fillcolor=None):
+        if not no_transparency:
+            return orig_pdf_check_gc(self, gc, fillcolor)
+        # Invariant guard: guarantee no /ca < 1 or /CA < 1 ExtGState is ever emitted
+        orig_rgb = gc._rgb
+        orig_alpha = gc._alpha
+        orig_forced = gc._forced_alpha
+        fc_clean = fillcolor
+        if fc_clean is not None:
+            if len(fc_clean) >= 4:
+                fa = float(orig_alpha) if orig_forced else float(fc_clean[3])
+                if fa <= 0.0:
+                    fc_clean = None
+                elif fa < 1.0 - 1e-7:
+                    fc_clean = (
+                        float(fc_clean[0]) * fa + (1.0 - fa),
+                        float(fc_clean[1]) * fa + (1.0 - fa),
+                        float(fc_clean[2]) * fa + (1.0 - fa),
+                        1.0,
+                    )
+                else:
+                    fc_clean = (float(fc_clean[0]), float(fc_clean[1]), float(fc_clean[2]), 1.0)
+        if orig_rgb is None:
+            gc._rgb = (0.0, 0.0, 0.0, 1.0)
+        elif len(orig_rgb) >= 4:
+            sa = float(orig_alpha) if orig_forced else float(orig_rgb[3])
+            if sa <= 0.0:
+                gc._rgb = (0.0, 0.0, 0.0, 1.0)
+            elif sa < 1.0 - 1e-7:
+                gc._rgb = (
+                    float(orig_rgb[0]) * sa + (1.0 - sa),
+                    float(orig_rgb[1]) * sa + (1.0 - sa),
+                    float(orig_rgb[2]) * sa + (1.0 - sa),
+                    1.0,
+                )
+            else:
+                gc._rgb = (float(orig_rgb[0]), float(orig_rgb[1]), float(orig_rgb[2]), 1.0)
+        gc._alpha = 1.0
+        gc._forced_alpha = False
+        try:
+            return orig_pdf_check_gc(self, gc, fc_clean)
+        finally:
+            gc._rgb = orig_rgb
+            gc._alpha = orig_alpha
+            gc._forced_alpha = orig_forced
+
     def _pdf_draw_text(self, gc, x, y, s, prop, angle, ismath=False, mtext=None):
         if outline_text:
             return _draw_text_outline(self, gc, x, y, s, prop, angle, ismath=ismath, mtext=mtext)
         if no_transparency:
             snap, _ = _sanitize_gc_and_fill(gc, None, True, None)
-            # Text always uses foreground color (not linewidth), so preserve composited rgb
             orig_rgb = snap["_rgb"]
             orig_a = float(snap["_alpha"]) if snap["_forced_alpha"] else (
                 float(orig_rgb[3]) if orig_rgb is not None and len(orig_rgb) >= 4 else 1.0
@@ -896,6 +1180,11 @@ def _vector_export_hooks(
                 _restore_gc(gc, snap)
         return orig_pdf_draw_text(self, gc, x, y, s, prop, angle, ismath=ismath, mtext=mtext)
 
+    def _pdf_draw_mathtext(self, gc, x, y, s, prop, angle):
+        if outline_text:
+            return _draw_text_outline(self, gc, x, y, s, prop, angle, ismath=True, mtext=None)
+        return orig_pdf_draw_mathtext(self, gc, x, y, s, prop, angle)
+
     def _pdf_draw_path(self, gc, path, transform, rgbFace=None):
         snap, new_face = _sanitize_gc_and_fill(gc, rgbFace, no_transparency, min_lw)
         try:
@@ -910,12 +1199,7 @@ def _vector_export_hooks(
         finally:
             _restore_gc(gc, snap)
 
-    def _pdf_draw_pc(
-        self, gc, master_transform, paths, all_transforms,
-        offsets, offset_trans, facecolors, edgecolors,
-        linewidths, linestyles, antialiaseds, urls,
-        offset_position, *, hatchcolors=None,
-    ):
+    def _sanitize_pc_arrays(facecolors, edgecolors, linewidths):
         fcs = np.asarray(facecolors, dtype=float)
         ecs = np.asarray(edgecolors, dtype=float)
         lws = np.asarray(linewidths, dtype=float)
@@ -930,6 +1214,15 @@ def _vector_export_hooks(
             has_edge = ecs.size > 0 and np.any(ecs[:, 3] > 0.0)
             if has_edge:
                 lws = np.where((lws > 0.0) & (lws < min_lw), float(min_lw), lws)
+        return fcs, ecs, lws
+
+    def _pdf_draw_pc(
+        self, gc, master_transform, paths, all_transforms,
+        offsets, offset_trans, facecolors, edgecolors,
+        linewidths, linestyles, antialiaseds, urls,
+        offset_position, *, hatchcolors=None,
+    ):
+        fcs, ecs, lws = _sanitize_pc_arrays(facecolors, edgecolors, linewidths)
         snap, _ = _sanitize_gc_and_fill(gc, None, no_transparency, min_lw)
         try:
             return orig_pdf_draw_pc(
@@ -953,10 +1246,22 @@ def _vector_export_hooks(
                 _restore_gc(gc, snap)
         return orig_pdf_draw_image(self, gc, x, y, im, transform=transform)
 
+    def _ps_draw_ps(self, ps, gc, rgbFace, *, fill=True, stroke=True):
+        snap, new_face = _sanitize_gc_and_fill(gc, rgbFace, no_transparency, min_lw)
+        try:
+            return orig_ps_draw_ps(self, ps, gc, new_face, fill=fill, stroke=stroke)
+        finally:
+            _restore_gc(gc, snap)
+
     def _ps_draw_text(self, gc, x, y, s, prop, angle, ismath=False, mtext=None):
         if outline_text:
             return _draw_text_outline(self, gc, x, y, s, prop, angle, ismath=ismath, mtext=mtext)
         return orig_ps_draw_text(self, gc, x, y, s, prop, angle, ismath=ismath, mtext=mtext)
+
+    def _ps_draw_mathtext(self, gc, x, y, s, prop, angle):
+        if outline_text:
+            return _draw_text_outline(self, gc, x, y, s, prop, angle, ismath=True, mtext=None)
+        return orig_ps_draw_mathtext(self, gc, x, y, s, prop, angle)
 
     def _ps_draw_path(self, gc, path, transform, rgbFace=None):
         snap, new_face = _sanitize_gc_and_fill(gc, rgbFace, no_transparency, min_lw)
@@ -974,37 +1279,105 @@ def _vector_export_hooks(
         finally:
             _restore_gc(gc, snap)
 
+    def _ps_draw_pc(
+        self, gc, master_transform, paths, all_transforms,
+        offsets, offset_trans, facecolors, edgecolors,
+        linewidths, linestyles, antialiaseds, urls,
+        offset_position, *, hatchcolors=None,
+    ):
+        fcs, ecs, lws = _sanitize_pc_arrays(facecolors, edgecolors, linewidths)
+        snap, _ = _sanitize_gc_and_fill(gc, None, no_transparency, min_lw)
+        try:
+            return orig_ps_draw_pc(
+                self, gc, master_transform, paths, all_transforms,
+                offsets, offset_trans, fcs, ecs, lws, linestyles,
+                antialiaseds, urls, offset_position, hatchcolors=hatchcolors,
+            )
+        finally:
+            _restore_gc(gc, snap)
+
     def _ps_draw_image(self, gc, x, y, im, transform=None):
-        if no_transparency and im is not None:
+        if im is not None and no_transparency:
             arr = np.asarray(im)
             if arr.ndim == 3 and arr.shape[2] == 4 and np.any(arr[:, :, 3] < 255):
                 rgb = _composite_uint8_rgba_on_white(arr)
                 im = np.dstack([rgb, np.full(rgb.shape[:2], 255, dtype=np.uint8)])
+
+        if compress_eps_images and im is not None:
+            # PostScript Level 3 lossless Flate + ASCII85 image stream (~100-400x smaller than hex)
+            h, w = im.shape[:2]
+            rgb_bytes = np.ascontiguousarray(im[::-1, :, :3], dtype=np.uint8).tobytes()
+            compressed = zlib.compress(rgb_bytes, level=9)
+            a85 = base64.a85encode(compressed, adobe=True, wrapcol=78).decode("ascii")
+            # Strip leading '<~' so currentfile /ASCII85Decode reads straight to '~>' EOD marker
+            if a85.startswith("<~"):
+                a85 = a85[2:]
+
+            if transform is None:
+                matrix = "1 0 0 1 0 0"
+                xscale = w / self.image_magnification
+                yscale = h / self.image_magnification
+            else:
+                matrix = " ".join(map(str, transform.frozen().to_values()))
+                xscale = 1.0
+                yscale = 1.0
+
+            self._pswriter.write(
+                f"gsave\n"
+                f"{self._get_clip_cmd(gc)}"
+                f"{x:g} {y:g} translate\n"
+                f"[{matrix}] concat\n"
+                f"{xscale:g} {yscale:g} scale\n"
+                f"/DeviceRGB setcolorspace\n"
+                f"<<\n"
+                f"  /ImageType 1\n"
+                f"  /Width {w:d}\n"
+                f"  /Height {h:d}\n"
+                f"  /BitsPerComponent 8\n"
+                f"  /Decode [0 1 0 1 0 1]\n"
+                f"  /ImageMatrix [{w:d} 0 0 -{h:d} 0 {h:d}]\n"
+                f"  /DataSource currentfile /ASCII85Decode filter /FlateDecode filter\n"
+                f">> image\n"
+                f"{a85}\n"
+                f"grestore\n"
+            )
+            return
+
         return orig_ps_draw_image(self, gc, x, y, im, transform=transform)
 
+    RendererPdf.check_gc = _pdf_check_gc
     RendererPdf.draw_text = _pdf_draw_text
+    RendererPdf.draw_mathtext = _pdf_draw_mathtext
     RendererPdf.draw_path = _pdf_draw_path
     RendererPdf.draw_markers = _pdf_draw_markers
     RendererPdf.draw_path_collection = _pdf_draw_pc
     RendererPdf.draw_image = _pdf_draw_image
 
+    RendererPS._draw_ps = _ps_draw_ps
     RendererPS.draw_text = _ps_draw_text
+    RendererPS.draw_mathtext = _ps_draw_mathtext
     RendererPS.draw_path = _ps_draw_path
     RendererPS.draw_markers = _ps_draw_markers
+    RendererPS.draw_path_collection = _ps_draw_pc
     RendererPS.draw_image = _ps_draw_image
 
     try:
         yield
     finally:
+        RendererPdf.check_gc = orig_pdf_check_gc
         RendererPdf.draw_text = orig_pdf_draw_text
+        RendererPdf.draw_mathtext = orig_pdf_draw_mathtext
         RendererPdf.draw_path = orig_pdf_draw_path
         RendererPdf.draw_markers = orig_pdf_draw_markers
         RendererPdf.draw_path_collection = orig_pdf_draw_pc
         RendererPdf.draw_image = orig_pdf_draw_image
 
+        RendererPS._draw_ps = orig_ps_draw_ps
         RendererPS.draw_text = orig_ps_draw_text
+        RendererPS.draw_mathtext = orig_ps_draw_mathtext
         RendererPS.draw_path = orig_ps_draw_path
         RendererPS.draw_markers = orig_ps_draw_markers
+        RendererPS.draw_path_collection = orig_ps_draw_pc
         RendererPS.draw_image = orig_ps_draw_image
 
 
@@ -1019,10 +1392,21 @@ def _export_tiff(fig: matplotlib.figure.Figure, out_path: Path, req: dict[str, A
     transparency_allowed = req.get("transparency_allowed", True)
     max_mb = req.get("max_file_size_mb")
 
+    # Ensure opaque white figure canvas when transparency is disallowed
+    if transparency_allowed is False:
+        fig.patch.set_alpha(None)
+        fig_fc = _composite_rgba_on_white(fig.patch.get_facecolor())
+        fig.patch.set_facecolor((1.0, 1.0, 1.0, 1.0) if fig_fc == "none" else fig_fc)
+
     # Render natively in Agg at the exact target DPI (never low-res + upsample)
-    fig.set_dpi(dpi)
-    fig.canvas.draw()
-    rgba = np.asarray(fig.canvas.buffer_rgba())
+    with matplotlib.rc_context({
+        "figure.autolayout": False,
+        "figure.constrained_layout.use": False,
+        "savefig.transparent": False,
+    }):
+        fig.set_dpi(dpi)
+        fig.canvas.draw()
+        rgba = np.asarray(fig.canvas.buffer_rgba())
 
     if transparency_allowed is False or color_mode in ("RGB", "CMYK", "Grayscale"):
         rgb = _composite_uint8_rgba_on_white(rgba)
@@ -1042,10 +1426,13 @@ def _export_tiff(fig: matplotlib.figure.Figure, out_path: Path, req: dict[str, A
     }
     img.save(out_path, **save_kwargs)
 
-    # If compression was optional (null) and uncompressed TIFF exceeds max_file_size_mb, use lossless LZW
+    # If compression was optional (null) and file exceeds max_file_size_mb, try lossless LZW then Deflate
     if compression is None and max_mb is not None:
         if out_path.stat().st_size / BYTES_PER_MB > float(max_mb):
             save_kwargs["compression"] = "tiff_lzw"
+            img.save(out_path, **save_kwargs)
+        if out_path.stat().st_size / BYTES_PER_MB > float(max_mb):
+            save_kwargs["compression"] = "tiff_adobe_deflate"
             img.save(out_path, **save_kwargs)
 
 
@@ -1057,12 +1444,15 @@ def _export_vector(fig: matplotlib.figure.Figure, out_path: Path, req: dict[str,
     min_lw = req.get("min_line_width_pt")
     min_lw_f = float(min_lw) if min_lw is not None else None
     req_dpi = req.get("dpi")
-    # Small headroom (+5%, min +4) prevents integer pixel rounding from dipping under req_dpi
-    save_dpi = max(int(math.ceil(float(req_dpi) * 1.05)), int(req_dpi) + 4) if req_dpi else 300
+    max_mb = req.get("max_file_size_mb")
+    # +6% (min +10) headroom prevents integer truncation on narrow colorbars from dipping below req_dpi
+    save_dpi = max(int(math.ceil(float(req_dpi) * 1.06)), int(req_dpi) + 10) if req_dpi else 300
 
     prepare_vector_images_and_artists(fig)
 
     rc_overrides: dict[str, Any] = {
+        "figure.autolayout": False,
+        "figure.constrained_layout.use": False,
         "savefig.bbox": None,
         "savefig.pad_inches": 0.0,
         "savefig.transparent": False,
@@ -1087,24 +1477,33 @@ def _export_vector(fig: matplotlib.figure.Figure, out_path: Path, req: dict[str,
             if isinstance(cur, (int, float)) and cur < min_lw_f:
                 rc_overrides[key] = min_lw_f
 
-    with matplotlib.rc_context(rc_overrides):
-        with _vector_export_hooks(
-            outline_text=outline_text,
-            no_transparency=no_transparency,
-            min_lw=min_lw_f,
-        ):
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                fig.savefig(
-                    out_path,
-                    format=fmt.lower(),
-                    dpi=save_dpi,
-                    bbox_inches=None,
-                    pad_inches=0.0,
-                    facecolor="white",
-                    edgecolor="none",
-                    transparent=False,
-                )
+    def _do_save(compress_eps_img: bool) -> None:
+        with matplotlib.rc_context(rc_overrides):
+            with _vector_export_hooks(
+                outline_text=outline_text,
+                no_transparency=no_transparency,
+                min_lw=min_lw_f,
+                compress_eps_images=compress_eps_img,
+            ):
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    fig.savefig(
+                        out_path,
+                        format=fmt.lower(),
+                        dpi=save_dpi,
+                        bbox_inches=None,
+                        pad_inches=0.0,
+                        facecolor="white",
+                        edgecolor="none",
+                        transparent=False,
+                    )
+
+    _do_save(compress_eps_img=False)
+
+    # If EPS contains large uncompressed hex bitmaps exceeding max_file_size_mb, re-export with
+    # PostScript Level 3 lossless Flate + ASCII85 image compression.
+    if fmt == "EPS" and max_mb is not None and out_path.stat().st_size / BYTES_PER_MB > float(max_mb):
+        _do_save(compress_eps_img=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1143,7 +1542,6 @@ def _inspect_tiff(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
             "pass": fmt_ok,
         }
 
-        # Read DPI from TIFF tags directly (ResolutionUnit: 2=inch, 3=cm)
         tags = getattr(img, "tag_v2", {})
         res_unit = tags.get(296, 2)
         dpi_info = img.info.get("dpi")
@@ -1234,7 +1632,13 @@ def _inspect_tiff(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
             has_alpha = (
                 "A" in img.mode
                 or "transparency" in img.info
-                or (extra_samples is not None and any(s in (1, 2) for s in (extra_samples if isinstance(extra_samples, (tuple, list)) else (extra_samples,))))
+                or (
+                    extra_samples is not None
+                    and any(
+                        s in (1, 2)
+                        for s in (extra_samples if isinstance(extra_samples, (tuple, list)) else (extra_samples,))
+                    )
+                )
             )
             checks["transparency"] = {
                 "required": "none",
@@ -1290,7 +1694,6 @@ def _inspect_pdf_deep_objects(reader: PdfReader) -> dict[str, Any]:
         if not isinstance(res, DictionaryObject):
             return
 
-        # Fonts
         fmap = _resolve_obj(res.get("/Font"))
         if isinstance(fmap, DictionaryObject):
             for _, fref in fmap.items():
@@ -1299,7 +1702,6 @@ def _inspect_pdf_deep_objects(reader: PdfReader) -> dict[str, Any]:
                     visited.add(oid)
                     _check_font_dict(fref)
 
-        # ExtGState transparency checks
         egs_map = _resolve_obj(res.get("/ExtGState"))
         if isinstance(egs_map, DictionaryObject):
             for k, eref in egs_map.items():
@@ -1318,7 +1720,6 @@ def _inspect_pdf_deep_objects(reader: PdfReader) -> dict[str, Any]:
                 if bm is not None and str(bm) not in ("/Normal", "/Compatible"):
                     transparency_issues.append(f"ExtGState {k} /BM={bm}")
 
-        # XObjects (Form & Image)
         xmap = _resolve_obj(res.get("/XObject"))
         if isinstance(xmap, DictionaryObject):
             for k, xref in xmap.items():
@@ -1342,7 +1743,6 @@ def _inspect_pdf_deep_objects(reader: PdfReader) -> dict[str, Any]:
                     if "/Resources" in xobj:
                         _check_resources(xobj["/Resources"])
 
-        # Patterns
         pmap = _resolve_obj(res.get("/Pattern"))
         if isinstance(pmap, DictionaryObject):
             for _, pref in pmap.items():
@@ -1354,7 +1754,6 @@ def _inspect_pdf_deep_objects(reader: PdfReader) -> dict[str, Any]:
                 if isinstance(pobj, DictionaryObject) and "/Resources" in pobj:
                     _check_resources(pobj["/Resources"])
 
-    # Check page transparency group
     pgrp = _resolve_obj(page.get("/Group"))
     if isinstance(pgrp, DictionaryObject) and str(pgrp.get("/S", "")) == "/Transparency":
         transparency_issues.append("Page /Group /Transparency")
@@ -1362,8 +1761,12 @@ def _inspect_pdf_deep_objects(reader: PdfReader) -> dict[str, Any]:
     if "/Resources" in page:
         _check_resources(page["/Resources"])
 
-    # Parse content streams (page + invoked Form XObjects) to track stroked linewidths
-    def _parse_stream(stream_obj: Any, resources: Any, init_ctm: tuple[float, float, float, float] = (1.0, 0.0, 0.0, 1.0), init_lw: float = 1.0) -> None:
+    def _parse_stream(
+        stream_obj: Any,
+        resources: Any,
+        init_ctm: tuple[float, float, float, float] = (1.0, 0.0, 0.0, 1.0),
+        init_lw: float = 1.0,
+    ) -> None:
         try:
             cs = ContentStream(stream_obj, reader)
         except Exception:
@@ -1387,9 +1790,7 @@ def _inspect_pdf_deep_objects(reader: PdfReader) -> dict[str, Any]:
 
         def _ctm_scale(m):
             a, b, c, d = m
-            sx = math.hypot(a, b)
-            sy = math.hypot(c, d)
-            return min(sx, sy)
+            return min(math.hypot(a, b), math.hypot(c, d))
 
         for operands, operator in cs.operations:
             op = operator.decode("latin-1") if isinstance(operator, bytes) else str(operator)
@@ -1475,11 +1876,8 @@ def _inspect_pdf(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
 
     reader = PdfReader(str(file_path))
     deep = _inspect_pdf_deep_objects(reader)
-
-    # Check if vector content was illegally rasterized into a single bitmap
     has_vector_drawings = len(drawings) > 0
 
-    # Fonts check
     fonts_req = req.get("fonts")
     if fonts_req is not None:
         req_mode = str(fonts_req).lower()
@@ -1517,7 +1915,6 @@ def _inspect_pdf(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
                 measured_str = f"{total_fonts} font(s), {len(extracted_text)} text chars"
             checks["fonts"] = {"required": "outline", "measured": measured_str, "pass": ok}
 
-    # Minimum line width check (combine PyMuPDF drawings + pypdf content stream)
     if req.get("min_line_width_pt") is not None:
         req_lw = float(req["min_line_width_pt"])
         fitz_lws = [
@@ -1541,7 +1938,6 @@ def _inspect_pdf(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
                 "pass": has_vector_drawings,
             }
 
-    # Transparency check
     if req.get("transparency_allowed") is False:
         issues = list(deep["transparency_issues"])
         for d in drawings:
@@ -1559,7 +1955,6 @@ def _inspect_pdf(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
             "pass": len(issues) == 0,
         }
 
-    # Embedded raster bitmap effective DPI check (included when PDF has embedded images)
     if images_info and req.get("dpi") is not None:
         eff_dpis: list[float] = []
         for info in images_info:
@@ -1595,7 +1990,6 @@ def _inspect_eps(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
     text = file_path.read_bytes().decode("latin-1")
     lines = text.splitlines()
 
-    # Single-page check
     page_comments = [ln for ln in lines if ln.startswith("%%Page:")]
     n_pages = len(page_comments) if page_comments else 1
     checks["format"] = {
@@ -1604,7 +1998,6 @@ def _inspect_eps(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
         "pass": actual_fmt == "EPS" and n_pages == 1,
     }
 
-    # Bounding box -> width_mm, height_mm
     bbox = None
     for prefix in ("%%HiResBoundingBox:", "%%BoundingBox:"):
         for ln in lines:
@@ -1646,25 +2039,30 @@ def _inspect_eps(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
             "pass": height_mm > 0,
         }
 
-    # Strip out PostScript comment lines and hex image data for operator scanning
+    # Strip comment lines, hex image payloads, and ASCII85 (~>) image payloads
     body_lines: list[str] = []
     in_image_hex = False
+    in_image_a85 = False
     for ln in lines:
         s = ln.strip()
+        if in_image_a85:
+            if "~>" in s:
+                in_image_a85 = False
+            continue
         if in_image_hex:
-            # Hex lines contain only hex digits; exit when non-hex line arrives
             if s and all(c in "0123456789abcdefABCDEF" for c in s):
                 continue
             in_image_hex = False
         if s.startswith("%"):
             continue
         body_lines.append(s)
-        if re.search(r"\b(colorimage|image|imagemask)\b", s):
+        if re.search(r">>\s*image\b", s):
+            in_image_a85 = True
+        elif re.search(r"\b(colorimage|imagemask)\b", s) or re.search(r"\bimage$", s):
             in_image_hex = True
 
     body_text = "\n".join(body_lines)
 
-    # Fonts inspection
     font_types = [int(m) for m in re.findall(r"/FontType\s+(\d+)\s+def", body_text)]
     has_definefont = bool(re.search(r"\bdefinefont\b", body_text))
     has_findfont = bool(re.search(r"\b(findfont|selectfont)\b", body_text))
@@ -1702,20 +2100,15 @@ def _inspect_eps(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
                 measured_str = f"fonts={font_types}, findfont={has_findfont}, text_show={has_text_show}"
             checks["fonts"] = {"required": "outline", "measured": measured_str, "pass": ok}
 
-    # Stroked line width inspection in EPS (tracks gsave/grestore, scale, setlinewidth, stroke)
     if req.get("min_line_width_pt") is not None:
         req_lw = float(req["min_line_width_pt"])
         stroked_lws: list[float] = []
         state_stack: list[tuple[float, float]] = []
         cur_lw = 1.0
         cur_scale = 1.0
-        # Inside /o { ... } bind def marker macro, stroke occurs at global scale 1.0
         for ln in body_lines:
-            # Handle lines that may have multiple PS commands
             tokens = ln.split()
-            i = 0
-            while i < len(tokens):
-                tok = tokens[i]
+            for i, tok in enumerate(tokens):
                 if tok == "gsave":
                     state_stack.append((cur_lw, cur_scale))
                 elif tok == "grestore":
@@ -1737,7 +2130,6 @@ def _inspect_eps(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
                     eff = cur_lw * cur_scale
                     if eff > 0.0:
                         stroked_lws.append(eff)
-                i += 1
         if stroked_lws:
             min_measured = min(stroked_lws)
             checks["min_line_width_pt"] = {
@@ -1752,7 +2144,6 @@ def _inspect_eps(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
                 "pass": has_vector_ops,
             }
 
-    # Transparency check (pure PostScript has none; verify no GS/pdfmark opacity extensions)
     if req.get("transparency_allowed") is False:
         trans_hits = re.findall(
             r"(\.setopacityalpha|\.setshapealpha|SetTransparency|alphaimage|/ca\b|/CA\b)",
@@ -1764,7 +2155,7 @@ def _inspect_eps(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
             "pass": len(trans_hits) == 0,
         }
 
-    # Embedded raster bitmap effective DPI in EPS (if colorimage/image present)
+    # Embedded raster bitmap effective DPI in EPS (supports both hex colorimage and PS3 image dict)
     if req.get("dpi") is not None and re.search(r"\b(colorimage|image)\b", body_text):
         eff_dpis: list[float] = []
         last_scale: tuple[float, float] | None = None
@@ -1772,9 +2163,10 @@ def _inspect_eps(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
             m_sc = re.match(r"^([+-]?\d*\.?\d+)\s+([+-]?\d*\.?\d+)\s+scale$", ln)
             if m_sc:
                 last_scale = (abs(float(m_sc.group(1))), abs(float(m_sc.group(2))))
+                continue
+            # Form 1: Matplotlib hex colorimage: `W H 8 [ W 0 0 -H 0 H ]`
             m_img = re.match(r"^(\d+)\s+(\d+)\s+(\d+)\s+\[", ln)
             if m_img and last_scale is not None:
-                # Confirm a colorimage/image follows within next 6 lines
                 lookahead = "\n".join(body_lines[idx : idx + 6])
                 if re.search(r"\b(colorimage|image)\b", lookahead):
                     pw, ph = float(m_img.group(1)), float(m_img.group(2))
@@ -1782,6 +2174,19 @@ def _inspect_eps(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
                     sy_in = last_scale[1] / PT_PER_INCH
                     if sx_in > 1e-6 and sy_in > 1e-6:
                         eff_dpis.append(min(pw / sx_in, ph / sy_in))
+                continue
+            # Form 2: PostScript Level 3 image dict: `<< /ImageType 1 /Width W /Height H ... >> image`
+            if ln == "<<" and last_scale is not None:
+                block = "\n".join(body_lines[idx : idx + 12])
+                if re.search(r">>\s*image\b", block):
+                    mw = re.search(r"/Width\s+(\d+)", block)
+                    mh = re.search(r"/Height\s+(\d+)", block)
+                    if mw and mh:
+                        pw, ph = float(mw.group(1)), float(mh.group(1))
+                        sx_in = last_scale[0] / PT_PER_INCH
+                        sy_in = last_scale[1] / PT_PER_INCH
+                        if sx_in > 1e-6 and sy_in > 1e-6:
+                            eff_dpis.append(min(pw / sx_in, ph / sy_in))
         if eff_dpis:
             min_eff = min(eff_dpis)
             req_dpi = float(req["dpi"])
@@ -1822,7 +2227,6 @@ def run_preflight(file_path: str | Path, req: dict[str, Any]) -> dict[str, Any]:
             "height_mm": {"required": f"<= {req.get('max_height_mm')}", "measured": None, "pass": False},
         }
 
-    # Always check file size (1 MB = 1024 * 1024 bytes)
     size_mb = path.stat().st_size / BYTES_PER_MB
     max_mb = req.get("max_file_size_mb")
     if max_mb is not None:
@@ -1852,11 +2256,13 @@ def run_preflight(file_path: str | Path, req: dict[str, Any]) -> dict[str, Any]:
 
 def _load_figure_from_script(script_path: Path) -> matplotlib.figure.Figure:
     script_dir = str(script_path.parent.resolve())
+    prev_cwd = os.getcwd()
     inserted = False
     if script_dir not in sys.path:
         sys.path.insert(0, script_dir)
         inserted = True
     try:
+        os.chdir(script_dir)
         spec = importlib.util.spec_from_file_location("_user_plot_module", str(script_path))
         if spec is None or spec.loader is None:
             raise RuntimeError(f"Cannot load plotting script: {script_path}")
@@ -1869,6 +2275,7 @@ def _load_figure_from_script(script_path: Path) -> matplotlib.figure.Figure:
             raise TypeError(f"make_figure() must return a matplotlib.figure.Figure, got {type(fig).__name__}")
         return fig
     finally:
+        os.chdir(prev_cwd)
         if inserted and script_dir in sys.path:
             sys.path.remove(script_dir)
 
@@ -1888,23 +2295,23 @@ def export_artwork(
     out_artwork = output_dir / req["file_name"]
     out_preflight = output_dir / "preflight.json"
 
-    # Snapshot rcParams so repeated in-process calls don't leak plotting script overrides
     orig_rc = matplotlib.rcParams.copy()
     fig = None
     try:
         fig = _load_figure_from_script(plot_file)
 
-        # 1. Resize to exact width_mm & reflow to guarantee zero clipping
+        # 1. Resize to exact width_mm & reflow legends/titles/axes to guarantee zero clipping
         dpi_floor = int(round(float(req["dpi"]))) if (fmt == "TIFF" and req.get("dpi")) else None
         fit_figure_to_target(
             fig,
             width_mm=float(req["width_mm"]),
             max_height_mm=float(req["max_height_mm"]) if req.get("max_height_mm") is not None else None,
+            fmt=fmt,
             dpi_for_pixel_floor=dpi_floor,
         )
 
-        # 2. Flatten transparency if disallowed
-        if req.get("transparency_allowed") is False:
+        # 2. For vector formats, flatten transparency at artist level (TIFF composites natively in Agg)
+        if fmt in ("PDF", "EPS") and req.get("transparency_allowed") is False:
             flatten_figure_transparency(fig)
 
         # 3. Enforce minimum line width for vector formats
