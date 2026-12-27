@@ -8,6 +8,7 @@ import hashlib
 from importlib.metadata import PackageNotFoundError, version
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -197,11 +198,17 @@ def export_pdf(pptx_path, pdf_path):
         )
         renderer = "LibreOffice"
     elif shutil.which("powershell.exe"):
-        script = Path(__file__).with_name("export_powerpoint.ps1")
+        ps_cmd = (
+            "$ErrorActionPreference='Stop';"
+            "$p=New-Object -ComObject PowerPoint.Application;$d=$null;"
+            "try{$d=$p.Presentations.Open($env:SLIDE_IN_PPTX,-1,0,0);$d.SaveAs($env:SLIDE_OUT_PDF,32)}"
+            "finally{if($null -ne $d){$d.Close();[void][Runtime.InteropServices.Marshal]::ReleaseComObject($d)}"
+            "[void][Runtime.InteropServices.Marshal]::ReleaseComObject($p)}"
+        )
+        env = dict(os.environ, SLIDE_IN_PPTX=str(pptx_path), SLIDE_OUT_PDF=str(pdf_path))
         process = subprocess.run(
-            ["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(script),
-             str(pptx_path), str(pdf_path)],
-            capture_output=True, text=True, timeout=180,
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
+            capture_output=True, text=True, timeout=180, env=env,
         )
         renderer = "Microsoft PowerPoint"
     else:

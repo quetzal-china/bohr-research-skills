@@ -6,7 +6,7 @@ from pathlib import Path
 SKILL = Path(__file__).resolve().parents[1] / "skill"
 REQUIRED = {
     "SKILL.md", "SUBMISSION.md", "GITHUB_URL.txt", "slide_adapter.py",
-    "requirements.txt", "export_powerpoint.ps1", "plan-example.json", "source-example.txt",
+    "requirements.txt", "plan-example.json", "source-example.txt",
 }
 
 
