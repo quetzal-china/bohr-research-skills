@@ -41,8 +41,9 @@ description: Appraise scientific literature against an explicit target claim acr
 
 ## 4. 一步契约自检与交付
 
-交付前运行确定性输出审计，校验契约、严格 JSON、零占位符并检查未定位判断警告；若退出码为 1，按 `fix_items` 一轮定点修复：
+交付前运行确定性输出审计，校验契约、严格 JSON、零占位符并检查关键项降级门控、仅摘要待核区分与未定位判断警告；若退出码为 1，按 `fix_items` 一轮定点修复：
 ```sh
+python /skills/weekly-skill/scripts/calibrate_quality.py --input /app/output/result.json
 python /skills/weekly-skill/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input/materials
 ```
 最终报告先答**哪些结论可用、哪些须降级、什么证据会改变判断**，再交逐项评价表与候选清单。详见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md)。
