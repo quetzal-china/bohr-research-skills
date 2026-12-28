@@ -19,3 +19,5 @@
 - **公开示例重放**（NOAA GML 2026-11-19 三图，`examples/`）：主图 CO₂ 两系列 140 个原表参照位置均有唯一图像读数；红点核心估读纵轴 MAE 约 0.014 ppm（同列色像素均值约 0.036 ppm），黑点分别为 0.013 与 0.009 ppm（诚实记录退步区间）。同模板迁至 CH₄、N₂O 两图各匹配 106/112 个位置，未匹配项均保留缺口不填值。
 - **本地单元测试与故障注入验证**：通过 `pytest -v -p no:cacheprovider tests` 验证反转对数标定、2 刻度歧义拒判、断轴隔离、纵轴反向匹配拦截、单位不匹配拦截、图外像素拒收、冻结真实读数重放，以及新增 `inspect_inputs.py`（PNG 尺寸/表统计/缺失像素预警）与 `audit_output.py`（篡改 `case_id`、缺失必填键、非法 `NaN`、残留 `TODO` 占位符均准确返回 exit code `1`）。
 - **诚实边界**：以上为本地确定性测试与公开示例重放结果，不含平台隐藏测试集成绩；真实 Base Agent vs Skill Agent 增益以赛事 Harbor 评测结果为准。
+
+- **Round-4 对抗性加固验证（`tests/test_r4_hardening.py`）**：`inspect_inputs.py` 新增双纵轴（`dual_y_cues`）、对数坐标轴（`log_axis_cues`）、未标注类型的 `±` 误差棒（SD/SEM/95% CI 区分）、子图字母与 OCR 字符替换嫌疑（`1O.5`）自动预警，`references/RUBRIC_AND_CHECKLIST.md` 补充边缘案例核对表。

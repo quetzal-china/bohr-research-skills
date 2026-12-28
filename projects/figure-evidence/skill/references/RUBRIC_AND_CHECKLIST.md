@@ -52,3 +52,13 @@ Illustrative `audit_output.py` JSON response on pass:
   "metrics": {"located_items": 1, "unlocated_items": 0, "missing_unit_items": 0, "placeholders": 0, "material_images": 1}
 }
 ```
+
+## Adversarial Edge-Case Checklist (Round-4 Hardening)
+
+| Adversarial Trap | Detection Cue (`inspect_inputs.py`) | Required Handling |
+| --- | --- | --- |
+| **Dual-y axis misreading** | `dual_y_cues=true` (`left/right axis`, `twinx`) | Explicitly map each curve/legend color to its assigned left or right axis and unit before quoting any value. |
+| **Log-scale linear interpolation** | `log_axis_cues=true` (power-of-10 ticks or `log10`) | Read values on log scale; never linearly bisect between `10^1` and `10^2` (midpoint is `10^1.5 ≈ 31.6`, not `55`). |
+| **Unlabeled error bars (`±`)** | `unlabeled_plusminus_cues=true` | Never assume `±` means `SD` or `95% CI`; check caption/methods and mark `error_bar_type: unknown` if unspecified. |
+| **OCR digit-swap / sign-drop** | `ocr_digit_swap_suspects` (`1O.5`, `l.2`) or `−` vs `-` | Re-inspect original pixel/vector region directly before reporting any value. |
+| **Panel-letter vs table mismatch** | `panel_mentions` vs `text_decimals_not_in_tables` | Cross-verify every panel letter `(a)/(b)` and decimal against the companion table and caption; flag discrepancies explicitly. |

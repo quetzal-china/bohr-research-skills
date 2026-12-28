@@ -11,6 +11,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import re
 import struct
 import sys
@@ -30,6 +31,12 @@ UNIT_RE = re.compile(
     r"\b(?:mV|V|kV|mA|A|uA|µA|nm|µm|um|mm|cm|m|ppm|ppb|ppt|mg/L|µg/mL|ug/mL|g/L|"
     r"mol/L|mM|µM|uM|nM|Hz|kHz|MHz|GHz|cm-1|cm\^-1|eV|keV|MeV|K|°C|degC|s|ms|min|h|hr|%|wt%|vol%)\b"
 )
+LOG_AXIS_RE = re.compile(r"(?:\blog(?:10|2)?\b|10\^[-+]?\d+|10[-−+]\d+|\b1e[-+]?\d+\b|对数坐标)", re.I)
+DUAL_Y_RE = re.compile(r"(?:\b(?:secondary|right|left)\s+(?:y[- ]?)?axis\b|\bdual[- ]?y\b|\btwinx\b|双纵轴|右纵轴|次坐标轴)", re.I)
+ERRBAR_LABEL_RE = re.compile(r"\b(?:SD|SEM|S\.E\.M\.|S\.D\.|SE|95%\s*CI|CI\s*95%?|IQR|interquartile|standard\s+(?:deviation|error))\b|标准差|标准误|置信区间", re.I)
+PLUSMINUS_RE = re.compile(r"\d+(?:\.\d+)?\s*(?:±|\+/-)\s*\d+(?:\.\d+)?")
+PANEL_RE = re.compile(r"\b(?:panel\s*[A-Za-z]|\([a-z]\)|Fig(?:ure)?\.?\s*\d+[a-z])\b", re.I)
+OCR_SWAP_RE = re.compile(r"\b\d+[OlI]\d*\b|\b[OlI]\d+\.\d+\b")
 
 
 def _sha256_prefix(path: Path) -> str:
@@ -180,7 +187,20 @@ def inspect_svg(path: Path) -> dict[str, Any]:
     info["primitive_counts"] = {k: tags[k] for k in ("path", "line", "circle", "rect", "polyline", "polygon", "text") if tags[k]}
     info["text_labels_sample"] = texts[:35]
     info["numeric_tick_candidates"] = numeric_ticks[:30]
-    info["detected_units"] = sorted(set(UNIT_RE.findall(" ".join(texts))))[:20]
+    joined_txt = " ".join(texts)
+    info["detected_units"] = sorted(set(UNIT_RE.findall(joined_txt)))[:20]
+    # Detect log-scale ticks (geometric progression of powers of 10 or explicit log labels)
+    pow10 = []
+    for t in numeric_ticks:
+        try:
+            v = float(t.replace("\u2212", "-"))
+            if v > 0 and abs(round(math.log10(v)) - math.log10(v)) < 1e-6:
+                pow10.append(round(math.log10(v)))
+        except ValueError:
+            pass
+    info["log_axis_cues"] = bool(LOG_AXIS_RE.search(joined_txt) or len(set(pow10)) >= 3)
+    # Detect dual-y cues from text or right-side vertical axis ticks
+    info["dual_y_cues"] = bool(DUAL_Y_RE.search(joined_txt))
     return info
 
 
@@ -269,7 +289,13 @@ def inspect_text(path: Path) -> tuple[dict[str, Any], list[str]]:
         "chars": len(raw),
         "sha256_16": _sha256_prefix(path),
         "figure_mentions": sorted({m.group(0) for m in CAPTION_RE.finditer(raw)})[:30],
+        "panel_mentions": sorted({m.group(0) for m in PANEL_RE.finditer(raw)})[:20],
         "detected_units": sorted(set(UNIT_RE.findall(raw)))[:20],
+        "log_axis_cues": bool(LOG_AXIS_RE.search(raw)),
+        "dual_y_cues": bool(DUAL_Y_RE.search(raw)),
+        "error_bar_types": sorted({m.group(0).strip() for m in ERRBAR_LABEL_RE.finditer(raw)})[:10],
+        "unlabeled_plusminus_cues": bool(PLUSMINUS_RE.search(raw) and not ERRBAR_LABEL_RE.search(raw)),
+        "ocr_digit_swap_suspects": sorted(set(OCR_SWAP_RE.findall(raw)))[:10],
     }
     if path.suffix.lower() == ".json":
         try:
@@ -351,6 +377,15 @@ def inspect_dir(root: Path) -> dict[str, Any]:
         warnings.append("no_csv_or_tsv_tables_found: check JSON/text/markdown for embedded tables")
     if unmatched_text_decimals:
         warnings.append(f"text_decimals_absent_from_tables: {unmatched_text_decimals[:10]} — verify directly against plot/captions")
+    if any(f.get("dual_y_cues") for f in files_out):
+        warnings.append("dual_y_axis_detected: verify each curve/series is read against its assigned left vs right y-axis")
+    if any(f.get("log_axis_cues") for f in files_out):
+        warnings.append("log_axis_detected: read values on log scale (never interpolate linearly between log decades)")
+    if any(f.get("unlabeled_plusminus_cues") for f in files_out):
+        warnings.append("unlabeled_error_bar_type: +/- values found without explicit SD vs SEM vs 95% CI definition")
+    ocr_swaps = sorted({tok for f in files_out for tok in f.get("ocr_digit_swap_suspects", [])})
+    if ocr_swaps:
+        warnings.append(f"ocr_digit_swap_suspects: {ocr_swaps[:8]} — inspect original figure/table image")
 
     return {
         "input_root": str(root),
