@@ -28,4 +28,4 @@ Run publication preflight on the SVG (`units`, truncated bar axis, red+green col
 `python /skills/weekly-skill/scripts/preflight_figure.py /app/output/figure.svg --data /input/data.csv --out /app/work/preflight.json`
 Spot-check representative marks, caption-to-plot stat agreement, and font embedding/clipping on rendered export (PDF/PNG if tools exist).
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
-Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Domain/plot checks emit `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Domain/plot checks emit `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) and [EDGE_CASE_PLAYBOOK.md](references/EDGE_CASE_PLAYBOOK.md).
