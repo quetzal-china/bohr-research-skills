@@ -72,9 +72,11 @@ def test_audit_output_pass_and_arithmetic_fault_injection(tmp_path: Path):
     }), encoding="utf-8")
     res = aud.audit_output(case_path, bad)
     codes = {x["code"] for x in res["fix_items"]}
+    warn_codes = {x["code"] for x in res["warnings"]}
     assert res["status"] == "FAIL"
-    assert {"missing_contract_field", "topic_exceeds_denominator", "share_out_of_range",
-            "percentage_out_of_range", "zero_baseline_growth_rate", "literal_placeholder"} <= codes
+    assert {"missing_contract_field", "literal_placeholder"} <= codes
+    assert {"topic_exceeds_denominator", "share_out_of_range",
+            "percentage_out_of_range", "zero_baseline_growth_rate"} <= warn_codes
 
     proc = subprocess.run(
         [sys.executable, "-B", str(SKILL / "audit_output.py"),

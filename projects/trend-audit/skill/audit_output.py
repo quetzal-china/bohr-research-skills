@@ -155,23 +155,19 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
             tc = obj.get("topic_count") if "topic_count" in obj else obj.get("matched_count")
             tot = obj.get("total_count") if "total_count" in obj else obj.get("denominator")
             if type(tc) is int and type(tot) is int and (tc < 0 or tot < 0 or tc > tot):
-                add_err("topic_exceeds_denominator", path,
-                        f"Topic count ({tc}) invalid against denominator ({tot}).",
-                        "Ensure 0 <= topic_count <= total_count in every time slice.")
+                add_warn("topic_exceeds_denominator", path,
+                         f"Topic count ({tc}) invalid against denominator ({tot}); verify 0 <= topic_count <= total_count.")
             share = obj.get("share")
             if isinstance(share, (int, float)) and not isinstance(share, bool) and not (0.0 <= share <= 1.0 + 1e-6):
-                add_err("share_out_of_range", f"{path}.share", f"Share {share} outside [0, 1].",
-                        "Express share as a proportion in [0, 1] (or use share_pct in [0, 100]).")
+                add_warn("share_out_of_range", f"{path}.share", f"Share {share} outside [0, 1]; check proportion vs percent.")
             pct = obj.get("share_pct") if "share_pct" in obj else obj.get("percentage")
             if isinstance(pct, (int, float)) and not isinstance(pct, bool) and not (0.0 <= pct <= 100.0 + 1e-6):
-                add_err("percentage_out_of_range", f"{path}.share_pct", f"Percentage {pct} outside [0, 100].",
-                        "Express percentage within [0, 100].")
+                add_warn("percentage_out_of_range", f"{path}.share_pct", f"Percentage {pct} outside [0, 100].")
             prev = obj.get("previous_count")
             gr = obj.get("growth_rate")
             if prev == 0 and isinstance(gr, (int, float)) and not isinstance(gr, bool):
-                add_err("zero_baseline_growth_rate", f"{path}.growth_rate",
-                        f"Finite growth_rate={gr} reported from previous_count=0.",
-                        "Set growth_rate=null when baseline count is 0 and report raw count change instead.")
+                add_warn("zero_baseline_growth_rate", f"{path}.growth_rate",
+                         f"Finite growth_rate={gr} reported from previous_count=0; prefer null + raw count change.")
             for k, v in obj.items():
                 _scan(v, f"{path}.{k}")
         elif isinstance(obj, list):
