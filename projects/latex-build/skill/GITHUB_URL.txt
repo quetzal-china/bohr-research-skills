@@ -1,1 +1,1 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/fedee2ca33f4592c90b11e094c9fc1a921db0a6b/projects/latex-build
+https://github.com/quetzal-china/bohr-research-skills/tree/fff3bf896bd535d0431ac65112a51b851b95c164/projects/latex-build
