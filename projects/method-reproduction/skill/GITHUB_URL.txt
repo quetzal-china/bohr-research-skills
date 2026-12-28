@@ -1,2 +1,2 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/method-reproduction
+https://github.com/quetzal-china/bohr-research-skills/tree/f8ad736c7e04b0c152becbddb2fecacdabaf586e/projects/method-reproduction
 SKILL.md
