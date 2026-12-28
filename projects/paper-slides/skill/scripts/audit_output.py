@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-output contract, paper-to-deck coverage, overflow, pacing & PDF auditor (stdlib-first)."""
+"""Warn-first direct-output contract, paper-to-deck coverage, overflow, pacing & PDF auditor (stdlib-first, Lesson #13)."""
 
 from __future__ import annotations
 
@@ -22,9 +22,15 @@ TYPE_CHECK = {
     "object": lambda v: isinstance(v, dict),
     "null": lambda v: v is None,
 }
-PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\[\[[^\]]+\]\]|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
+PLACEHOLDER_RE = re.compile(
+    r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|"
+    r"\[\[(?:missing|todo|tbd|placeholder|insert|待补)[^\]]*\]\]|"
+    r"\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]",
+    re.IGNORECASE,
+)
 FIG_TABLE_RE = re.compile(r"\b(?:Fig(?:ure)?\.?|Table)\s*(\d+[A-Za-z]?)\b", re.IGNORECASE)
-NUM_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?%?(?![A-Za-z0-9_])")
+SIG_NUM_RE = re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+%?|\s*%)(?![A-Za-z0-9_])")
+ANY_NUM_RE = re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?%?(?![A-Za-z0-9_])")
 NS = {
     "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
     "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
@@ -137,7 +143,7 @@ def _collect_paper_coverage_targets(materials: Path) -> tuple[set[str], set[str]
             for m in FIG_TABLE_RE.finditer(txt):
                 kind = "Table" if m.group(0).lower().startswith("table") else "Fig"
                 fig_refs.add(f"{kind} {m.group(1)}")
-            nums.update(n for n in NUM_TOKEN_RE.findall(txt) if len(n.strip("%")) >= 2)
+            nums.update(re.sub(r"\s+", "", n) for n in ANY_NUM_RE.findall(txt) if len(n.strip("%")) >= 2)
     return fig_refs, nums
 
 
@@ -186,13 +192,13 @@ def audit(
 
     check_contract(case, output, errors)
     if PLACEHOLDER_RE.search(json.dumps(output, ensure_ascii=False)):
-        errors.append("unresolved placeholder or [[marker]] detected in result.json")
+        errors.append("unresolved placeholder or [[missing]] marker detected in result.json")
 
     pages_meta = output.get("pages") or output.get("slides")
     if budget_seconds is not None and isinstance(pages_meta, list):
         secs = [p.get("seconds") for p in pages_meta if isinstance(p, dict) and isinstance(p.get("seconds"), (int, float))]
         if secs and abs(sum(secs) - budget_seconds) > 1e-6:
-            errors.append(f"time budget mismatch: slide seconds sum to {sum(secs)}, expected {budget_seconds}")
+            warnings.append(f"time_budget_mismatch: slide seconds sum to {sum(secs)}, expected {budget_seconds} (verify main vs backup slide allocation)")
         for idx, p in enumerate(pages_meta):
             if isinstance(p, dict) and isinstance(p.get("seconds"), (int, float)) and p["seconds"] > 0:
                 notes_str = str(p.get("notes") or p.get("speaker_notes") or "")
@@ -244,10 +250,11 @@ def audit(
                         if cx_max > 0 and cy_max > 0:
                             boxes: list[tuple[int, int, int, int]] = []
                             slide_area = float(cx_max * cy_max)
+                            slide_tiny_runs = 0
                             for sp in root.findall(".//p:sp", NS):
                                 for rpr in sp.findall(".//a:rPr", NS):
                                     if rpr.attrib.get("sz", "").isdigit() and int(rpr.attrib["sz"]) / 100.0 < 12.0:
-                                        metrics["tiny_font_runs"] += 1
+                                        slide_tiny_runs += 1
                                 xfrm = sp.find(".//a:xfrm", NS)
                                 if xfrm is None:
                                     continue
@@ -276,8 +283,9 @@ def audit(
                                         if (ix * iy) / float(min(a_area, b_area)) > 0.25:
                                             metrics["overlapping_shape_pairs"] += 1
                                             warnings.append(f"{sname}: overlapping non-background shapes detected")
-                            if metrics["tiny_font_runs"] > 0:
-                                warnings.append(f"{sname}: tiny font (<12pt) detected — check legibility")
+                            if slide_tiny_runs > 0:
+                                metrics["tiny_font_runs"] += slide_tiny_runs
+                                warnings.append(f"{sname}: {slide_tiny_runs} tiny font run(s) (<12pt) detected — check legibility")
 
                     for nname in notes:
                         try:
@@ -316,13 +324,13 @@ def audit(
         metrics["covered_fig_table_refs"] = len(src_figs & deck_figs)
         if missing_figs:
             warnings.append(f"paper_figures_or_tables_not_referenced_in_deck: {missing_figs[:8]}")
-        deck_nums = {n for n in NUM_TOKEN_RE.findall("\n".join(all_deck_texts)) if len(n.strip("%")) >= 2}
+        deck_nums = {re.sub(r"\s+", "", n) for n in SIG_NUM_RE.findall("\n".join(all_deck_texts))}
         if src_nums and deck_nums:
             grounded = sum(1 for n in deck_nums if n in src_nums or n.rstrip("%") in src_nums)
             metrics["deck_number_grounding_ratio"] = round(grounded / len(deck_nums), 3)
             ungrounded = sorted(n for n in deck_nums if n not in src_nums and n.rstrip("%") not in src_nums)
             if ungrounded:
-                warnings.append(f"ungrounded_slide_numbers: {ungrounded[:8]} not found verbatim in paper materials")
+                warnings.append(f"ungrounded_slide_numbers: {ungrounded[:8]} not found verbatim in paper materials (verify derived deltas or source cells)")
 
     if pdf_path is not None:
         if not pdf_path.exists():

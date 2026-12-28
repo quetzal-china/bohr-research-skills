@@ -59,8 +59,8 @@ def test_audit_output_catches_budget_placeholder_and_missing_notes(tmp_path):
     )
     assert r.returncode == 1
     rep = json.loads(r.stdout)
-    assert any("time budget" in e for e in rep["errors"])
     assert any("placeholder" in e for e in rep["errors"])
+    assert any("time_budget_mismatch" in w for w in rep["warnings"])
     assert any("missing_speaker_notes" in w for w in rep["warnings"])
 
 
