@@ -119,9 +119,20 @@ def load_and_prepare(csv_path: str, design_path: str) -> PreparedData:
     target_group_set = set(target_groups)
 
     paired = bool(design.get("paired", False))
-    error_bar = str(design["error_bar"]).strip().upper()
-    if error_bar not in {"SD", "SEM", "CI95"}:
-        raise ValueError(f"Unsupported error_bar: {error_bar!r}")
+    raw_eb = str(design["error_bar"]).strip().upper().replace(" ", "")
+    eb_aliases = {
+        "SD": "SD",
+        "STD": "SD",
+        "SEM": "SEM",
+        "SE": "SEM",
+        "CI95": "CI95",
+        "95%CI": "CI95",
+        "95CI": "CI95",
+        "CI": "CI95",
+    }
+    if raw_eb not in eb_aliases:
+        raise ValueError(f"Unsupported error_bar: {design['error_bar']!r}")
+    error_bar = eb_aliases[raw_eb]
 
     scale = str(design["scale"]).strip().lower()
     if scale not in {"linear", "log"}:
@@ -336,8 +347,8 @@ def _compute_y_limits_and_ticks(data: PreparedData) -> Tuple[float, float, Optio
         pad_top = 0.14 * span
         pad_bot = 0.11 * span
         y_hi = y_max + pad_top
-        # Anchor at 0 when positive values are close to 0 yet clear of bottom spine
-        if y_min >= 0.03 * span and y_min <= 0.45 * span:
+        # Anchor at 0 only when positive values clear the bottom spine safely before margin freeze
+        if y_min >= 0.08 * span and y_min <= 0.45 * span:
             y_lo = 0.0
         else:
             y_lo = y_min - pad_bot
@@ -457,6 +468,34 @@ def _configure_matplotlib_style() -> None:
     plt.rcParams["axes.unicode_minus"] = False
 
 
+def _ensure_arial_in_svg(svg_path: str) -> None:
+    """Ensure every SVG CSS font-family declaration lists 'Arial' first (Linux mathtext safety)."""
+    with open(svg_path, "r", encoding="utf-8") as fh:
+        content = fh.read()
+
+    def _fix_ff(match: re.Match) -> str:
+        val = match.group(1)
+        if "arial" in val.lower():
+            return match.group(0)
+        return f"font-family: 'Arial', {val}"
+
+    def _fix_font_shorthand(match: re.Match) -> str:
+        prefix, val = match.group(1), match.group(2)
+        if "arial" in val.lower():
+            return match.group(0)
+        return f"{prefix}'Arial', {val}"
+
+    fixed = re.sub(r"font-family:\s*([^;\"]+)", _fix_ff, content)
+    fixed = re.sub(
+        r"(font:\s*(?:[a-z]+\s+)*[0-9.]+(?:px|pt)\s+)([^;\"]+)",
+        _fix_font_shorthand,
+        fixed,
+    )
+    if fixed != content:
+        with open(svg_path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(fixed)
+
+
 def _visible_ytick_artists(ax, y_lo: float, y_hi: float):
     """Return ONLY major y-tick text artists whose tick lies inside [y_lo, y_hi]."""
     if ax.get_yscale() == "log":
@@ -499,36 +538,47 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
 
     y_lo, y_hi, major_ticks, use_sci_log = _compute_y_limits_and_ticks(data)
 
-    # Candidate x-tick presentation strategies (prefer unwrapped verbatim labels first)
+    # Candidate x-tick presentation strategies:
+    # Prefer horizontal single-line verbatim, then vertical (rot=90) single-line verbatim so
+    # strict AABB non-overlap holds with zero multiline <text> node splitting.
     # (rotation, ha, fontsize, wrap_width_or_None, height_cm)
     candidates: List[Tuple[float, str, float, Optional[int], float]] = [
         (0, "center", 7.0, None, 6.4),
         (0, "center", 6.5, None, 6.4),
         (0, "center", 6.0, None, 6.4),
-        (35, "right", 7.0, None, 7.0),
-        (45, "right", 6.5, None, 7.2),
-        (45, "right", 6.0, None, 7.5),
-        (60, "right", 6.0, None, 7.6),
+        (90, "center", 7.0, None, 7.2),
         (90, "center", 6.5, None, 7.6),
         (90, "center", 6.0, None, 7.8),
-        (0, "center", 6.2, 12, 7.2),
-        (45, "right", 6.0, 14, 7.8),
-        (90, "center", 6.0, 16, 7.8),
     ]
+
+    # Pre-estimate available slot width in pt to prune obviously impossible horizontal / n-label trials
+    est_slot_pt = (width_in * 72.0 * 0.76) / max(n_groups, 1)
+    max_lbl_len = max(len(gs.name) for gs in data.groups)
+    max_n_len = max(len(f"n = {gs.n}") for gs in data.groups)
+
+    all_n_options = [
+        (7.0, 7.0 if width_cm >= 6.5 else 6.5, False),
+        (6.5, 6.5, False),
+        (6.0, 6.0, False),
+        (6.0, 6.0, True),
+    ]
+    n_layout_options = [
+        opt
+        for opt in all_n_options
+        if opt[2] or (max_n_len * opt[0] * 0.56 <= est_slot_pt * 1.15)
+    ]
+    if not n_layout_options:
+        n_layout_options = [(6.0, 6.0, True)]
 
     best_fig: Optional[plt.Figure] = None
     best_score: Optional[Tuple[int, float]] = None
 
     for rot, ha, xtick_fs, wrap_w, height_cm in candidates:
+        if rot == 0 and wrap_w is None and max_lbl_len * xtick_fs * 0.50 > est_slot_pt * 1.25:
+            continue
+
         height_cm = min(height_cm, 7.8)
         height_in = height_cm / 2.54
-
-        n_layout_options = [
-            (7.0, 7.0 if width_cm >= 6.5 else 6.5, False),
-            (6.5, 6.5, False),
-            (6.0, 6.0, False),
-            (6.0, 6.0, True),
-        ]
 
         for n_fs, ytick_fs, stagger_n in n_layout_options:
             fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=150)
@@ -684,13 +734,12 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
             ylabel_text = data.y_label
             ylabel_artist = ax.set_ylabel(ylabel_text, fontsize=ylabel_fs, labelpad=3.5, color="#1A1A1A")
 
-            # Sample size annotations cleanly above each group (above axes top, never overlapping data)
+            # Sample size annotations cleanly above each group (stagger height updated dynamically in pt)
             n_artists = []
             for g_idx, gs in enumerate(data.groups):
-                y_n = 1.025 if (not stagger_n or g_idx % 2 == 0) else 1.115
                 t = ax.text(
                     float(x_positions[g_idx]),
-                    y_n,
+                    1.03,
                     f"n = {gs.n}",
                     transform=ax.get_xaxis_transform(),
                     ha="center",
@@ -701,10 +750,10 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                 n_artists.append(t)
 
             # Iteratively refine margins using exact rendered bounding boxes of VISIBLE artists
-            left = 0.20
+            left = 0.22 if width_cm < 6.5 else 0.19
             right = 0.96
-            bottom = 0.22
-            top = 0.88
+            bottom = 0.34 if rot == 90 else 0.20
+            top = 0.84 if stagger_n else 0.89
             fig.subplots_adjust(left=left, right=right, bottom=bottom, top=top)
 
             fig_w_px = width_in * fig.dpi
@@ -712,68 +761,94 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
             pt_to_px = fig.dpi / 72.0
             pad_px = 4.0 * pt_to_px  # 4 pt safety margin from canvas edge
 
-            for _ in range(8):
-                fig.canvas.draw()
-                renderer = fig.canvas.get_renderer()
+            def _update_n_vertical_positions(renderer_now) -> None:
+                ax_bb_cur = ax.get_window_extent(renderer=renderer_now)
+                ax_h = max(ax_bb_cur.height, 20.0)
+                base_y = 1.0 + (2.5 * pt_to_px) / ax_h
+                if stagger_n:
+                    n_row_h = max(
+                        max((t.get_window_extent(renderer=renderer_now).height for t in n_artists), default=n_fs * pt_to_px),
+                        n_fs * 1.45 * pt_to_px,
+                    )
+                    stagger_y = base_y + (n_row_h + 3.2 * pt_to_px) / ax_h
+                else:
+                    stagger_y = base_y
+                for idx_n, t_n in enumerate(n_artists):
+                    t_n.set_y(base_y if (not stagger_n or idx_n % 2 == 0) else stagger_y)
 
-                # Fit y_label vertically without wrapping if possible (reduce fontsize down to 6.0 first)
-                yl_bb = ylabel_artist.get_window_extent(renderer=renderer)
-                while (yl_bb.y1 > fig_h_px - pad_px or yl_bb.y0 < pad_px) and ylabel_fs > 6.0:
-                    ylabel_fs = max(6.0, ylabel_fs - 0.5)
-                    ylabel_artist.set_fontsize(ylabel_fs)
+            def _refine_margins(max_iters: int) -> None:
+                nonlocal left, right, bottom, top, ylabel_fs, ylabel_text
+                for it_idx in range(max_iters):
                     fig.canvas.draw()
-                    renderer = fig.canvas.get_renderer()
-                    yl_bb = ylabel_artist.get_window_extent(renderer=renderer)
+                    renderer_loc = fig.canvas.get_renderer()
+                    if it_idx == 0 or stagger_n:
+                        prev_ys = [t_n.get_position()[1] for t_n in n_artists]
+                        _update_n_vertical_positions(renderer_loc)
+                        if any(abs(t_n.get_position()[1] - py) > 1e-4 for t_n, py in zip(n_artists, prev_ys)):
+                            fig.canvas.draw()
+                            renderer_loc = fig.canvas.get_renderer()
 
-                # If y_label still overflows top/bottom because ax is shifted off-center, recenter y_label in axes coords
-                if yl_bb.y1 > fig_h_px - pad_px or yl_bb.y0 < pad_px:
-                    ax_bb_now = ax.get_window_extent(renderer=renderer)
-                    if yl_bb.height <= fig_h_px - 2.0 * pad_px and ax_bb_now.height > 1.0:
-                        target_center_px = 0.5 * fig_h_px
-                        new_y_ax = (target_center_px - ax_bb_now.y0) / ax_bb_now.height
-                        ylabel_artist.set_y(max(0.05, min(0.95, new_y_ax)))
+                    # Fit y_label vertically without wrapping if possible (reduce fontsize down to 6.0 first)
+                    yl_bb_loc = ylabel_artist.get_window_extent(renderer=renderer_loc)
+                    while (yl_bb_loc.y1 > fig_h_px - pad_px or yl_bb_loc.y0 < pad_px) and ylabel_fs > 6.0:
+                        ylabel_fs = max(6.0, ylabel_fs - 0.5)
+                        ylabel_artist.set_fontsize(ylabel_fs)
                         fig.canvas.draw()
-                        renderer = fig.canvas.get_renderer()
-                        yl_bb = ylabel_artist.get_window_extent(renderer=renderer)
-                    elif "\n" not in ylabel_text and len(ylabel_text) > 22:
-                        ylabel_text = _wrap_text(ylabel_text, max(18, len(ylabel_text) // 2 + 2))
-                        ylabel_artist.set_text(ylabel_text)
-                        fig.canvas.draw()
-                        renderer = fig.canvas.get_renderer()
+                        renderer_loc = fig.canvas.get_renderer()
+                        yl_bb_loc = ylabel_artist.get_window_extent(renderer=renderer_loc)
 
-                # Collect ONLY visible text artists (filtering out ghost off-ylim yticks!)
-                xtick_artists = [t for t in ax.get_xticklabels() if t.get_text()]
-                ytick_artists = _visible_ytick_artists(ax, cur_y_lo, cur_y_hi)
-                all_texts = xtick_artists + ytick_artists + n_artists + [ylabel_artist]
+                    # Recenter y_label in axes coords if axes shifted off-center
+                    if yl_bb_loc.y1 > fig_h_px - pad_px or yl_bb_loc.y0 < pad_px:
+                        ax_bb_now = ax.get_window_extent(renderer=renderer_loc)
+                        if yl_bb_loc.height <= fig_h_px - 2.0 * pad_px and ax_bb_now.height > 1.0:
+                            target_center_px = 0.5 * fig_h_px
+                            new_y_ax = (target_center_px - ax_bb_now.y0) / ax_bb_now.height
+                            ylabel_artist.set_y(max(0.05, min(0.95, new_y_ax)))
+                            fig.canvas.draw()
+                            renderer_loc = fig.canvas.get_renderer()
+                            yl_bb_loc = ylabel_artist.get_window_extent(renderer=renderer_loc)
+                        elif "\n" not in ylabel_text and len(ylabel_text) > 22:
+                            ylabel_text = _wrap_text(ylabel_text, max(18, len(ylabel_text) // 2 + 2))
+                            ylabel_artist.set_text(ylabel_text)
+                            fig.canvas.draw()
+                            renderer_loc = fig.canvas.get_renderer()
 
-                bbs = [t.get_window_extent(renderer=renderer) for t in all_texts]
-                ax_bb = ax.get_window_extent(renderer=renderer)
-                min_x = min([b.x0 for b in bbs] + [ax_bb.x0])
-                max_x = max([b.x1 for b in bbs] + [ax_bb.x1])
-                min_y = min([b.y0 for b in bbs] + [ax_bb.y0])
-                max_y = max([b.y1 for b in bbs] + [ax_bb.y1])
+                    # Collect ONLY visible text artists (filtering out ghost off-ylim yticks!)
+                    xtick_loc = [t for t in ax.get_xticklabels() if t.get_text()]
+                    ytick_loc = _visible_ytick_artists(ax, cur_y_lo, cur_y_hi)
+                    all_t_loc = xtick_loc + ytick_loc + n_artists + [ylabel_artist]
 
-                d_left = (pad_px - min_x) / fig_w_px if min_x < pad_px else (pad_px - min_x) * 0.55 / fig_w_px
-                d_right = (max_x - (fig_w_px - pad_px)) / fig_w_px if max_x > fig_w_px - pad_px else (max_x - (fig_w_px - pad_px)) * 0.55 / fig_w_px
-                d_bot = (pad_px - min_y) / fig_h_px if min_y < pad_px else (pad_px - min_y) * 0.55 / fig_h_px
-                d_top = (max_y - (fig_h_px - pad_px)) / fig_h_px if max_y > fig_h_px - pad_px else (max_y - (fig_h_px - pad_px)) * 0.55 / fig_h_px
+                    bbs_loc = [t.get_window_extent(renderer=renderer_loc) for t in all_t_loc]
+                    ax_bb_loc = ax.get_window_extent(renderer=renderer_loc)
+                    min_x = min([b.x0 for b in bbs_loc] + [ax_bb_loc.x0])
+                    max_x = max([b.x1 for b in bbs_loc] + [ax_bb_loc.x1])
+                    min_y = min([b.y0 for b in bbs_loc] + [ax_bb_loc.y0])
+                    max_y = max([b.y1 for b in bbs_loc] + [ax_bb_loc.y1])
 
-                new_left = min(max(left + d_left, 0.11), 0.46)
-                new_right = max(min(right - d_right, 0.985), new_left + 0.35)
-                new_bottom = min(max(bottom + d_bot, 0.10), 0.55)
-                new_top = max(min(top - d_top, 0.94), new_bottom + 0.35)
+                    d_left = (pad_px - min_x) / fig_w_px if min_x < pad_px else (pad_px - min_x) * 0.65 / fig_w_px
+                    d_right = (max_x - (fig_w_px - pad_px)) / fig_w_px if max_x > fig_w_px - pad_px else (max_x - (fig_w_px - pad_px)) * 0.65 / fig_w_px
+                    d_bot = (pad_px - min_y) / fig_h_px if min_y < pad_px else (pad_px - min_y) * 0.65 / fig_h_px
+                    d_top = (max_y - (fig_h_px - pad_px)) / fig_h_px if max_y > fig_h_px - pad_px else (max_y - (fig_h_px - pad_px)) * 0.65 / fig_h_px
 
-                if (
-                    abs(new_left - left) < 0.0015
-                    and abs(new_right - right) < 0.0015
-                    and abs(new_bottom - bottom) < 0.0015
-                    and abs(new_top - top) < 0.0015
-                ):
-                    break
-                left, right, bottom, top = new_left, new_right, new_bottom, new_top
-                fig.subplots_adjust(left=left, right=right, bottom=bottom, top=top)
+                    new_left = min(max(left + d_left, 0.11), 0.46)
+                    new_right = max(min(right - d_right, 0.985), new_left + 0.35)
+                    new_bottom = min(max(bottom + d_bot, 0.10), 0.55)
+                    new_top = max(min(top - d_top, 0.94), new_bottom + 0.35)
 
-            # Ensure lowest plotted scatter marker is strictly clear of bottom spine on linear scale
+                    if (
+                        abs(new_left - left) < 0.002
+                        and abs(new_right - right) < 0.002
+                        and abs(new_bottom - bottom) < 0.002
+                        and abs(new_top - top) < 0.002
+                    ):
+                        break
+                    left, right, bottom, top = new_left, new_right, new_bottom, new_top
+                    fig.subplots_adjust(left=left, right=right, bottom=bottom, top=top)
+
+            _refine_margins(max_iters=5)
+
+            # Defensive check: ensure lowest plotted scatter marker clears bottom spine on linear scale;
+            # if cur_y_lo changes, re-run margin refinement so any new negative tick is validated.
             fig.canvas.draw()
             renderer = fig.canvas.get_renderer()
             ax_bb = ax.get_window_extent(renderer=renderer)
@@ -785,11 +860,12 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                     extra_frac = (needed_clear_px - (min_disp_y - ax_bb.y0)) / ax_bb.height + 0.02
                     cur_y_lo = cur_y_lo - extra_frac * (cur_y_hi - cur_y_lo)
                     ax.set_ylim(cur_y_lo, cur_y_hi)
+                    _refine_margins(max_iters=2)
                     fig.canvas.draw()
                     renderer = fig.canvas.get_renderer()
                     ax_bb = ax.get_window_extent(renderer=renderer)
 
-            # Validate layout strictly using VISIBLE artists only
+            # Validate layout strictly using VISIBLE artists only (strict AABB across ALL text elements!)
             xtick_artists = [t for t in ax.get_xticklabels() if t.get_text()]
             ytick_artists = _visible_ytick_artists(ax, cur_y_lo, cur_y_hi)
             xt_bbs = [t.get_window_extent(renderer=renderer) for t in xtick_artists]
@@ -804,12 +880,12 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                 for b in all_bbs
             )
 
-            min_ax_h = 0.36 * fig_h_px
+            min_ax_h = 0.34 * fig_h_px
             min_ax_w = 0.42 * fig_w_px
             too_small_ax = ax_bb.height < min_ax_h or ax_bb.width < min_ax_w
 
-            # Check n-label overlaps with generous 2.2 pt clearance (safe across Arial / Liberation / DejaVu)
-            gap_px = 2.2 * pt_to_px
+            # Strict AABB non-overlap across ALL text elements (including rotated ticks)
+            gap_px = 2.0 * pt_to_px
             n_overlap = False
             for i in range(len(n_bbs)):
                 for j in range(i + 1, len(n_bbs)):
@@ -823,7 +899,6 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                     if _bboxes_overlap(nb, yb, pad=gap_px):
                         n_overlap = True
 
-            # Check y-tick overlaps
             yt_overlap = False
             for i in range(len(yt_bbs)):
                 for j in range(i + 1, len(yt_bbs)):
@@ -833,34 +908,25 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                 if _bboxes_overlap(yb, yl_bb, pad=0.8 * pt_to_px):
                     yt_overlap = True
 
-            # Check x-tick overlaps
-            xt_overlap = False
-            if rot == 0 or rot == 90:
-                for i in range(len(xt_bbs)):
-                    for j in range(i + 1, len(xt_bbs)):
-                        if _bboxes_overlap(xt_bbs[i], xt_bbs[j], pad=gap_px):
-                            xt_overlap = True
-                            break
-            else:
-                rad = math.radians(rot)
-                line_h_px = xtick_fs * pt_to_px * 1.55
-                max_lines = max(len(lbl.splitlines()) for lbl in x_labels)
-                needed_perp = line_h_px * max_lines + gap_px
-                tick_disp_x = [ax.transData.transform((x_positions[i], cur_y_lo))[0] for i in range(n_groups)]
-                for i in range(n_groups - 1):
-                    dx = tick_disp_x[i + 1] - tick_disp_x[i]
-                    perp = dx * math.sin(rad)
-                    if perp < needed_perp:
-                        xt_overlap = True
+            xt_pair_overlap = False
+            for i in range(len(xt_bbs)):
+                for j in range(i + 1, len(xt_bbs)):
+                    if _bboxes_overlap(xt_bbs[i], xt_bbs[j], pad=gap_px):
+                        xt_pair_overlap = True
                         break
 
-            # Check x-tick vs y-label / y-tick overlaps
+            xt_other_overlap = False
             for xb in xt_bbs:
                 if _bboxes_overlap(xb, yl_bb, pad=gap_px):
-                    xt_overlap = True
+                    xt_other_overlap = True
                 for yb in yt_bbs:
                     if _bboxes_overlap(xb, yb, pad=gap_px):
-                        xt_overlap = True
+                        xt_other_overlap = True
+                for nb in n_bbs:
+                    if _bboxes_overlap(xb, nb, pad=gap_px):
+                        xt_other_overlap = True
+
+            xt_overlap = xt_pair_overlap or xt_other_overlap
 
             issue_count = int(clipped) + int(too_small_ax) + int(n_overlap) + int(xt_overlap) + int(yt_overlap)
             if issue_count == 0:
@@ -876,6 +942,10 @@ def _build_and_layout_figure(data: PreparedData) -> plt.Figure:
                 best_score = score
             else:
                 plt.close(fig)
+
+            # Changing n_fs/stagger_n cannot resolve x-tick-vs-x-tick collision; skip to next x-tick candidate
+            if xt_pair_overlap:
+                break
 
     assert best_fig is not None
     return best_fig
@@ -974,6 +1044,7 @@ def generate_outputs(csv_path: str, design_path: str, output_dir: str) -> Prepar
         caption_path = os.path.join(output_dir, "caption.txt")
 
         fig.savefig(svg_path, format="svg", facecolor="white")
+        _ensure_arial_in_svg(svg_path)
         fig.savefig(png_path, format="png", dpi=600, facecolor="white")
 
         caption = build_caption(data)

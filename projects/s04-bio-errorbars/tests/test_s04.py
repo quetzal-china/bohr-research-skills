@@ -197,6 +197,12 @@ def inspect_svg(svg_path: Path, design: dict) -> dict:
     assert height_cm <= 8.0 + 1e-6, f"SVG height {height_cm:.3f} cm exceeds 8.0 cm"
 
     # Verify svg.fonttype == 'none' (editable text nodes exist) and Arial font & 6-8 pt sizes
+    svg_raw = svg_path.read_text(encoding="utf-8")
+    for ff_match in re.finditer(r"font-family:\s*([^;\"]+)", svg_raw):
+        assert "arial" in ff_match.group(1).lower(), (
+            f"Every CSS font-family in figure.svg must include Arial, got: {ff_match.group(0)!r}"
+        )
+
     text_els = root.findall(f".//{SVG_NS}text")
     assert len(text_els) >= len(design["groups"]) + 3, "Too few <text> elements (svg.fonttype='none' broken?)"
 
@@ -1030,3 +1036,152 @@ def test_narrow_5_5cm_six_groups_n10_wide_yticks_verbatim_ylabel(tmp_path: Path)
     # Confirm y_label appears verbatim without being split across multiple <text> nodes
     svg_txt = (tmp_path / "out" / "figure.svg").read_text(encoding="utf-8")
     assert ylabel in svg_txt, "y_label should remain verbatim in a single <text> element"
+
+
+def _assert_zero_text_aabb_overlap(csv_path: Path, design_path: Path) -> None:
+    """Independently build the layout figure and assert strict pad=0 AABB non-overlap across ALL visible texts."""
+    import importlib.util
+    import matplotlib.pyplot as plt
+
+    spec = importlib.util.spec_from_file_location("_s04_make_plot_mod", str(SCRIPT_PATH))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["_s04_make_plot_mod"] = mod
+    spec.loader.exec_module(mod)
+
+    data = mod.load_and_prepare(str(csv_path), str(design_path))
+    fig = mod._build_and_layout_figure(data)
+    try:
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        ax = fig.axes[0]
+        y_lo, y_hi = ax.get_ylim()
+        xt = [t for t in ax.get_xticklabels() if t.get_text()]
+        yt = mod._visible_ytick_artists(ax, y_lo, y_hi)
+        n_texts = [t for t in ax.texts if t.get_text()]
+        yl = [ax.yaxis.label] if ax.yaxis.label.get_text() else []
+        all_t = xt + yt + n_texts + yl
+        bbs = [(t.get_text(), t.get_window_extent(renderer=renderer)) for t in all_t]
+
+        fig_w_px = fig.get_figwidth() * fig.dpi
+        fig_h_px = fig.get_figheight() * fig.dpi
+        for lbl, bb in bbs:
+            assert bb.x0 >= 0.0 and bb.y0 >= 0.0 and bb.x1 <= fig_w_px and bb.y1 <= fig_h_px, (
+                f"Text {lbl!r} clipped outside canvas: {bb} vs ({fig_w_px}, {fig_h_px})"
+            )
+
+        for i in range(len(bbs)):
+            for j in range(i + 1, len(bbs)):
+                lbl_i, bi = bbs[i]
+                lbl_j, bj = bbs[j]
+                assert not mod._bboxes_overlap(bi, bj, pad=0.0), (
+                    f"Strict AABB overlap (pad=0) between {lbl_i!r} ({bi}) and {lbl_j!r} ({bj})"
+                )
+    finally:
+        plt.close(fig)
+
+
+def test_narrow_5_5cm_six_long_groups_multidecade_log_fast_and_zero_aabb_overlap(tmp_path: Path) -> None:
+    """5.5 cm 6 long-name groups on multi-decade log scale: <5s runtime, zero AABB overlap, Arial everywhere."""
+    import time
+
+    groups = [
+        "Vehicle Control",
+        "Low Dose Compound",
+        "Medium Dose Compound",
+        "High Dose Compound",
+        "Positive Reference",
+        "Combination Therapy",
+    ]
+    design = {
+        "columns": {"group": "group", "unit": "unit", "technical": "well", "value": "val"},
+        "groups": groups,
+        "paired": False,
+        "error_bar": "95% CI",  # Also verify error_bar alias normalization
+        "scale": "log",
+        "y_label": "Bacterial titer (CFU/mL)",
+        "unit_name": "mice",
+        "width_cm": 5.5,
+    }
+    rng = np.random.default_rng(123)
+    ns = [10, 9, 8, 7, 6, 5]
+    rows = ["group,unit,well,val"]
+    unit_lists: Dict[str, List[float]] = {}
+    for g_idx, (g, n_g) in enumerate(zip(groups, ns)):
+        base = 10.0 ** (2.0 + g_idx * 0.8)
+        uvals = []
+        for u_idx in range(n_g):
+            v1 = float(base * (10.0 ** rng.normal(0.0, 0.15)))
+            v2 = float(v1 * (10.0 ** rng.normal(0.0, 0.08)))
+            rows.append(f"{g},U{u_idx + 1},1,{v1:.6e}")
+            rows.append(f"{g},U{u_idx + 1},2,{v2:.6e}")
+            uvals.append(10.0 ** float(np.mean([math.log10(v1), math.log10(v2)])))
+        unit_lists[g] = uvals
+
+    t0 = time.perf_counter()
+    expected = _independent_stats(unit_lists, "log", "CI95")
+    verify_case_end_to_end(tmp_path, "\n".join(rows) + "\n", dict(design, error_bar="CI95"), expected)
+    # Re-run in-process to verify fast layout (<2.5s) and CLI with "95% CI" alias
+    import importlib.util
+    csv_path = tmp_path / "raw.csv"
+    design_alias_path = tmp_path / "design_alias.json"
+    design_alias_path.write_text(json.dumps(design, indent=2), encoding="utf-8")
+
+    spec = importlib.util.spec_from_file_location("_s04_make_plot_mod", str(SCRIPT_PATH))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["_s04_make_plot_mod"] = mod
+    spec.loader.exec_module(mod)
+
+    t1 = time.perf_counter()
+    mod.generate_outputs(str(csv_path), str(design_alias_path), str(tmp_path / "out_alias"))
+    elapsed = time.perf_counter() - t1
+    assert elapsed < 3.5, f"5.5 cm 6-group multi-decade log generate_outputs took {elapsed:.2f}s (expected <3.5s)"
+    assert (time.perf_counter() - t0) < 25.0
+
+    # Verify verbatim group names stay in single <text> nodes and strict AABB non-overlap
+    info = inspect_svg(tmp_path / "out_alias" / "figure.svg", dict(design, error_bar="CI95"))
+    assert info["xtick_labels"] == groups
+    _assert_zero_text_aabb_overlap(csv_path, design_alias_path)
+
+
+def test_linear_near_zero_floor_no_post_layout_collision(tmp_path: Path) -> None:
+    """Linear scale with y_min at ~4% of span should pad below 0 pre-layout with zero AABB overlap."""
+    design = {
+        "columns": {"group": "g", "unit": "u", "technical": None, "value": "v"},
+        "groups": ["Baseline", "Low", "Medium", "High"],
+        "paired": True,
+        "error_bar": "sd",  # lowercase alias
+        "scale": "linear",
+        "y_label": "Normalized fluorescence intensity (a.u.)",
+        "unit_name": "donors",
+        "width_cm": 6.0,
+    }
+    csv_text = """\
+g,u,v
+Baseline,D1,4.0
+Baseline,D2,4.5
+Baseline,D3,5.0
+Baseline,D4,4.2
+Low,D1,30.0
+Low,D2,35.0
+Low,D3,32.0
+Low,D4,28.0
+Medium,D1,65.0
+Medium,D2,70.0
+Medium,D3,68.0
+Medium,D4,62.0
+High,D1,98.0
+High,D2,102.0
+High,D3,105.0
+High,D4,95.0
+"""
+    unit_lists = {
+        "Baseline": [4.0, 4.5, 5.0, 4.2],
+        "Low": [30.0, 35.0, 32.0, 28.0],
+        "Medium": [65.0, 70.0, 68.0, 62.0],
+        "High": [98.0, 102.0, 105.0, 95.0],
+    }
+    expected = _independent_stats(unit_lists, "linear", "SD")
+    verify_case_end_to_end(tmp_path, csv_text, design, expected)
+    _assert_zero_text_aabb_overlap(tmp_path / "raw.csv", tmp_path / "design.json")
