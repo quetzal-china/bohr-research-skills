@@ -1,2 +1,2 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/evidence-plots
+https://github.com/quetzal-china/bohr-research-skills/tree/600e906e528096f5109570b71127fe5cdf5d9135/projects/evidence-plots
 SKILL.md
