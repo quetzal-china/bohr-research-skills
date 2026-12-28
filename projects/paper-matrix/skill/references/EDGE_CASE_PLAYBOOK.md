@@ -1,15 +1,8 @@
-# Paper Matrix: Adversarial Edge-Case Playbook
+# Paper Matrix — R5 Final Edge-Case Playbook
 
-| Trap | Failure Pattern | Required Handling |
-|---|---|---|
-| **Duplicate-study inflation** | Counting arXiv preprint + conference + journal + erratum as 4 independent rows | Group by canonical work ID; keep selected version & log superseded values |
-| **Zero vs missing cell** | Filling an unreported metric cell with `0` or `—` without distinction | Separate `not_reported_after_search`, `unreadable`, `unverified`, `conflict`, and literal reported `0` |
-| **Apples-vs-oranges conflict** | Labeling differing results from different splits/metrics/budgets as "contradiction" | Classify as `incomparable_condition_mismatch`; reserve `potential_genuine_contradiction` for matched axes |
-| **Missing cell provenance** | Writing `92.4%` in a table cell with no `source_document_id`/`paragraph_id`/table ref | Flag `missing_provenance`; keep shortest verbatim quote + table row/col/page |
-| **Summary-vs-table mismatch** | Taking an abstract headline over a footnote-qualified table value silently | Retain both values side by side with locators and explain transform/rounding/version |
-| **Same-name different metric** | Merging "decolorization %" with "mineralization %" or "top-1" with "macro-F1" | Split into separate columns with explicit formula, denominator, and direction |
-
-## Minimal Worked Example (Illustrative Only)
-- Study S1 (`seg`, `F1`, `%`, `D1`, `test`, `B1`, `1h`, `positive`) vs S2 (identical axes, `negative`) -> `potential_genuine_contradiction`.
-- S1 vs S3 (`metric: IoU`) -> `incomparable_condition_mismatch` (never average or rank together).
-- Cell `val: 0` with `source_document_id: null` -> `ambiguous_zero_check` (confirm literally reported zero vs missing placeholder).
+| # | Trap | Symptom / Risk | Deterministic Guard |
+|---|---|---|---|
+| 1 | **Incomparable baselines/metrics** | Mixing F1 vs accuracy, different splits, or mismatched units in one ranking column | Annotate metric, dataset split, unit, sample size `n`, and baseline per cell; refuse naive ranking across incompatible metrics |
+| 2 | **Missing cell vs reported zero** | Empty/unreported value rendered as `0` distorts mean/best-in-table | Disambiguate `not_reported` / `missing` from verified `0.0` in `compare_studies.py` |
+| 3 | **Missing cell provenance** | Summary number lacks paper ID, page, or Table/Fig anchor | Require exact `{paper_id, page, table_or_fig}` provenance for every populated cell |
+| 4 | **Flat contradiction synthesis** | Averaging conflicting studies without explaining cohort/method differences | Separate `complementarity` from `contradiction` with explicit methodological moderator |
