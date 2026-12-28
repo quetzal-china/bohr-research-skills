@@ -189,6 +189,14 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
     if not any(tok in flat for tok in ("sensitivity", "denominator", "alias", "口径", "分母", "敏感")):
         add_warn("missing_sensitivity_mention", "$",
                  "No denominator/terminology sensitivity keyword found; verify whether alternative definitions reverse the trend.")
+    slices = result.get("slices") or result.get("timeline") or result.get("years") or []
+    multi_year = isinstance(slices, list) and len(slices) >= 3
+    if multi_year and not any(tok in flat for tok in ("lag", "truncat", "partial", "incomplete", "cutoff", "滞后", "截断", "不完整")):
+        add_warn("missing_indexing_lag_check", "$",
+                 "Multi-year trend lacks indexing-lag/truncation caveat; verify final-year completeness before declaring a decline.")
+    if multi_year and not any(tok in flat for tok in ("hhi", "concentrat", "venue", "lab", "group", "集中度", "期刊", "团队")):
+        add_warn("missing_concentration_or_venue_scope_check", "$",
+                 "Multi-year trend lacks single-lab concentration (HHI) or venue-scope shift check; verify surge is field-wide.")
 
     return {
         "status": "PASS" if not errors else "FAIL",

@@ -29,4 +29,6 @@
 - **直查与直审故障注入验证（`tests/test_v3_tools.py`）**：
   - `inspect_trend_inputs.py` 准确识别跨年分布、缺年份记录、中间空缺年份、在线/见刊多年份冲突与重复 DOI；
   - `audit_output.py` 在合规趋势报告上返回 `PASS`（退出码 0），在负面故障注入测试中确定性拦截（退出码 1）：`topic_count > total_count`、`share > 1.0`、`share_pct > 100`、`previous_count == 0` 却报有限 `growth_rate`、缺失 `output_contract` 键、`case_id` 不符及 `TODO` 占位符。
+- **R4 对抗边缘用例验证（`tests/test_r4_adversarial.py`）**：
+  - `scripts/trend_metrics.py` 确定性捕获末年索引滞后截断（`>35%` 跌幅）、极小基数（`1->6`）百分比爆炸、单团队 HHI 集中度、缩写/全称同义词漂移分裂（`LLM` vs `Large Language Model`）及 `>=25pp` 期刊/会议范围偏移；`audit_output.py` 保持契约硬拦截 + 域内软告警（exit `0`）。
 - **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：离线脚本统计词项与给定语料分布，无法替代对全文深层机制的语义核查，亦不代表全领域实时文献总量。

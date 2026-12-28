@@ -30,4 +30,4 @@ description: Analyze research frontiers, longitudinal topic shifts, representati
      python /skills/weekly-skill/audit_output.py --case /input/case.json --output /app/output/result.json
      ```
 
-详细失效模式核对表、四口径反转检验矩阵与最小合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) 与 [METHOD.md](METHOD.md)。
+详细失效模式核对表、四口径反转检验矩阵与最小合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md)、[references/EDGE_CASE_PLAYBOOK.md](references/EDGE_CASE_PLAYBOOK.md) 与 [METHOD.md](METHOD.md)。
