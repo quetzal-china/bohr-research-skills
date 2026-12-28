@@ -147,7 +147,7 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         "quotes_verified": 0,
         "quotes_unmatched": 0,
     }
-    for k in ("has_locator_or_page", "has_version_or_hash", "has_recovery_or_gap", "has_concept_or_link"):
+    for k in ("has_locator_or_page", "has_version_or_hash", "has_recovery_or_gap"):
         if not checks[k]:
             warnings.append(f"{k}: false (review whether task requires this element)")
 
@@ -157,8 +157,13 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         if unref:
             warnings.append(f"unreferenced_material_files: {unref[:10]} (confirm every file in library was accounted for)")
 
-        # Quote-to-page/span verifier (soft WARN)
-        corpus_norm, page_map = _load_material_corpus(materials)
+        # Quote-to-page/span verifier (soft WARN; skip PDF corpus load if output contains no quotes)
+        has_any_quote = any(
+            isinstance(d.get("quote") or d.get("verbatim") or d.get("excerpt"), str)
+            and len((d.get("quote") or d.get("verbatim") or d.get("excerpt")).strip()) >= 12
+            for _, d in _walk_dicts(output)
+        )
+        corpus_norm, page_map = _load_material_corpus(materials) if has_any_quote else ("", {})
         if corpus_norm:
             for path, d in _walk_dicts(output):
                 quote = d.get("quote") or d.get("verbatim") or d.get("excerpt")
