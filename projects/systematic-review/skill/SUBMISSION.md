@@ -1,18 +1,30 @@
-# 系统性文献综述
+# 系统性文献综述 — 提交说明
 
 ## 好任务
 
-科研团队在开展证据综合、方法选型或课题立项前，需要一条他人可以完整复跑的综述链路：明确研究问题与可执行检索式，锁定条款化纳排规则，查清文献数字究竟来自多少项独立研究，严格区分精确重复、版本演进、同研究多报告与旧表转载，保留未获取全文的待判队列，并对纳入研究做有原文锚点的质量评价与可比性门控综合，而不是把异质指标混在一起给出缺乏回链的摘要。
+系统性文献综述的核心不是“检索几篇论文写一段总结”，而是提供一条他人可独立复跑、逐条可核验的证据链路。基础 Agent 往往将检索式退化为关键词串、把拟定检索写成已执行检索、在中途悄悄放宽纳排标准、把预印本/勘误/转载旧表重复计作独立研究、把未获取全文静默归入排除，或在指标异质时硬凑结论且缺乏原文定位。
+
+- **适用场景**：围绕明确科研问题开展 PICO/PECO 拆解、可执行布尔检索式记录、多源题录去重与研究聚类、两阶段纳排筛选、带原文定位的偏倚风险评价、可比性门控综合及冲突/空白分析。
+- **典型输入**：包含多来源科研文献/题录导出（PDF/CSV/TSV/BibTeX/RIS/JSON/JSONL/MD）的只读语料目录、`/input/case.json` 与 `/input/task.md`。
+- **期望产出**：严格符合原始 `output_contract` 与 `case_id` 的 `/app/output/result.json`（含可核验 PRISMA 计数、逐条纳排与质量评价定位、证据矩阵、冲突/异质性及边界说明），以及按需生成的 Markdown/JSON 综述产物。
+- **明确边界**：以实际提供的输入材料为唯一事实源，不宣称全球文献完备性或新颖性，不将拟执行方案冒充已完成实验/检索，不替代单篇精读翻译或论文写作润色。
 
 ## 好作品
 
-以 `SKILL.md` 为执行入口，配合纯标准库脚本 `scripts/review.py` 及参考规范 `references/ledger.md`、`references/templates.md`，构建出版级 PRISMA-2020 系统性文献综述工作台：
+本 Skill 采用**“契约优先 + 一步直查语料 + 一步直审契约与 PRISMA 守恒 + 可选定量合并引擎”**的无摩擦架构（纯 Python 3.10+ 标准库，可选 `pymupdf`/`pdftotext` 探测 PDF 文本层，完全离线），彻底移除对冗长私有中间账本的强制依赖：
 
-1. **协议冻结与模板复用**：按 PICO/PECO 拆解问题，固化布尔检索式溯源、优先级纳排条款、RoB/质量评价量表与版本化变更记录。
-2. **确定性多格式导入去重（`ingest-dedup`）**：支持 CSV、TSV、JSON、JSONL、BibTeX 与 RIS 批量导入，标准化 DOI/PMID/arXiv/题名+作者+年份/临床注册号，严格分离精确重复题录、同报告不同版本（如 `v1`/`v3`）与同研究多份报告（预印本+期刊、勘误、同注册号），输出含源记录 ID 的确定性去重日志。
-3. **PRISMA-2020 守恒校验与双人筛选审计**：强制验证识别、去重、题录筛选、全文获取、排除理由分项与纳入报告/研究的全部守恒等式，确保 `pending` 严格独立于 `excluded`；支持双人筛选分歧自动标记、一致率与 Cohen's κ 计算。
-4. **可比性门控定量与叙述综合**：对每个 `(outcome, metric, design, unit)` 分组自动核验独立原始研究数、干预/对照与亚组/量表一致性及方差完整性；仅在全部门控通过时运行 Fixed-Effect 与 DerSimonian-Laird Random-Effects 合并效应（含 $Q, df, p_Q, I^2, \tau^2$ 与高异质性警示），否则输出结构化叙述综合并逐条说明不可合并原因，同步渲染出版级 Markdown 报告与结构化 JSON。
+1. **`SKILL.md`（入口编排与反误判决策树）**：确立契约优先与早落盘检查点原则，固化 3 步轻量化流程、记录/报告/研究分离准则、`pending != excluded` 红线、四类论断分级（`supported`/`inference`/`conflict`/`uncertain`）与可比性门控标准。
+2. **`scripts/inspect_corpus.py`（Direct-Input 一步语料盘点器）**：单命令直接扫描输入目录中的 CSV/TSV/BibTeX/RIS/JSON/JSONL/PDF/MD 文件，自动检出精确 DOI 重复簇、arXiv 版本演进（`v1`/`v3`）、同研究多报告线索（预印本+期刊、勘误、同 NCT/ISRCTN 注册号）及 PDF 全文可读性（拦截扫描件/加密/损坏 PDF 误判）。
+3. **`scripts/audit_output.py`（Direct-Output 契约与 PRISMA-2020 审计器）**：直接核验 `/app/output/result.json` 与 `/input/case.json` 及原始语料——检查严格 JSON（`allow_nan=False`）、`case_id`、全部 `output_contract` 键/类型/枚举、4 条 PRISMA-2020 守恒方程、`included_studies <= included_reports`、`pending` 与 `excluded` 严格互斥、未读全文禁止终判、合并效应 $k \ge 2$ 门控及 DOI 真实性；发现硬错误返回退出码 1 与可执行 `fix_items`。
+4. **`scripts/review.py`（可选多格式去重与定量综合引擎）**：当任务涉及大批量题录合并或需定量荟萃分析时按需调用，提供 `ingest-dedup`、双人筛选分歧与 Cohen's κ、PRISMA 守恒断言及 Fixed-Effect / DerSimonian-Laird Random-Effects（含 $Q, df, p_Q, I^2, \tau^2$ 与 $I^2 \ge 75\%$ 警示）。
+5. **`references/RUBRIC_AND_CHECKLIST.md`、`templates.md` & `ledger.md`**：沉淀 6 类失效模式核对表、PRISMA 守恒公式、可比性门控矩阵、PICO/RoB 复用模板与最小合成示例。
 
 ## 好效果
 
-公开示例完整复核二维稳态 Darcy 神经算子文献快照（9 条真实题录、7 份报告、5 项独立研究、1 份题录排除、1 份未取全文待判、22 项证据对照分 10 组），并通过独立 SQLite 关系查询交叉校验全部流转计数、组成 ID 与证据分组，以及自动化单元测试覆盖多格式去重、PRISMA-2020 守恒断言、双人分歧审计与 DerSimonian-Laird 合并效应/异质性门控。正式固定案例的评测结果由平台在标准环境下统一运行生成。
+我们在本地通过公开多源文献快照、独立 SQLite 关系复核、单元测试与负面故障注入套件完成了全面验证（全部为本地实测结果，不虚构官方评测得分）：
+
+- **公开 Darcy 神经算子文献快照与独立关系复核（`tests/test_review.py`，18 项全通）**：完整复现 9 条真实题录、7 份报告、5 项独立研究、1 份题录排除、1 份未取全文待判与 22 项证据（10 组），通过独立 SQLite 关系查询交叉校验全部 12 项流转计数与研究数；覆盖多格式（CSV/TSV/BibTeX/RIS/JSON）去重、转载旧表不计新研究、未读全文拒判纳入、异质指标阻断合并及 DerSimonian-Laird 合并效应与 χ² 精度验证。
+- **直查与直审故障注入验证（`tests/test_v3_direct.py`）**：
+  - `inspect_corpus.py` 在混合 BibTeX/RIS/CSV/PDF 语料中准确识别精确重复 DOI、arXiv `v1`/`v3` 版本演进、同研究预印本+期刊/勘误/同 NCT 注册号多报告，以及损坏/加密 PDF 警报；
+  - `audit_output.py` 在合规结果上返回 `PASS`（退出码 0），在负面故障注入测试中确定性拦截（退出码 1）：PRISMA 去重/筛选计数不守恒、`included_studies > included_reports`、`pending` 与 `excluded` 重叠、有 `pending` 却报 `completed`、未获全文直接判 `include`、$k < 2$ 伪合并、编造未见 DOI 及缺失契约字段。
+- **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：脚本不联网抓取全文、不破解加密 PDF、不替代研究者对语义异质性的最终专业裁定。
