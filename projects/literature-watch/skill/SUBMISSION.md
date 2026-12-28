@@ -19,3 +19,5 @@
 - **公开示例重放**（四组公开论文 11 条记录 + 五次真实采样 988 条观测，`examples/`）：11 条记录按 DOI 首见给出 8 条新文与 3 条重复，版本对照精确区分为 4 次首次观察、3 次修订与 4 项待查出版关系；988 条观测回放中，基线后首次出现的 17 条题录均识别为早已登记 DOI 的延迟收录，且 1 次来源超时独立保留未误标为空结果。
 - **本地单元测试与故障注入验证**：通过 `pytest -v -p no:cacheprovider tests` 验证原有 `watch.py` 全部用例，并新增 `inspect_inputs.py`（跨快照 DOI、更正/撤稿线索、源超时捕获、日期精度统计）与 `audit_output.py`（合法输出 exit 0、篡改 `case_id`/缺必填键/非法 `NaN`/残留 `TODO` 均准确 exit 1、源故障未披露与超预算准确 warn 不阻塞 exit 0）。
 - **诚实边界**：以上为本地确定性测试与公开样本重放结果，不含平台隐藏测试集成绩；真实 Base Agent vs Skill Agent 增益以 Harbor 平台评测结果为准。
+
+- **Round-4 对抗性加固验证（`tests/test_r4_5_adversarial.py`）**：`scripts/diff_watch.py` 新增跨 DOI 预印本→期刊血缘归并（`preprint_doi`/`arxiv_base`/规范化题名）、UTC 时区跨日与窗口边界截止预警（`boundary_cutoff_alerts`）及截断源（`reported_total > observed_rows`）显式归入 `source_gaps`，并新增 `references/EDGE_CASE_PLAYBOOK.md`。
