@@ -26,8 +26,9 @@ description: Execute multi-step deep research with dependent sub-question decomp
      ```
    - **提案边界**：若需输出后续方案/提案，逐项核对资源、样本、预算、期限与不可违反约束，列明对照、判据、失败路径与替代方案；**提案绝不写成已观察或已完成的实验结果**。
 3. **一步契约与证据回链自检（Direct-Output Auditor）**
-   - 写入最终 `/app/output/result.json` 后运行确定性审计，校验契约、严格 JSON、零占位符及结论引用 `evidence_id` 无悬空断链；若退出码为 1，按 `fix_items` 一轮修复：
+   - 写入最终 `/app/output/result.json` 后运行确定性审计，校验契约、严格 JSON、零占位符、证据矩阵正反覆盖（单向确认偏倚与单族脆弱性）及无悬空断链；若退出码为 1，按 `fix_items` 一轮修复：
      ```sh
+     python /skills/weekly-skill/scripts/evidence_matrix.py --input /app/output/result.json --out /app/work/matrix.json
      python /skills/weekly-skill/audit_output.py --case /input/case.json --output /app/output/result.json
      ```
 
