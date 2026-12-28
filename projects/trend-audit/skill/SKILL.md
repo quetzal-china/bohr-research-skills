@@ -24,8 +24,9 @@ description: Analyze research frontiers, longitudinal topic shifts, representati
      ```
    - **分阶段代表作与反例检验空白**：按阶段选取代表不同机制或方法的首创/转折文献并给章节/页/表定位（绝不单按总被引排序）。对每个疑似研究空白，给最低可推翻证据、最近反例与检索日志，明确区分未获全文、未检出、方法有局限与结论冲突，**严禁将“没检索到”直接等同“全领域空白”**。
 3. **一步契约与算术自检（Direct-Output Auditor）**
-   - 写入最终 `/app/output/result.json` 后运行确定性审计，校验契约、严格 JSON、零占位符、`topic_count <= total_count`、占比/百分比合法范围及零基期不报有限增长率；若退出码为 1，按 `fix_items` 一轮修复：
+   - 写入最终 `/app/output/result.json` 后运行确定性审计，校验契约、严格 JSON、零占位符、末年索引滞后截断、突发词与单团队集中度警告；若退出码为 1，按 `fix_items` 一轮修复：
      ```sh
+     python /skills/weekly-skill/scripts/trend_metrics.py --input /app/work/corpus.csv --out /app/work/trends.json
      python /skills/weekly-skill/audit_output.py --case /input/case.json --output /app/output/result.json
      ```
 
