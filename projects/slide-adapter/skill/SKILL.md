@@ -30,5 +30,5 @@ description: Migrate an academic talk to an actual PowerPoint template with edit
 3. If renderer fails or is missing, keep the valid editable `.pptx`, mark honest `partial` status, and log the exact rendering exception — never fabricate a PDF/PNG.
 
 ## 4. Audit & 1-Turn Self-Repair
-`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --pptx /app/output/<presentation.pptx> [--pdf /app/output/<presentation.pdf>] [--template /input/<template.pptx>]`
-On exit code `1`, fix contract drift, missing template master inheritance, placeholders, stretched/off-canvas shapes, or invalid PDF previews and re-run until `0`. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --pptx /app/output/<presentation.pptx> [--pdf /app/output/<presentation.pdf>] [--template /input/<template.pptx>] [--materials /input]`
+On exit code `1`, fix contract drift, template master/layout/theme drift, placeholders, or invalid PDF previews; review `warnings` for off-theme font overrides, EMU text-box overflow, stretched image aspect ratios, missing source Figure/Table IDs/numbers, or PDF page-count/blank-page mismatches. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
