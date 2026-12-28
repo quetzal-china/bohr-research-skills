@@ -17,9 +17,10 @@ description: Review research methods and statistics, especially experimental uni
 3. **Cover every requested facet**: design/variables (assignment, comparators, endpoint/time), methods/sample size (dependence, missingness, multiplicity, analysis population, power), results (effect direction, scale, intervals, `df`, `p`, `n` across text/tables), and any extra rubric facets (citations, declarations). Mark each facet `checked`, `pending`, or `unexamined`. Never infer an unreported method was absent.
 4. **Actionable, evidence-based findings**: per finding give `ID | category | original location/quote | comparison evidence | type | severity | impact | revision/confirmation request`. Separate verified errors, evidence gaps, and suggestions; separate unsupported causal claims from calculation errors. Never prescribe simple averaging without checking estimand, weighting, missingness, and design.
 
-## 2. Optional Numerical Checks (Preserved Core)
+## 2. Optional Numerical & Rigor Checks (Preserved Core)
 - **Two-condition matched measurements**: see [paired-audit.md](paired-audit.md) (`scripts/audit_paired_units.py`). Use sign check for direction among nonzero changes; use paired-mean check for reported paired t-tests (including unchanged units). Never substitute a sign `p` for a mean test.
 - **Disjoint independent groups**: see [independent-audit.md](independent-audit.md) (`scripts/audit_independent_groups.py`). Weights unit means equally; reports group `n`/means, difference, SE, and Welch `df` (interval/`p` only when supported). Never invent pairs for separate groups.
+- **Statistical-rigor & leakage scan**: `python /skills/weekly-skill/scripts/check_rigor.py /input --out /app/work/rigor.json` (flags missing multiple-testing correction, `df` vs `n` mismatches, small-`n` parametric assumptions, paired/unpaired cues, and preprocessing-before-split leakage).
 
 ## 3. Warn-First Audit
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`

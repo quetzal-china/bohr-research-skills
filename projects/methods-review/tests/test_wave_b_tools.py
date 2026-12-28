@@ -32,3 +32,20 @@ def test_audit_output_warn_first(tmp_path):
     bad.write_text(json.dumps({"case_id": "wrong", "status": "ok"}), encoding="utf-8")
     r_bad = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(bad)], capture_output=True, text=True)
     assert r_bad.returncode == 1
+
+
+def test_check_rigor_flags_multitest_df_and_leakage(tmp_path):
+    doc = tmp_path / "ms.md"
+    doc.write_text(
+        "Paired trial (n = 8) analyzed by independent t-test (df = 25, p = 0.01, p = 0.02, p = 0.03). "
+        "Data were normalized before the entire dataset was split.",
+        encoding="utf-8",
+    )
+    out = tmp_path / "rigor.json"
+    p = subprocess.run([sys.executable, str(SCRIPTS / "check_rigor.py"), str(doc), "--out", str(out)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    kinds = {f["kind"] for f in json.loads(out.read_text(encoding="utf-8"))["flags"]}
+    assert "multiple_testing_unmentioned" in kinds
+    assert "df_exceeds_or_mismatches_n" in kinds
+    assert "paired_vs_independent_cue_cooccur" in kinds
+    assert "potential_preprocessing_leakage" in kinds
