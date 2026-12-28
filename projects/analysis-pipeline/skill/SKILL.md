@@ -1,41 +1,31 @@
 ---
 name: replayable-analysis
-description: 将 CSV、工作表或数据库中的科研任务从导入、清洗、统计推进到图表和可复跑报告。适用于分组、重复测量、分析单位不清或需中断恢复的分析。
+description: Execute end-to-end replayable research analyses from CSV, workbooks, or read-only databases through cleaning, statistics, figures, and checksummed reports with interrupt-safe recovery.
 ---
 
-# 让报告里的数能重新算出来
+# Replayable Analysis: Every Number Recomputable
 
-读用户需要作出的决定，先列出问题、单位、比较方向、限制、交付文件与截止条件。执行真实计算，不能只给计划或代码。平台环境先读 /input/case.json、task.md、environment/resources.yaml 与实际文件。把 case_id 和 output_contract 的每一个键、类型和必需路径抄到交付清单，在 /app/work 工作，尽早把诚实的阶段状态按原契约存到 /app/output/result.json。最后用新结果更新它。用户自定义表头、图型、规则与文件名优先。
+## 0. Contract-First Rule
+1. Read `/input/case.json`, `/input/task.md`, and `environment/resources.yaml` (if present). Preserve `case_id`, exact `output_contract` fields/types/enums, and required paths — `output_contract` **always overrides** any helper schema. Execute **real computations** (never just a plan).
+2. Inspect raw inputs directly (zero schema setup):
+   `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
+3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, then update with final tables, figures, code, hashes, and verification logs in `/app/output/`.
 
-## 1　先弄清一行是什么
+## 1. Know What One Row Is
+- Inventory every file, sheet, table/view, column type, encoding, row count, and missing code. Distinguish **data row**, **sampling unit**, **repeated measurement**, and **entity**. Keep read-only DB connections; never mutate raw sources.
+- Before joining tables, check key uniqueness, unmatched keys, null keys, pre/post row counts, and totals (never silently inflate denominators via accidental many-to-many joins).
 
-- 列出文件、工作表、数据库表和视图、列与类型、编码和行数。全文读数据字典，取实际样本确认字段，包括列名空格、单位、标签拼写、数据版本和缺失码。缺少字典时标出哪些映射来自推断。
-- 明确数据行、抽样单位、重复测量和实体的区别。保留原始行号或稳定查询键。若 SQL 无稳定主键，先保存只读查询和冻结结果，编号只在该快照内有效。记录引擎、表结构与参数。数据库用只读连接，禁止改源。
-- 多表先核双方键唯一性、未配对键、空键、连接前后行数及金额或总量。出现意外多对多时先查重复来源，不能无声扩大分母。按字段和字典适配实际输入，禁止猜测固定列序或凭领域标签造数据。
+## 2. Clean With Disposition Ledger & Compute Faithfully
+- Preserve raw snapshot + cleaned table + row-level disposition ledger (raw value, revised value, rule, source line, reason). Run sensitivity check for disputed rules rather than silently dropping rows.
+- Specify numerator, denominator, direction, filter, effective `n`, and unit for every statistic. Repeated measurements on the same entity cannot inflate independent `n`. For predictive tasks: split by entity/time, fit preprocessing inside train fold only, report baseline + out-of-sample error (zero leakage).
+- **Independent cross-check**: recompute at least one headline number via a second independent path (e.g., SQL aggregation vs Python row-level sum) to confirm row conservation, sign, denominator, and precision.
 
-## 2　让每条记录有去向
+## 3. Figures, Resumable Outputs & Optional Helper
+- Drive figures directly from unrounded stats tables; label point meaning, true spacing/gaps, `SD`/`SE`/`CI`, and analysis unit. Re-open saved images/PDFs to verify legibility and zero clipping.
+- Optional two-group descriptive workflow (stdlib-only, see [METHOD.md](METHOD.md)):
+  `python /skills/weekly-skill/workflow.py input.csv plan.json /app/work/run1` (add `--previous old_run` to resume).
+- Hash inputs/scripts/params/outputs so only validated unchanged intermediates are reused. Keep `completed`, `partial`, `insufficient_evidence`, and `failed` distinct.
 
-保留原表；另写清洗表和去向表。列明原值、修订值、触发规则、来源行、处理顺序及理由。先处理编码、数值/日期解析和单位，再判断整行同值、业务键冲突和技术复测。核查缺失分布和离群点，保留规则阈值与小样本限制。同一组输入出现多个输出可能是真实测量。缺失处理、重复归并或剔除须有依据。规则有争议时保留原口径，再给一个仅改变该规则的敏感性对照。
-
-## 3　按问题分析并交叉复核
-
-先输出有效样本量、分布和单位。给每个计算指定分子、分母、方向和筛选条件。分组构成改变时，把全体与共同支持集分列，并说明哪部分被移除。真实配对依靠设计和标识，不能从取值相同推断。同一实体内复测不能用来虚增独立样本数。若要求推断，再检查独立性、分布、方差、配对、样本量、区间和多重比较，说明效应量与限制。预测任务按实体或时间切分，训练集内拟合预处理，报告基线和样本外误差，拒绝标签泄漏。
-
-对一个关键数字改用独立实现复算，如 SQL 分组对 Python 行级汇总，检查行数守恒、差值方向、缺失分母与精度。相同输入重跑只证明可复现，不验证方法是否合适。
-
-## 4　真正出图并核对
-
-用统计表驱动图和报告，说明图中每个点代表行、均值、分位数还是配对变化。分布图查原始散点与样本量，时间图查断档与排序，差值图保留零线。误差线写清 SD、SE 或区间和统计单位。实际保存指定格式并重新打开，核数量、图例、坐标、单位、文字遮挡和数值范围。不可计算的值留空且解释。要可编辑文件时按要求给源文件和实际渲染的 PDF/PNG 预览。
-
-## 5　交回可更新的一套结果
-
-交付简短回答、行级去向和清洗表、统计表、图与底表、方法假设、源定位、查询和代码、依赖版本、实际运行命令、质量检查和失败清单。已完成、部分可用、证据不足和执行失败要区分。对用户重要的数值从一份未舍入底表生成并逐项回查。核对契约字段与实物路径、关键结论和未决问题，检查快照有无权限限制。不要把有访问限制的原件带出许可范围。
-
-## 可选工具
-
-需要比较两个组在不同分析单位下的均值差时，可在本目录用 Python 3.10+ 标准库运行：
-
-    python workflow.py input.csv plan.json new_run
-
-详见 [METHOD](METHOD.md)。会同时保存原始快照、处理台账、三个描述性差值、图和报告；只在私有、允许留存原始数据的工作目录运行。中断后新目录加 --previous old_run。其它问题直接用环境可用的 Python、SQL 或表格工具按以上五步完成。记录每一步的输入、脚本、参数与输出哈希，仅恢复已校验且其前置条件一致的中间结果。平台最终 result.json 由 Agent 依本例实际契约组装，工具报告只支撑适用的子问题。
-
+## 4. Warn-First Audit
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
+Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Domain checks emit `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
