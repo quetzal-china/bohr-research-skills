@@ -39,4 +39,4 @@ description: Organize mixed research libraries into verifiable browsable files w
 - **六类必报要素**：文件类型（含 PDF 文本层状态）、带定位元数据与缺失项、目录层级与命名降级、精确重复簇、版本差异关系、权限与操作/恢复日志。
 - **六类异常显式处置**：损坏文件（`corrupted_file`/`invalid_pdf_signature`）、加密 PDF（`encrypted_pdf`，不破解）、无文本层扫描件（`scanned_no_text_layer`，无授权工具不做 OCR）、中文乱码（`mojibake_encoding`，保留原字节回退解码）、同名异字节冲突（加源路径摘要后缀不覆盖）、权限不足/空文件/符号链接（不跟随 symlink，明确标记跳过或失败，不把未完成写成完成）。
 
-详细失败模式核对表、边缘案例决策矩阵与最小合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) 与 [METHOD.md](METHOD.md)。依赖 Python 3.11+ 标准库（可选 `pymupdf`/`pdftotext`），完全离线运行。
+详细失败模式核对表、边缘案例决策矩阵与最小合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) 与 [METHOD.md](METHOD.md)。可选分类一致性/元数据冲突辅助检查：`python /skills/weekly-skill/scripts/classify_helper.py /app/work/records.json --out /app/work/classify_check.json`。依赖 Python 3.11+ 标准库（可选 `pymupdf`/`pdftotext`），完全离线运行。
