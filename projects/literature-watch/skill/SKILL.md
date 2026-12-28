@@ -1,20 +1,33 @@
 ---
 name: literature-watch
-description: 在限定主题、时间窗和来源内追踪最新文献，增量对照旧快照，区分首次观察、延迟收录、版本变化、更正与重复并生成可核对的提醒草稿。Use for evidence-backed literature alerts.
+description: Incremental latest-literature tracking over scoped topics, time windows, and sources; diffs against prior snapshots to separate truly new works, delayed indexing, version revisions, corrections/retractions, and source gaps.
 ---
 
-# 研究者今天需要打开哪几篇？
+# Literature Watch: Separate Genuine New Science from Indexing Noise
 
-先核对订阅主题、上次状态、各库覆盖时段、时区、收录与退出条件、是否暂停、提醒预算和用户语言。仅处理得到授权的材料和来源。先交付本期最值得读的少量变化，附逐条依据，再交付完整账本与查询状态。除非明确授权，不发消息、不建定时任务。
+## 0. Contract-First Rule
+1. Read `/input/case.json`, `/input/task.md`, `environment/resources.yaml` (if present), and existing subscription/snapshot state FIRST. Preserve `case_id` and every `output_contract` key, type, enum, and path — `output_contract` **always overrides** any helper schema.
+2. Run the 1-command direct inspector before reading raw feeds manually (zero schema setup):
+   `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
+3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, then refine and overwrite cleanly. Unless explicitly authorized, NEVER send external notifications or schedule recurring jobs.
 
-## 按来源做一轮真正的增量查询
+## 1. Source Provenance, Clocks & Window Discipline
+- **Per-source ledger**: Record each source's query, field map, exclusions, pagination/cursor, fetch time, record count, snapshot hash, and access boundary (e.g., title/abstract-only). Keep extended queries outside the core subscription in a separate section.
+- **Explicit comparison clock**: Use the task-specified clock (ingestion vs update vs observation time) for windowing `[start, end)` (left-closed, right-open), while preserving online-first, issue, and preprint dates with their **actual precision** — never fabricate timestamps when only a year is given.
+- **Partial-failure cursor safety**: If a source times out, truncates, or errors, **never** label it `"no new papers"`. Hold that source's cursor at its last verified success, record the exact unverified backfill interval, and rely on stable IDs to deduplicate on replay. If no prior snapshot exists, establish an explicit baseline first.
 
-读取工单、原材料和现有订阅记录。在评测环境先读 /input/case.json、task.md 和资源说明。用实际提供的检索响应、导入事件和引用图，保留原标识及顺序。工作放 /app/work，尽早在 /app/output/result.json 保存含原 case_id 和所有 output_contract 键的可更新阶段结果。按原字段类型写实际交付物，不能用本工具内部字段替换外部契约。
+## 2. Snapshot Diff & Change-Class Decision Tree
+Compare incoming observations against the prior snapshot across DOI, source ID, normalized title, authors, venue, and version:
+1. **Correction / Retraction / Expression of Concern (Highest Priority)**: Verify target work, notice scope, and notice date. Flag for human review without unilaterally declaring authors' findings true or false.
+2. **Genuine New Observation**: First sighting inside `[start, end)` whose publication/registration date matches the current window (not an old backfilled record).
+3. **Delayed Indexing / Backfill**: First sighting in this source, yet DOI/publication date predates the window — separate from genuinely new work!
+4. **Meaningful Revision / Version Change**: Same DOI or verified publisher link with updated version/revision/venue (e.g., preprint `v1 -> v2` or preprint -> journal edition). Keep both citations linked; do not silently overwrite the prior version.
+5. **Suspected Duplicate / Unverified Link**: Same authors + tweaked title or different DOIs across preprint/conference -> keep separate as `needs_review` until publisher/crossref evidence confirms identity.
 
-1. 为每个来源列原始查询、字段映射、语言别名、排除规则、排序与分页。按任务要求实查，记录查询时间、请求、条数、下一页、快照文件和哈希。保留原始题录、登记表和参考文献到来源的对应。题内本地入库事件只能证明本地变化。只有标题和摘要时标出访问边界。订阅之外的扩展查询分栏。
-2. 明确比较时钟。按题面指定使用入库、更新或实际观察时间，另存线上发表、卷期、预印本日期及其精度。只有年份时不能捏造秒级时间。时间窗用含起点、不含终点的相邻区间。单源不完整时停在上次成功游标，保留补抓区间，由已知标识防重。不要把超时标为没有新文。
-3. 比对上一快照，查 DOI、来源 ID、作者、期刊、版本及原文状态。对只有标题变化和相同作者的疑似重发，查出版者关联或原始版本记录。不同 DOI 也可能为同一工作的会议版与预印本。回填依据再合并，保留各自引文。更正或撤稿须查所指对象、公告范围和来源日期。无从核实先提醒复查，不能代作者判断结论真伪。
-4. 按研究问题筛选证据，解释相关性和排除理由。把更正与撤稿风险、真正新增、修订中有用的变化、补录旧文和待核分组。每条写明新旧差异、为何值得打开、原字段或链接与下步操作。核对用户数量限制，合并重复提醒并列明压下多少、遗漏风险和下一窗口。暂停时只存草稿，继续时回放未覆盖区间。
+## 3. Alert Budgeting, Replay & Verification
+- Lead with the high-priority digest (corrections/retractions -> genuine new -> material revisions -> delayed backfill -> pending review), giving old-vs-new delta, why it matters, original locator/ID, and next action. Respect user alert budget, report how many duplicates/low-priority items were suppressed, and state omission risk. If paused, save drafts only; on resume, replay uncovered windows.
+- Optional multi-window replay helper: `watch.py` ([METHOD.md](METHOD.md)) replays saved observations in arrival order. Always read raw source responses first and back-check at least one alerted hit, one suppressed item, and every failed source against raw lines.
 
-多窗口可用本目录的 watch.py 和 METHOD.md。它读取已有记录，按到达顺序离线重放。只有一个小窗口也可手工逐笔比对。原始响应要先读全，不能仅跑脚本。检查一条命中、一条受抑制记录和失败来源能否反查原始行。提供可修改的订阅、完整变化与未决表、草稿、恢复依据和运行状态。前次快照缺失就先建基线。空结果、拒绝访问、单源故障、身份未定分开报告。
-
+## 4. Audit & 1-Turn Self-Repair
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
+On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for unmentioned source errors, missing timestamps/IDs, or budget drift). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
