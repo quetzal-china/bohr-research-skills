@@ -1,2 +1,2 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/b3e0298a6e4d28eedca8932141de70bd6e912b15/projects/formula-reading
+https://github.com/quetzal-china/bohr-research-skills/tree/1217a080d850154d3c738263cbe3f8b9c6480a13/projects/formula-reading
 SKILL.md
