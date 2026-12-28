@@ -1,2 +1,2 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/2bfb4cb407a7115ff1ab9e4a915b475a14e886f5/projects/slide-adapter
+https://github.com/quetzal-china/bohr-research-skills/tree/875d3eee79bb22e96ab27188e761632b16f83bc6/projects/slide-adapter
 SKILL.md
