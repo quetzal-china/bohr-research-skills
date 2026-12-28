@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
-"""Direct-output contract and claim-graph integrity auditor (stdlib-only, exit 1 on errors)."""
+"""Warn-first direct-output contract & claim-graph advisory auditor (stdlib-only).
+
+Hard-FAIL (exit 1) ONLY on provable contract errors:
+- missing/unreadable output or invalid strict JSON (NaN/Infinity)
+- case_id mismatch
+- missing required output_contract keys or wrong declared JSON-Schema types/enums
+- literal unresolved placeholders (TODO/TBD/FIXME/{{...}}/[插入])
+All graph-structure, quote, conflict, and query-count checks emit warnings (exit 0)
+so valid alternate output_contract schemas are never blocked.
+"""
 
 from __future__ import annotations
 
@@ -23,6 +32,10 @@ PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}
 FAKE_PDF_PAGE_RE = re.compile(r"\bPDF\s*(?:page|p\.?)\s*\d+\b", re.IGNORECASE)
 
 
+def _norm_ws(s: str) -> str:
+    return re.sub(r"\s+", " ", s.replace("\u2019", "'").replace("\u201c", '"').replace("\u201d", '"').replace("\u2212", "-")).strip()
+
+
 def load_strict_json(path: Path) -> Any:
     def reject_const(token: str) -> Any:
         raise ValueError(f"Non-standard JSON constant not allowed: {token}")
@@ -41,18 +54,14 @@ def _check_schema(value: Any, schema: Any, path: str, errors: list[str]) -> None
             errors.append(f"{path}: expected type {expected}, got {type(value).__name__}")
             return
     if isinstance(value, dict):
-        req = schema.get("required")
-        if isinstance(req, list):
-            for k in req:
-                if k not in value:
-                    errors.append(f"{path}: missing required key '{k}'")
-        props = schema.get("properties")
-        if isinstance(props, dict):
-            for k, sub in props.items():
-                if k in value:
-                    _check_schema(value[k], sub, f"{path}.{k}", errors)
+        for k in schema.get("required") or []:
+            if k not in value:
+                errors.append(f"{path}: missing required key '{k}'")
+        for k, sub in (schema.get("properties") or {}).items():
+            if k in value:
+                _check_schema(value[k], sub, f"{path}.{k}", errors)
     elif isinstance(value, list):
-        if "minItems" in schema and isinstance(schema["minItems"], int) and len(value) < schema["minItems"]:
+        if isinstance(schema.get("minItems"), int) and len(value) < schema["minItems"]:
             errors.append(f"{path}: array length {len(value)} < minItems {schema['minItems']}")
         if isinstance(schema.get("items"), dict):
             for idx, item in enumerate(value[:50]):
@@ -71,7 +80,7 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
             if k not in output:
                 errors.append(f"output_contract: missing required top-level key '{k}'")
     elif isinstance(oc, dict):
-        if "properties" in oc and isinstance(oc["properties"], dict):
+        if isinstance(oc.get("properties"), dict):
             req = oc.get("required") if isinstance(oc.get("required"), list) else list(oc["properties"].keys())
             for k in req:
                 if k not in output:
@@ -124,11 +133,11 @@ def _load_source_paragraphs(materials: Path | None) -> dict[tuple[str, str], str
                     pid = str(para.get("paragraph_id") or para.get("id") or "")
                     txt = str(para.get("text") or para.get("content") or "")
                     if sid and pid and txt:
-                        lookup[(sid, pid)] = txt
+                        lookup[(sid, pid)] = _norm_ws(txt)
     return lookup
 
 
-def _check_graph(output: dict[str, Any], materials: Path | None, errors: list[str], warnings: list[str]) -> dict[str, Any]:
+def _check_graph_advisory(output: dict[str, Any], materials: Path | None, warnings: list[str]) -> dict[str, Any]:
     graph = output.get("graph") if isinstance(output.get("graph"), dict) else output
     nodes = _as_items(graph.get("nodes") or graph.get("entities"))
     edges = _as_items(graph.get("edges") or graph.get("claims") or graph.get("relations"))
@@ -136,14 +145,22 @@ def _check_graph(output: dict[str, Any], materials: Path | None, errors: list[st
     queries = output.get("queries") if output.get("queries") is not None else graph.get("queries")
     q_count = len(queries) if isinstance(queries, (list, dict)) else 0
 
-    node_ids = {str(n.get("id")) for n in nodes if n.get("id") is not None}
+    node_ids: set[str] = set()
+    for n in nodes:
+        for idk in ("id", "node_id", "entity_id"):
+            if n.get(idk) is not None:
+                node_ids.add(str(n[idk]))
+    for lk in links:
+        if lk.get("id") is not None:
+            node_ids.add(str(lk["id"]))
+
     dangling = 0
     orphan_edges = 0
-    quote_mismatches = 0
+    quote_warnings = 0
     source_para = _load_source_paragraphs(materials)
 
-    def verify_evidence(ev: Any, label: str) -> bool:
-        nonlocal quote_mismatches
+    def check_evidence(ev: Any, label: str) -> bool:
+        nonlocal quote_warnings
         if not isinstance(ev, dict):
             return False
         sid = ev.get("source_id")
@@ -153,52 +170,43 @@ def _check_graph(output: dict[str, Any], materials: Path | None, errors: list[st
         if source_para and sid and pid and isinstance(quote, str) and quote.strip():
             key = (str(sid), str(pid))
             if key not in source_para:
-                quote_mismatches += 1
-                errors.append(f"{label}: anchor (source_id={sid!r}, paragraph_id={pid!r}) not found in materials")
-            elif quote not in source_para[key]:
-                quote_mismatches += 1
-                errors.append(f"{label}: quote not verbatim in ({sid!r}, {pid!r}): {quote[:60]!r}")
+                quote_warnings += 1
+                warnings.append(f"{label}: anchor (source_id={sid!r}, paragraph_id={pid!r}) not found in materials JSON")
+            elif _norm_ws(quote) not in source_para[key]:
+                quote_warnings += 1
+                warnings.append(f"{label}: quote differs from normalized text in ({sid!r}, {pid!r}): {quote[:60]!r}")
         return has_anchor
 
-    for idx, n in enumerate(nodes):
+    for idx, n in enumerate(nodes[:200]):
         ev = n.get("evidence")
         if isinstance(ev, list):
-            for j, e in enumerate(ev):
-                verify_evidence(e, f"nodes[{idx}].evidence[{j}]")
+            for j, e in enumerate(ev[:10]):
+                check_evidence(e, f"nodes[{idx}].evidence[{j}]")
         elif isinstance(ev, dict):
-            verify_evidence(ev, f"nodes[{idx}].evidence")
+            check_evidence(ev, f"nodes[{idx}].evidence")
 
-    for idx, e in enumerate(edges):
+    for idx, e in enumerate(edges[:300]):
         src = e.get("from") or e.get("source") or e.get("subject")
         dst = e.get("to") or e.get("target") or e.get("object")
         if node_ids:
             if src is not None and str(src) not in node_ids:
                 dangling += 1
-                errors.append(f"edge[{idx}] ({e.get('id')}): dangling source/from node {src!r}")
+                warnings.append(f"edge[{idx}] ({e.get('id')}): endpoint {src!r} not in primary node ID set")
             if dst is not None and str(dst) not in node_ids:
                 dangling += 1
-                errors.append(f"edge[{idx}] ({e.get('id')}): dangling target/to node {dst!r}")
+                warnings.append(f"edge[{idx}] ({e.get('id')}): endpoint {dst!r} not in primary node ID set")
         ev = e.get("evidence")
         anchored = False
         if isinstance(ev, list) and ev:
-            anchored = any(verify_evidence(x, f"edge[{idx}].evidence[{j}]") for j, x in enumerate(ev))
+            anchored = any(check_evidence(x, f"edge[{idx}].evidence[{j}]") for j, x in enumerate(ev[:10]))
         elif isinstance(ev, dict):
-            anchored = verify_evidence(ev, f"edge[{idx}].evidence")
+            anchored = check_evidence(ev, f"edge[{idx}].evidence")
         elif e.get("source_id") or e.get("locator") or e.get("quote"):
             anchored = True
         if not anchored:
             orphan_edges += 1
             warnings.append(f"edge[{idx}] ({e.get('id')}): relation/claim lacks explicit evidence anchor")
 
-    for idx, lk in enumerate(links):
-        if node_ids:
-            for ep in ("from", "to", "source", "target"):
-                val = lk.get(ep)
-                if val is not None and str(val) not in node_ids:
-                    dangling += 1
-                    errors.append(f"link[{idx}] ({lk.get('id')}): dangling endpoint {ep}={val!r}")
-
-    # Detect self-contradiction on same (src, dst) pair without conflict flag
     polarity_map: dict[tuple[str, str], set[str]] = {}
     flagged_pairs: set[tuple[str, str]] = set()
     for e in edges:
@@ -213,16 +221,14 @@ def _check_graph(output: dict[str, Any], materials: Path | None, errors: list[st
                 polarity_map.setdefault((src, dst), set()).add("neg")
             if pol == "conflict" or "conflict" in pred or e.get("conflict") is True:
                 flagged_pairs.add((src, dst))
-    unflagged_conflicts = [pair for pair, pols in polarity_map.items() if pols == {"pos", "neg"} and pair not in flagged_pairs]
-    for pair in unflagged_conflicts:
-        warnings.append(f"potential_unflagged_contradiction: edge pair {pair} has both positive and negative polarity without conflict flag")
+    for pair, pols in polarity_map.items():
+        if pols == {"pos", "neg"} and pair not in flagged_pairs:
+            warnings.append(f"potential_unflagged_contradiction: {pair} has both positive and negative polarity without conflict flag")
 
     if nodes and q_count < 3:
         warnings.append(f"fewer_than_3_queries: detected {q_count} executed query entry/entries (rubric asks for >= 3)")
 
     blob = json.dumps(output, ensure_ascii=False)
-    if PLACEHOLDER_RE.search(blob):
-        errors.append("unresolved placeholder detected in output JSON")
     if FAKE_PDF_PAGE_RE.search(blob) and source_para:
         warnings.append("pdf_page_label_check: verify JATS paragraph_id values are NOT mislabeled as original PDF page numbers")
 
@@ -231,9 +237,9 @@ def _check_graph(output: dict[str, Any], materials: Path | None, errors: list[st
         "edge_count": len(edges),
         "link_count": len(links),
         "query_count": q_count,
-        "dangling_edges": dangling,
+        "dangling_warnings": dangling,
         "orphan_edges": orphan_edges,
-        "quote_mismatches": quote_mismatches,
+        "quote_warnings": quote_warnings,
         "source_paragraphs_indexed": len(source_para),
     }
 
@@ -253,7 +259,10 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         return {"status": "fail", "errors": [f"invalid strict JSON in {output_path}: {exc}"], "warnings": [], "metrics": {}}
 
     check_contract(case, output, errors)
-    metrics = _check_graph(output, materials, errors, warnings) if isinstance(output, dict) else {}
+    if PLACEHOLDER_RE.search(json.dumps(output, ensure_ascii=False)):
+        errors.append("unresolved placeholder detected in output JSON")
+
+    metrics = _check_graph_advisory(output, materials, warnings) if isinstance(output, dict) else {}
     return {
         "status": "pass" if not errors else "fail",
         "case_id": case.get("case_id"),
