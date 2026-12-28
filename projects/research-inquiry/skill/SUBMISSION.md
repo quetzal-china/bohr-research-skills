@@ -16,7 +16,7 @@
 1. **`SKILL.md`（入口编排与反证综合决策树）**：确立契约优先与早落盘检查点规范，固化 3 步轻量化工作流、依赖式子问题拆解、真实调用留痕（区别未执行与空结果）、定点反证追问、四类结论分级与单族撤除稳健性检验，以及“提案不冒充实测”红线。
 2. **`inspect_inquiry_inputs.py`（Direct-Input 一步来源家族盘点器）**：单命令扫描全部研究材料，自动提取哈希、共享 DOI/arXiv 同源家族（防叠票）、约束/协议文件及不可读或无文本层 PDF 警报。
 3. **`inquiry.py`（本地锚定检索与单族撤除依赖复核引擎）**：对本地授权文本记录检索参数、命中坐标、未读项、引文锚点与版本变动，并可确定性复算撤去任一来源家族或相关来源组后，哪些具体主张失去支持或反证。
-4. **`audit_output.py`（Direct-Output 契约与证据回链审计器）**：直接核验 `/app/output/result.json` 与 `/input/case.json`——硬拦截契约缺失、类型/枚举错误、非法 `NaN`、未替换占位符及结论引用未定义的悬空 `evidence_id`；对反证与单族稳健性披露给温和提示而不误阻断合规定制契约。
+4. **`audit_output.py`（Direct-Output 契约与证据回链审计器）**：直接核验 `/app/output/result.json` 与 `/input/case.json`——严格遵循 warn-first 原则，仅对可证明契约错误（契约键/类型/枚举缺失、`case_id` 不符、非法 `NaN`、未替换占位符）返回退出码 1；对悬空 `evidence_id`、反证覆盖、单族稳健性及缺口/下一步分离输出结构化软告警（退出码 0），绝不误阻断合规定制契约。
 5. **`references/RUBRIC_AND_CHECKLIST.md` & `METHOD.md`**：沉淀 6 类失效模式核对表、四类结论准入矩阵、脚本规范与明确标注的合成示例。
 
 ## 好效果
@@ -28,7 +28,7 @@
   - 固定计划下的回归测试中，依赖投影与完整重搜在全部 20 个判断单元上完全一致（准确捕获 8 处证据可用性变化），复核时省去 240 次额外词与文件匹配。
 - **直查与直审故障注入验证（`tests/test_v3_tools.py`）**：
   - `inspect_inquiry_inputs.py` 准确识别共享 DOI 家族、arXiv `v1`/`v2` 版本家族、约束文件与损坏/加密 PDF；
-  - `audit_output.py` 在合规研究报告上返回 `PASS`（退出码 0），在负面故障注入测试中确定性拦截（退出码 1）：结论引用未定义的悬空 `evidence_id`、缺失 `output_contract` 字段、`case_id` 不符、非法 `NaN` 及 `TBD` 占位符。
-- **R4 对抗边缘用例验证（`tests/test_r4_adversarial.py`）**：
-  - `scripts/evidence_matrix.py` 确定性捕获单向确认偏倚、二手综述/同源引文重复计票（`circular_or_secondary_double_count`）、缺少质量加权调解的冲突研究（`unreconciled_conflict`）及未绑定可证伪下一步的证据空白（`gap_without_falsifiable_next_step`）；`audit_output.py` 保持契约/悬空 ID 硬拦截 + 域内软告警（exit `0`）。
+  - `audit_output.py` 在合规研究报告上返回 `PASS`（退出码 0），在负面故障注入测试中对缺失 `output_contract` 字段、`case_id` 不符、非法 `NaN` 及 `TBD` 占位符返回硬拦截（退出码 1），并对悬空 `evidence_id` 等领域指标输出结构化软告警（退出码 0）。
+- **R4/Championship 对抗边缘用例验证（`tests/test_r4_adversarial.py`）**：
+  - 可选工具 `scripts/evidence_matrix.py` 确定性捕获单向确认偏倚、二手综述/同源引文重复计票（`circular_or_secondary_double_count`）、缺少质量加权调解的冲突研究（`unreconciled_conflict`）及未绑定可证伪下一步的证据空白（`gap_without_falsifiable_next_step`）；`audit_output.py` 全程保持契约硬拦截 + 领域软告警（exit `0`）。
 - **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：单族撤除等价投影仅适用于原语料与规则不变、单纯撤除来源的情景；离线工具核验文字定位与依赖图，不替代研究者对跨研究语义可比性的专业判断。
