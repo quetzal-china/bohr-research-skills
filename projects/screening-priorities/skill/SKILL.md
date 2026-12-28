@@ -26,6 +26,7 @@ description: Evidence-grounded literature screening, intelligent priority rankin
 - Order by task weights (default: directness -> object match -> evidence completeness -> method fit). Explicitly explain rank cutoffs, ties at `k`, and high-leverage just-outside-`k` candidates whose verdict could flip with one missing field. Keep all excluded records and raw rows even if the shortlist is empty.
 - **Conservation audit**: Verify `raw_count == representative_count + alias_count` and `representative_count == sum(tier_counts)`. Separate true empty set, failed source, missing access, and unread items. Report metrics against an independent gold set ONLY when one is actually supplied; never fabricate precision/recall.
 
-## 4. Audit & 1-Turn Self-Repair
+## 4. Transparent Scoring & Warn-First Audit
+Optional multi-criteria scorer + borderline isolator + `k-1/k/k+1` budget sensitivity: `python /skills/weekly-skill/scripts/score_screen.py /app/work/screen.json --out /app/work/scored.json`.
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
 On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for conservation drift, missing rationales, or duplicate tier assignments). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
