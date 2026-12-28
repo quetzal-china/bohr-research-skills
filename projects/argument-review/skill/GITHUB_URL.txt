@@ -1,2 +1,2 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/cb911f0d08ded5aacc23cec11eda2e96a794451b/projects/argument-review
+https://github.com/quetzal-china/bohr-research-skills/tree/3a5751e6451295a1f60664f5dd1ed6be0cda457a/projects/argument-review
 SKILL.md
