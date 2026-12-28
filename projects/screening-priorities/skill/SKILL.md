@@ -29,4 +29,4 @@ description: Evidence-grounded literature screening, intelligent priority rankin
 ## 4. Transparent Scoring & Warn-First Audit
 Optional multi-criteria scorer + borderline isolator + `k-1/k/k+1` budget sensitivity: `python /skills/weekly-skill/scripts/score_screen.py /app/work/screen.json --out /app/work/scored.json`.
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
-On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for conservation drift, missing rationales, or duplicate tier assignments). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for conservation drift, missing rationales, or duplicate tier assignments). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) and [EDGE_CASE_PLAYBOOK.md](references/EDGE_CASE_PLAYBOOK.md).
