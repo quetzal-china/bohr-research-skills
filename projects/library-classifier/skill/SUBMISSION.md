@@ -1,22 +1,32 @@
-# 文献与资料自动分类
+# 文献与资料自动分类 — 提交说明
 
 ## 好任务
 
-科研人员的本地资料目录往往混杂期刊论文 PDF、预印本、会议论文、补充材料、幻灯片、数据集、笔记、扫描件、乱码文本和多次重复下载。传统整理要么只给文字建议不落地目录，要么凭文件名臆造作者/DOI，或者误删不同版本且无法回滚。真实科研资料管理必须做到：**字段可溯源、目录真落地、去重不误删、版本分得清、异常全留痕、操作可回滚。**
+科研人员的本地资料目录常混杂期刊论文 PDF、预印本、会议论文、学位论文、补充材料、数据集、扫描件、乱码笔记、多次重复下载及行政版本工作单。实际科研资料管理要解决的并非“在对话框里列一份分类建议”，而是把一批异构文件真实整理为可检索、可核验、可回滚的资料库并按工作单准确回答检索与修复问题。
+
+- **适用场景**：多来源科研文献与资料目录盘点、字节级去重与版本关系梳理、带原文定位的元数据建库、可回滚目录整理及资料库修复工作单交付。
+- **典型输入**：只读输入目录（含 PDF/TXT/MD/DOCX/PPTX/CSV/BibTeX/RIS/CSL-JSON 等真实文件及可能的损坏件、扫描件、乱码件、重复别名）、`/input/case.json` 与 `/input/task.md`。
+- **期望产出**：严格符合 `output_contract` 与 `case_id` 的 `/app/output/result.json`（覆盖全部输入文件、六类必报要素与异常状态），以及按授权生成的可浏览目录、`library-index.json`/`csv`、`operations.jsonl` 与回滚记录。
+- **明确边界**：不修改只读输入目录；不凭文件名或错误领域标签臆造作者/年份/DOI；不破解加密 PDF；无授权工具不做 OCR；不负责单篇精读、全文翻译、写作润色或在线文献检索发现。
 
 ## 好作品
 
-`research-library-classifier` 是一个零外部强制依赖（Python 3.11+ 标准库，可选 `pymupdf` / Poppler `pdftotext`）、完全离线运行的科研资料整理 Skill，内置完整闭环工具链 `scripts/organize.py`：
+本 Skill 采用**“契约优先 + 一步直查输入 + 一步直审输出 + 可选实体整理回滚”**的轻量离线架构（纯 Python 3.11+ 标准库，可选 `pymupdf` 或 `pdftotext` 增强 PDF 探测），避免冗长强制的中间账本仪式：
 
-1. **多格式自动盘点与带定位抽取（`extract-meta`）**：自动解析 PDF、BibTeX（`.bib`）、RIS（`.ris`）、CSL-JSON、CSV/TSV、DOCX、PPTX、HTML、Markdown/TXT，提取 DOI、arXiv、年份、作者、标题、文献类型、版本线索与规范化标签，并为每个字段写入精确来源定位（如 `file.pdf#page-1`、`refs.bib#bib:key`、`catalog.csv#row-2`），同时自动探测 6 类典型异常（`corrupted_file`、`encrypted_pdf`、`scanned_no_text_layer`、`mojibake_encoding`、`empty_file`、`permission_denied`）。
-2. **规划、幂等落盘与前后对照报告（`plan` / `apply`）**：按可配置层级（默认 `project,kind,year`）生成规范命名与实体目录，按 SHA-256 隔离精确重复件，按 DOI/arXiv/规范化标题/显式关联聚簇近重复与版本差异并全部保留不同字节文件；原子输出 `library-index.json`、`library-index.csv`、`before-after-report.md` 与 `operations.jsonl`。
-3. **即时多维检索与哈希核验回滚（`search` / `rollback`）**：支持按标签、类型、年份、作者、DOI、重复簇、异常码及全文检索索引并直接返回路径与证据定位；回滚严格核对操作日志与文件 SHA-256，仅清理未改动的工具创建副本并生成 `recovery.json`。
-
-详细步骤、异常处置、最小调用示例与字段规范见 `SKILL.md` 与 `METHOD.md`。
+1. **`SKILL.md`（入口编排与反误判决策树）**：明确契约优先与工作单兜底规则（题面指定文件名、恢复动作或索引字段直接按题面落实），固化 3 步零摩擦执行流、精确重复 vs 异字节版本分离红线、禁止按时间戳猜优先版本，以及六类要素与六类异常处置规范。
+2. **`scripts/inspect_library.py`（Direct-Input 一步盘点器）**：单命令直接扫描输入目录，计算全部文件权限位与 SHA-256、聚簇精确重复件与同名异字节冲突、探测 6 类异常（损坏/非法 PDF 头、加密 PDF、无文本层扫描件、中文乱码、空文件、权限拒绝/符号链接）、提取正文首页 DOI/arXiv/年份/版本线索并摘要随包 `.bib`/`.ris`/`.csv`/`.json` 书目。
+3. **`scripts/organize.py`（精简实体整理与哈希核验回滚引擎）**：按可配置 `--hierarchy` 生成确定性无冲突路径与实体副本，按 SHA-256 隔离精确重复件、保留全部异字节版本并记录关系；重复 `apply` 严格幂等（`already_present`），绝不覆盖异字节目标；`rollback` 逐条核对日志与 SHA-256 仅清理未改动的受控副本。同时提供 `inspect` 与 `audit-output` 统一入口。
+4. **`scripts/audit_output.py`（Direct-Output 契约与哈希审计器）**：直接核验 `/app/output/result.json` 与 `/input/case.json` 及原始材料——校验严格 JSON（`allow_nan=False`）、`case_id`、全部 `output_contract` 键/类型/枚举、输入文件零静默遗漏、声称 SHA-256 与真实字节一致、精确重复声明不误合并异字节文件；发现错误返回退出码 1 与可执行 `fix_items`，驱动 1 轮自修复。
+5. **`references/RUBRIC_AND_CHECKLIST.md` & `METHOD.md`**：沉淀 6 类失效模式核对表、6 类边缘异常决策矩阵、精确重复 vs 版本关系表及明确标注的合成最小调用示例，便于他人直接复用。
 
 ## 好效果
 
-仓库自带单元测试与本地公开书目演示脚本，可独立复跑核验：
-- 公开书目演示（`examples/demo.py`）中，同一目录下 5 份混合文件（同名不同版本预印本与正式版、异名字节重复件、数据表、损坏 PDF）首次 `apply` 生成 5 份规范副本，二次重跑 5 份全部幂等复用，独立回滚试验经 SHA-256 核对后全部清理；相比仅按文件名判重（1 误报 + 1 漏报），字节哈希实现零误报、零漏报且完整保留两个版本。
-- 冷启动书目导入对照（`examples/import_demo.py`）与自动化测试套件覆盖多格式自动抽取、随包 `.bib`/`.ris`/CSL-JSON/CSV 交叉关联、6 类异常探测、多维度 `search` 检索、前后对照报告生成、幂等重跑与安全回滚。
-- 平台固定案例得分与对照增益以官方评测运行结果为准。
+我们在本地通过自动化单元测试、负面故障注入及公开书目演示脚本完成了端到端复核（全部本地实测，不伪造平台评测分数）：
+
+- **核心整理与回滚验证（`tests/test_organize.py`）**：覆盖同 DOI 异字节三版本完整保留与 `preferred_source` 标记、同名文件确定性路径防冲突、无证据字段与损坏 PDF 头告警、修改副本保护型 `rollback`、既有异字节目标零覆写、符号链接安全跳过与输入输出防交叠校验。
+- **书目导入核验（`tests/test_import_csl.py`）**：验证 CSL-JSON 交叉关联仅链接经标题/作者/正文标识符双重印证的本地文档，拒绝参考文献区引用 DOI 污染与源变更篡改。
+- **直查与直审故障注入验证（`tests/test_upgrade_features.py`）**：
+  - `inspect_library.py` 准确识别 6 类异常（损坏 PDF/DOCX/JSON、加密 PDF、无文本层扫描件、GBK/乱码文本、空文件、权限拒绝）、SHA-256 精确重复簇、同名异字节冲突与随包书目；
+  - `audit_output.py` 在合规结果上返回 `PASS`（退出码 0），并在负面故障注入测试中确定性拦截（退出码 1）：缺失 `output_contract` 必需字段、`case_id` 不匹配、静默遗漏输入文件、篡改 SHA-256 摘要、把异字节不同版本误报为 `exact_duplicate_of`、以及非法 `NaN` JSON。
+- **公开演示对照（`examples/demo.py`）**：5 份混合文件（同名异版预印本/正式版、异名字节重复件、CSV、损坏 PDF）首次 `apply` 复制 5 份、重跑 5 份幂等复用、回滚 5 份全清；相比仅按文件名判重（1 误报 + 1 漏报），字节哈希实现零误报、零漏报且完整保留两个版本。
+- **打包合规与限制**：`tools/pack_check.py` 全部通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：离线工具不调用外部文献数据库、不破解加密 PDF、无授权工具时不执行扫描件 OCR，此类受限文件均保留原字节并在 `uncertainty` 如实披露。
