@@ -43,4 +43,4 @@ description: Audit scientific manuscripts for claim-evidence gaps, causal overre
   python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input/materials --extracted /app/work/extracted
   ```
 
-详细反误判清单、严重度标尺、降强改写模板与合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md)。可选论证链/因果过度声称/混杂缺口检查：`python /skills/weekly-skill/scripts/check_arguments.py /app/work/claims.json --out /app/work/arg_check.json`。依赖 Python 3.10+ 标准库（可选 `pymupdf`/`pdftotext`），完全离线运行。
+详细反误判清单、严重度标尺、降强改写模板与合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) 与 [references/EDGE_CASE_PLAYBOOK.md](references/EDGE_CASE_PLAYBOOK.md)。可选论证链/因果过度声称/混杂缺口检查：`python /skills/weekly-skill/scripts/check_arguments.py /app/work/claims.json --out /app/work/arg_check.json`。依赖 Python 3.10+ 标准库（可选 `pymupdf`/`pdftotext`），完全离线运行。

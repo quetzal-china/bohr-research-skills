@@ -29,4 +29,6 @@
 - **全稿盘点与直审故障注入验证（`tests/test_v3_audit.py`）**：
   - `inspect_manuscript.py` 准确索引长稿章节、图表编号、强结论与统计线索，并精准标出损坏/加密 PDF 与扫描无文本页；
   - `audit_output.py` 在合规审查报告上返回 `PASS`（退出码 0），在负面故障注入测试中确定性拦截（退出码 1）：漏掉负号（将原文 `−3.0 mm` 错引为 `3.0 mm`）、数字截断错引（将 `16.5` 错引为 `6.5`）、捏造原文不存在的引句、确证问题缺失可执行修订句、缺失 `output_contract` 字段及非法 `NaN` JSON。
+- **R4 对抗边缘用例验证（`tests/test_r4_adversarial.py`）**：
+  - `inspect_manuscript.py` 确定性检出亚组/事后多重检验线索、对照/基线计数与正文跨段总样本量 `total n` 冲突（`internal_numeric_discrepancies`）；`check_arguments.py` 与 `audit_output.py` 精准捕获隐含未声明前提、观察性因果拔高与亚组 p-hacking、缺失基线/阴性对照及无引文/依据的高严重度虚标（均保持 warn-first exit `0`）。
 - **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：工具确认引文字面存在与位置边界，不替代人工对深层语境、跨列复杂排版表格或扫描件图像的语义核定。

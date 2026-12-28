@@ -259,6 +259,13 @@ def audit_output(
             if not any(item.get(k) for k in rev_keys):
                 add_warn("missing_actionable_revision", entry["path"],
                          "Confirmed issue has no obvious revision/replacement field; verify actionable revision is provided.")
+            sev = str(item.get("severity") or "").strip().lower()
+            if sev in {"high", "critical", "major", "高"}:
+                has_q = any(item.get(k) for k in QUOTE_KEYS) or bool(item.get("locator"))
+                has_rat = any(item.get(k) for k in ("severity_rationale", "impact", "reason", "rationale", "严重度依据"))
+                if not has_q or not has_rat:
+                    add_warn("uncalibrated_high_severity", entry["path"],
+                             "High-severity issue should include both a verbatim quote/locator and explicit severity rationale.")
 
     return {
         "status": "PASS" if not errors else "FAIL",

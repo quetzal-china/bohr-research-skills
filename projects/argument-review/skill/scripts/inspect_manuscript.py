@@ -27,6 +27,17 @@ HEDGE_LIMIT_RE = re.compile(
     r"|(?:局限|然而|尽管|例外|相关|观察性|未干预|假设|对照组|可能)",
     re.I,
 )
+SUBGROUP_PHACK_RE = re.compile(
+    r"\b(?:subgroup|post[- ]hoc|exploratory\s+analysis|marginally\s+significant|trend\s+toward\s+significance|uncorrected|without\s+correction|p\s*=\s*0\.0[45]\d*|bonferroni|fdr|multiple\s+comparisons?)\b"
+    r"|(?:亚组|事后分析|边缘显著|多重比较)",
+    re.I,
+)
+CONTROL_BASE_RE = re.compile(
+    r"\b(?:control\s+group|negative\s+control|baseline|placebo|sham|vehicle|ablation|randomized|benchmark)\b"
+    r"|(?:阴性对照|对照组|基线|安慰剂|消融|随机)",
+    re.I,
+)
+SAMPLE_N_RE = re.compile(r"\b(?:total\s+)?[nN]\s*=\s*(\d{2,6})\b")
 NUM_STAT_RE = re.compile(r"(?:[−\-+]?\d+(?:[.,]\d+)?(?:\s*%|\s*±\s*\d+(?:\.\d+)?)|p\s*[<=>]\s*0?\.\d+|n\s*=\s*\d+|95%\s*CI)", re.I)
 TEXT_EXTS = {".txt", ".md", ".markdown", ".rst", ".tex", ".html", ".htm", ".xml", ".json", ".jsonl", ".csv", ".tsv"}
 
@@ -84,6 +95,10 @@ def _analyze_text(text: str) -> dict:
     strong_lines = []
     hedge_lines = []
     stat_lines = []
+    subgroup_lines = []
+    control_lines = []
+    total_n_mentions: list[dict] = []
+
     for idx, ln in enumerate(lines, 1):
         s = ln.strip()
         if not s:
@@ -94,6 +109,24 @@ def _analyze_text(text: str) -> dict:
             hedge_lines.append({"line": idx, "snippet": s[:140]})
         if NUM_STAT_RE.search(s) and len(stat_lines) < 30:
             stat_lines.append({"line": idx, "snippet": s[:140]})
+        if SUBGROUP_PHACK_RE.search(s) and len(subgroup_lines) < 20:
+            subgroup_lines.append({"line": idx, "snippet": s[:140]})
+        if CONTROL_BASE_RE.search(s) and len(control_lines) < 20:
+            control_lines.append({"line": idx, "snippet": s[:140]})
+        if re.search(r"\b(?:total|overall|all|cohort|patients|samples)\b", s, re.I):
+            for m in SAMPLE_N_RE.finditer(s):
+                total_n_mentions.append({"line": idx, "n": int(m.group(1)), "snippet": s[:120]})
+
+    # Detect internal total-N numeric discrepancies across lines
+    internal_discrepancies: list[dict] = []
+    distinct_total_ns = sorted({m["n"] for m in total_n_mentions})
+    if len(distinct_total_ns) >= 2:
+        internal_discrepancies.append({
+            "kind": "conflicting_total_sample_size_n",
+            "values": distinct_total_ns[:8],
+            "mentions": total_n_mentions[:6],
+        })
+
     return {
         "characters": len(text),
         "lines": len(lines),
@@ -103,7 +136,11 @@ def _analyze_text(text: str) -> dict:
         "strong_claim_cues_count": len(strong_lines),
         "strong_claim_cues": strong_lines[:15],
         "hedge_and_limitation_cues_count": len(hedge_lines),
+        "subgroup_or_multiple_testing_cues_count": len(subgroup_lines),
+        "subgroup_or_multiple_testing_cues": subgroup_lines[:10],
+        "control_and_baseline_cues_count": len(control_lines),
         "numeric_stat_lines_count": len(stat_lines),
+        "internal_numeric_discrepancies": internal_discrepancies,
     }
 
 
