@@ -1,31 +1,32 @@
 ---
 name: reading-annotations
-description: 将科研批注、原始文件与版本记录整理为可回查的阅读笔记和可检索索引。适用于批注抽取、旧笔记换版、真实问题检索、资料库复核与恢复。
+description: Organize literature annotations, raw files, aliases, and administrative version notes into traceable, searchable notes and indexes with hashes, recovery logs, and strict contract compliance.
 ---
 
-# 从笔记回到具体版本
+# Reading Annotations: Traceable Notes & Versioned Library
 
-先读用户的材料清单、权限、版本管理说明和所需输出。固定案例先看 /input/case.json、task.md、environment/resources.yaml 和实际文件。按实际工单选择操作，优先交付需要的资料库、查询答案、恢复结果或笔记。先在 /app/output/result.json 保存带原 case_id、完整 output_contract 字段和真实未完状态的阶段结果，完成后据实更新。临时文件放 /app/work，最终证据、索引及可编辑成果放 /app/output。
+## 0. Contract-First Rule
+1. Read `/input/case.json`, `/input/task.md`, and `environment/resources.yaml` (if present). Preserve `case_id`, exact `output_contract` keys/types/enums, and any task-mandated filenames/recovery actions — `output_contract` **always overrides** any helper schema.
+2. Inspect raw inputs directly (zero schema setup):
+   `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
+3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, then finalize notes, search/index results, and recovery logs into `/app/output/`.
 
-## 先确定是哪一份
+## 1. Inventory, Aliases & Version Discipline
+- **Organizer scope rule**: Real multi-document libraries (e.g., 9 docs) include real files, aliases, administrative version notes, metadata, searches/questions, and recovery/index ops. Do **not** invent missing original PDFs, private Zotero accounts, or publisher revisions.
+- **Exact identity**: hash every actual file (SHA-256) and inspect real contents — never trust filenames or stale folder labels alone. Separate:
+  - exact byte duplicates (same SHA-256)
+  - version revisions / administrative notes vs distinct papers
+  - aliases / renamed copies (record canonical link + alias basis)
+  - unreadable, encrypted, or missing-text-layer files (do NOT mark completed).
+- **Zero destructive moves without backup/log**: log every recovery/rename/index action with `before`, `after`, `reason`, `sha256`, and rollback hint.
 
-读实际目录和管理说明，列相对路径、可读性、哈希、别名、来源、文献号、版本与依据。把管理修订号和作者出版版本分列。字节相同可共享抽取，但每个路径、来源和独立批注仍留记录。不同哈希只说明字节不同；要用版本声明、题录和原文证明关系。正文未变但封面变动也要复核页码。无法确认时保留两个候选，不猜最新版本。未经授权不写原库，不跟随链接或绕过权限。
+## 2. Annotation -> Structured Note -> Searchable Index
+- Preserve annotation anchor faithfully: `file`, `page/section/para`, `type` (highlight, underline, margin note, handwritten), `color/label` meaning, `verbatim quote`, and `version/hash`.
+- Never merge two annotations solely because they share a keyword; require explicit semantic/evidence basis and keep source version intact.
+- For retrieval/Q&A tasks: answer real queries using actual indexed items, returning matched `id`, `locator`, `quote`, `version`, and explicit gaps (no fabricated hits when recall is empty).
 
-## 先跑通检索，再补语义
-
-下列命令在 Skill 目录执行，路径用实际值替换。Python 3.11+ 标准库处理文本和导出记录。原生 PDF 标记可使用 PyMuPDF（实测 2.2，允许安装时 python -m pip install pymupdf==2.2）。无此模块时保留盘点，使用环境已有解析器读真实页和标记；只有 pdftotext 时只能查文本，标记状态另列待核。工具故障不能抹掉已经完成的部分。
-
-    python scripts/ledger.py build /input/materials /app/output/index
-    python scripts/ledger.py find /app/output/index/ledger.json 英法
-
-对双栏引文可按 matches 中的 line_boxes 回看每行。阅读顺序不明或遮挡时，回到原页验证后记录处理依据。copy_restricted 只盘点，使用经许可的材料再补录。
-
-若有外部批注，先检查已有字段，再将其映射为 [导出数组](METHOD.md)，保留原条目 ID 与原始位置。第二次 build 使用新目录并加 --marks /app/work/marks.json，交付导出映射。没有可信历史哈希的旧批注绝不借用当前哈希。对原生 Word 批注按 comments.xml 的 ID 与 document.xml 的 commentRangeStart、commentRangeEnd 配对，记录段序、选中文字和评论，页码未知留空。网页保留 URL、抓取日期、DOM 定位和前后文。手写、扫描件、边注、双栏错序以原页渲染和坐标逐条复核，OCR 候选与人工更正保留差异，不把邻近句当成选区。无法判定时附原位置和待办。颜色用途仅按已有图例解释。
-
-逐条打开锚点和前后文。把能回答用户问题的条目写为短卡片，保留 note_id、原问题、原文摘引、作者陈述及条件、读者判断、可复用场景、待验证点、标签、来源页和 annotation_id。读者的疑问不能当作者结论。每个独立论断指向原片段，必要时补页或缩小结论。只为有证据的关系连边，列两端 ID、关系、依据和限制。例：旧版与新版同一指标数值不同，分别给出两页依据，保留旧值，明确写明用哪一版回答。仅同词不连边。
-
-## 按工单验收
-
-- 用每个实际问题搜索、回读命中页，并记录查询、命中 ID、排除原因、答案和缺口。多词为交集，漏检拆开术语、别名和译名检索；误召回时加版本或标签。--include-review 用于排查旧版线索，不能自动升格为证据。
-- 若要求修复、入库或恢复，在许可的副本内实际完成，并以独立读回验证路径、字段、哈希、计数和再次检索。记录前后差异、失败、跳过与回滚结果。清单不能替代用户要求的真实操作。
-- 对照输入清单逐项核对，区分缺材料、无权限、工具失败、证据不明和已完成。脚本的 indexed 只表示索引阶段，最终状态取决于原工单。附具体复跑命令和恢复方式。原输出约定优先于示例，不提交预填答案。
+## 3. Optional Helper & Direct-Output Audit
+Optional ledger/column tool: `python /skills/weekly-skill/scripts/ledger.py --help` (see [METHOD.md](METHOD.md)).
+Before finishing, run:
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
+Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Domain checks appear as `warnings` (exit `0`) — review and fix real issues without wasting turns on harmless formatting differences. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
