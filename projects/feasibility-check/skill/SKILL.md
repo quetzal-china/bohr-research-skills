@@ -22,8 +22,8 @@ For every candidate version, review all 7 rows with `requirement | evidence | ga
 6. **Risks & anomalies**: observable trigger, stop rule, preserve record, fallback, review & recovery criterion (no fabricated probabilities).
 7. **Ethics, safety & approvals**: licenses, privacy, permissions, owners, confirmation deadlines (missing approval stays `pending`, never self-approved).
 
-## 2. Actionable Trade-offs & Optional Discrete Auditor
-For multi-step resource contention, optionally use `audit.py` / `schedule.py` ([METHOD.md](METHOD.md)) after verifying every transcribed constraint against raw text.
+## 2. Actionable Trade-offs & Bottleneck Analyzers
+For multi-step resource contention, use `bottleneck_analyzer.py` (`python /skills/weekly-skill/scripts/bottleneck_analyzer.py /app/work/plan.json --out /app/work/bottlenecks.json`: Kahn critical path, cycle/collision detection, budget overrun, missing-quote risk, hard-blocker vs mitigable-risk trade-off) or optional `audit.py`/`schedule.py` ([METHOD.md](METHOD.md)).
 Give minimal counter-examples for rejected versions, full schedules for passing versions, and re-check ALL 7 categories after any minimal revision. Distinguish truncated search, incomplete data, and hard-constraint infeasibility. Never present expected future gains as measured results.
 
 ## 3. Warn-First Audit
