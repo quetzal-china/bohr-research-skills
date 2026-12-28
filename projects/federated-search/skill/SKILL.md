@@ -1,18 +1,46 @@
 ---
 name: federated-literature-replay
-description: Reconcile multiple retained scholarly search responses. Use for 多数据库联合检索, Crossref, OpenAlex and Europe PMC reconciliation, field provenance, identifier conflicts, and source-specific coverage within a supplied snapshot.
+description: Reconcile multi-database scholarly search snapshots (Crossref, OpenAlex, Europe PMC, publisher metadata) with direct input inspection, source-evidenced deduplication, field provenance, incremental diffing, and deterministic contract verification.
 ---
 
-# Federated literature search
+# 多数据库联合检索与跨源归并
 
-Use the research question, constraints, and actual retained source files to build a deduplicated candidate set with a reproducible record of each query and merge. The script runs offline on Python 3.10+ and reads only the manifest and referenced response files.
+适用于多学术数据库联合检索、保留快照去重合并、字段来源回溯、覆盖比较与分批增量核对任务。全部脚本仅依赖 Python 3.10+ 标准库，完全离线运行。
 
-## Run the case
+**契约优先原则**：先读 `/input/case.json` 与 `/input/task.md`，以题目原始 `output_contract` 与 `case_id` 为唯一交付结构；`replay.py` 输出仅作中间核验账本。尽早在 `/app/output/result.json` 写入含 `case_id`、原契约全部键与 `partial` 状态的检查点，再逐步更新。
 
-1. Read the actual case JSON, task instructions, file inventory and output contract before constructing queries. On Harbor, input is under `/input`, work under `/app/work`, delivery under `/app/output`. Identify required sources, scope, any baseline, queries, requested fields, filters, output names and limits. Source labels are hints. Read the actual response and paper or publisher metadata before drawing conclusions.
-2. Make a manifest using [REPLAY.md](REPLAY.md), keeping one entry per supplied query and page. Copy the authorized responses to the manifest directory tree. Use the recorded query text, parameters, pagination and snapshot timestamp. If the task asks for a new query over a fixed corpus, record its actual local execution, fields, filters and matched record pointers. Adapt each query to the actual index (e.g. Crossref query.title, OpenAlex search, Europe PMC TITLE:). Log the literal request and result bound. A retained DOI lookup and a topic search have different scopes. A local filter over retained responses provides evidence only within those responses. Mark unavailable sources and incomplete pages explicitly. Run with `python /skills/weekly-skill/scripts/replay.py /app/work/manifest.json --out /app/work/replay.json` or use the installed script's actual path.
-3. Inspect reconciliation before extracting candidates. Exact normalized DOI links copies within the same revision. Preserve versioned arXiv URLs. Review separate revisions and unresolved records before counting studies. PMID, PMCID or an OpenAlex work ID can link an unambiguous record only if identifiers agree. A shared title generates review, and differing DOIs remain separate even for related versions. Distinguish identity, version relationships, subject relevance, and full-text access. Keep corrections, retractions and preprints distinct unless the material provides the exact relationship and the question requests work-level grouping. Review identifier conflicts against literal source fields. A chosen value follows the field priority; retain all observations and show differences such as journal abbreviations and online versus print dates.
-4. Screen the returned works against the actual question. For each candidate, record decision, criterion, source passage or metadata pointer, and confidence. Include titles or identifiers for screened-out records if the case requests an audit. When evidence stops at metadata, use it only for what it can support. Review missing fields that affect the conclusion. Check proceedings separately from journals, keep divergent years with their source pointers, and investigate any reported retraction before recommending a paper. Record the single-source works with source/query provenance and check whether the apparent difference follows differing query scopes. Report counts before and after deduplication, coverage by source, field gaps, failed requests and review queue. If pages were omitted or unavailable, give counts as observed. If the case calls for an incremental comparison, add `--previous /app/work/earlier-manifest.json` to compare observed keys, sources and selected values. Inspect changed IDs and query scope before interpreting absences.
-5. Write a native `result.json` early with the exact `case_id` and original `output_contract` fields and expected encoding. Translate the replay results into the case's field layout, naming separate evidence artifacts only when permitted or required. Preserve links to actual originals and the raw record/field pointer, not just the intermediate manifest ID. In status distinguish missing material, undecidable relevance, invalid snapshot, a successfully empty result, and partial results. Final check that every delivered claim is supported by a supplied source and that the output contract and counts close. The intermediate schema is an aid and should be delivered as final only if the contract permits that shape.
+## 3 步轻量化执行流
 
-When a response schema differs, map the observed fields into the normalized adapter and preserve the original path and exact JSON pointer or page/element as `original_locator` on each row. For transformed fields, use `original_field_locators` keyed by normalized field. Attach those original locators in the final output. When PDF extraction is necessary, use the installed extraction tools and inspect pages before quoting uncertain OCR.
+1. **一步直查多源输入快照（Direct-Input Inspector）**
+   - 直接扫描输入目录，自动识别 Crossref / Europe PMC / OpenAlex / Publisher / Normalized / CSV / BibTeX 快照、每库条数、分页截断（`total-results`/`hitCount`/`meta.count` > 行数）、HTTP 错误或空响应、跨库重合与单库独占 DOI、arXiv 版本分叉及 `is_retracted` 标记：
+     ```sh
+     python /skills/weekly-skill/scripts/inspect_sources.py --materials /input/materials --out /app/work/inspect.json
+     ```
+2. **跨源编排、去重合并与筛选（可选 `replay.py`）**
+   - 若需标准化多源归并、保留字段级 JSON Pointer 溯源或对比前后增量快照，按 [REPLAY.md](REPLAY.md) 组织 manifest 并运行：
+     ```sh
+     python /skills/weekly-skill/scripts/replay.py /app/work/manifest.json --out /app/work/replay.json [--previous /app/work/earlier-manifest.json]
+     ```
+   - 适配各库检索语法与字段语义（Crossref `query.title`、OpenAlex `search`、Europe PMC `TITLE:`），记录真实请求参数、分页边界与快照哈希；若在固定本地语料上执行新检索，必须真实过滤并记录命中定位。
+   - 对每条候选文献结合研究问题记录筛选结论、理由、原始字段/段落定位与置信度；无法判断的相关性、缺失字段、失败/超时来源与单库独占文献均如实披露。
+3. **一步契约与溯源自检（Direct-Output Auditor）**
+   - 将结果写入 `/app/output/result.json`（保留指向原始文件与 JSON Pointer 的 `original_locator` / `original_field_locators`，不仅留中间 manifest ID），执行确定性审计；若返回退出码 1，按 `fix_items` 一轮定点修复：
+     ```sh
+     python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input/materials
+     ```
+
+## 身份归并决策树与反误判规则
+
+- **标识符分层判定**：
+  1. 规范化 **DOI 完全一致** 且无 arXiv 版本分叉 → 合并为同一作品；保留版本化 arXiv URL（如 `v1` vs `v9`），同 DOI 不同 arXiv 版本必须分列并标 `review_revision`。
+  2. **PMID / PMCID / OpenAlex W-ID** 仅在所有可见强标识互不冲突时合并；若任一强标识冲突，保持分离并标 `review_identifier_conflict`。
+  3. **仅题名相同** 绝不自动合并，一律入待核队列（`review_title_only`）。
+- **字段优先级与冲突保留**：默认显示优先级 `publisher > crossref > europepmc > openalex > normalized`；DOI 优先 `crossref`，PMID/PMCID 优先 `europepmc`。保留全部来源原始观察值与差异（期刊缩写、线上/印刷年份、页码 vs 文章号），绝不把单个页码扩写成伪造页码区间。会议录（`proceedings`）与期刊（`journal`）严格分列。
+- **反误判红线**：
+  - 保留快照的覆盖统计仅代表已观测页面，**禁止外推实时在线数据库召回率或全局新颖性**；
+  - 分页截断时不可用 `total-results - rows` 估算“唯一漏检论文数”；
+  - `is_retracted: false` 或缺失不能证明未被撤稿；发现 `is_retracted: true` 必先核查再推荐；
+  - 增量对比中某键未再出现不可推断为撤稿，须先核查查询范围、标识变更与缺失分页；
+  - 明确区分 `empty`（成功空响应）、`partial`（来源失败/截断/待复核）与 `invalid_snapshot`。
+
+详细失效模式核对表、字段映射矩阵与合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) 与 [REPLAY.md](REPLAY.md)。
