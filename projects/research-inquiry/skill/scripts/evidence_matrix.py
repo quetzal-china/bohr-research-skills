@@ -1,19 +1,35 @@
 #!/usr/bin/env python3
-"""Deterministic evidence-matrix builder, confirmation-bias & single-family fragility auditor for research-inquiry (stdlib-only)."""
+"""Deterministic evidence-matrix builder: confirmation-bias, circular/secondary double-counting, quality-weighted conflict reconciliation, gap/next-step separation & single-family fragility auditor (stdlib-only)."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
+QUALITY_WEIGHT = {
+    "high": 3, "strong": 3, "rct": 3, "tier1": 3, "a": 3,
+    "medium": 2, "moderate": 2, "observational": 2, "tier2": 2, "b": 2,
+    "low": 1, "weak": 1, "preprint": 1, "secondary": 1, "commentary": 1, "tier3": 1, "c": 1,
+}
+SECONDARY_TYPES = {"secondary", "review", "survey", "commentary", "editorial", "news", "blog", "reanalysis"}
+
+
+def _quality_score(q: str) -> int:
+    low = q.strip().lower()
+    for k, w in QUALITY_WEIGHT.items():
+        if k in low:
+            return w
+    return 2
+
 
 def build_evidence_matrix(data: dict[str, Any]) -> dict[str, Any]:
-    # Build evidence lookup (id -> family/source/quality)
+    # Build evidence lookup (id -> family/source/quality/primary_origin/source_type)
     ev_index: dict[str, dict[str, Any]] = {}
-    for key in ("evidence", "sources", "documents", "records"):
+    for key in ("evidence", "evidence_matrix", "sources", "documents", "records"):
         items = data.get(key)
         if not isinstance(items, list):
             continue
@@ -24,6 +40,8 @@ def build_evidence_matrix(data: dict[str, Any]) -> dict[str, Any]:
                     ev_index[eid] = {
                         "family": str(it.get("family") or it.get("family_id") or it.get("doi") or eid),
                         "quality": str(it.get("quality") or it.get("grade") or it.get("tier") or "unspecified"),
+                        "source_type": str(it.get("source_type") or it.get("type") or it.get("kind") or "primary").lower(),
+                        "primary_origin": str(it.get("cites_primary") or it.get("derived_from") or it.get("parent_id") or it.get("dataset") or "").strip(),
                     }
 
     claims = (
@@ -38,6 +56,9 @@ def build_evidence_matrix(data: dict[str, Any]) -> dict[str, Any]:
     warnings: list[str] = []
     one_sided_claims: list[str] = []
     single_family_claims: list[str] = []
+    circular_double_count_claims: list[str] = []
+    unreconciled_conflict_claims: list[str] = []
+    gaps_without_next_step_claims: list[str] = []
     dangling_ids: list[str] = []
 
     for idx, cl in enumerate(claims):
@@ -51,6 +72,8 @@ def build_evidence_matrix(data: dict[str, Any]) -> dict[str, Any]:
         gaps = cl.get("unresolved_gaps") or cl.get("gaps") or cl.get("limitations") or []
         if isinstance(gaps, str):
             gaps = [gaps] if gaps.strip() else []
+        next_step = cl.get("falsifiable_next_step") or cl.get("next_step") or cl.get("verification_step") or cl.get("decision_trigger")
+        reconciliation = cl.get("reconciliation") or cl.get("conflict_resolution") or cl.get("synthesis") or cl.get("weighing_rationale")
 
         # Dangling ID check if evidence index was provided
         if ev_index:
@@ -73,17 +96,60 @@ def build_evidence_matrix(data: dict[str, Any]) -> dict[str, Any]:
             single_family_claims.append(cid)
             warnings.append(f"{cid}: single-family fragility — all supporting evidence traces to family '{sup_families[0]}'")
 
+        # 3. Circular / secondary-citation double-counting detector
+        circular_double_count = False
+        if len(sup) >= 2 and ev_index:
+            origins = Counter()
+            secondary_only = True
+            for eid in sup:
+                meta = ev_index.get(eid)
+                if not meta:
+                    secondary_only = False
+                    continue
+                if meta["source_type"] not in SECONDARY_TYPES:
+                    secondary_only = False
+                root_id = meta["primary_origin"] or eid
+                origins[root_id] += 1
+                if meta["primary_origin"] and meta["primary_origin"] in sup:
+                    circular_double_count = True
+            if any(cnt >= 2 for cnt in origins.values()) or secondary_only:
+                circular_double_count = True
+            if circular_double_count:
+                circular_double_count_claims.append(cid)
+                warnings.append(f"{cid}: circular_or_secondary_double_count — supporting sources share a primary origin or are all secondary citations")
+
+        # 4. Quality-weighted conflicting-study reconciliation check
+        sup_q_weight = sum(_quality_score(ev_index[e]["quality"]) for e in sup if e in ev_index)
+        con_q_weight = sum(_quality_score(ev_index[e]["quality"]) for e in contra if e in ev_index)
+        unreconciled_conflict = bool(sup and contra and not reconciliation)
+        if unreconciled_conflict:
+            unreconciled_conflict_claims.append(cid)
+            warnings.append(
+                f"{cid}: unreconciled_conflict — both support (weight={sup_q_weight}) and counterevidence (weight={con_q_weight}) present without quality-weighted reconciliation"
+            )
+
+        # 5. Evidence-gap vs falsifiable-next-step separation check
+        gap_missing_next_step = bool(gaps and not next_step)
+        if gap_missing_next_step:
+            gaps_without_next_step_claims.append(cid)
+            warnings.append(f"{cid}: gap_without_falsifiable_next_step — unresolved gap lacks explicit falsifiable next step or decision trigger")
+
         rows.append({
             "id": cid,
             "sub_question": sq[:120],
             "hypothesis_or_claim": hyp[:160],
             "supporting_count": len(sup),
             "contradicting_count": len(contra),
+            "supporting_quality_weight": sup_q_weight,
+            "contradicting_quality_weight": con_q_weight,
             "supporting_families": sup_families,
             "source_qualities": sup_qualities,
             "unresolved_gaps": gaps[:6],
+            "has_falsifiable_next_step": bool(next_step),
             "confirmation_bias_risk": confirmation_bias_risk,
             "single_family_fragile": single_family_fragile,
+            "circular_or_secondary_double_count": circular_double_count,
+            "unreconciled_conflict": unreconciled_conflict,
         })
 
     if dangling_ids:
@@ -96,6 +162,9 @@ def build_evidence_matrix(data: dict[str, Any]) -> dict[str, Any]:
             "evidence_indexed": len(ev_index),
             "one_sided_confirmation_bias_count": len(one_sided_claims),
             "single_family_fragile_count": len(single_family_claims),
+            "circular_double_count_claims": len(circular_double_count_claims),
+            "unreconciled_conflict_claims": len(unreconciled_conflict_claims),
+            "gaps_without_next_step_claims": len(gaps_without_next_step_claims),
             "dangling_evidence_id_count": len(dangling_ids),
         },
         "matrix": rows,

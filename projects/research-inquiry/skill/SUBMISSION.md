@@ -29,4 +29,6 @@
 - **直查与直审故障注入验证（`tests/test_v3_tools.py`）**：
   - `inspect_inquiry_inputs.py` 准确识别共享 DOI 家族、arXiv `v1`/`v2` 版本家族、约束文件与损坏/加密 PDF；
   - `audit_output.py` 在合规研究报告上返回 `PASS`（退出码 0），在负面故障注入测试中确定性拦截（退出码 1）：结论引用未定义的悬空 `evidence_id`、缺失 `output_contract` 字段、`case_id` 不符、非法 `NaN` 及 `TBD` 占位符。
+- **R4 对抗边缘用例验证（`tests/test_r4_adversarial.py`）**：
+  - `scripts/evidence_matrix.py` 确定性捕获单向确认偏倚、二手综述/同源引文重复计票（`circular_or_secondary_double_count`）、缺少质量加权调解的冲突研究（`unreconciled_conflict`）及未绑定可证伪下一步的证据空白（`gap_without_falsifiable_next_step`）；`audit_output.py` 保持契约/悬空 ID 硬拦截 + 域内软告警（exit `0`）。
 - **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：单族撤除等价投影仅适用于原语料与规则不变、单纯撤除来源的情景；离线工具核验文字定位与依赖图，不替代研究者对跨研究语义可比性的专业判断。

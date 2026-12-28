@@ -32,4 +32,4 @@ description: Execute multi-step deep research with dependent sub-question decomp
      python /skills/weekly-skill/audit_output.py --case /input/case.json --output /app/output/result.json
      ```
 
-详细失效模式核对表、依赖规划与单族撤除决策矩阵及最小合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) 与 [METHOD.md](METHOD.md)。
+详细失效模式核对表、依赖规划与单族撤除决策矩阵及最小合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md)、[references/EDGE_CASE_PLAYBOOK.md](references/EDGE_CASE_PLAYBOOK.md) 与 [METHOD.md](METHOD.md)。

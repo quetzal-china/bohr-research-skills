@@ -189,6 +189,10 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
     if not any(tok in flat for tok in ("sensitivity", "ablat", "family", "撤", "敏感", "稳健", "依赖")):
         add_warn("missing_robustness_mention", "$",
                  "No source-family sensitivity/robustness check keyword found; confirm single-source dependence was inspected.")
+    has_gap = any(tok in flat for tok in ("gap", "limitation", "unknown", "unresolved", "空白", "局限", "未决"))
+    if has_gap and not any(tok in flat for tok in ("next_step", "next step", "falsifi", "trigger", "planned", "下一步", "可证伪", "计划")):
+        add_warn("missing_gap_and_next_step_separation", "$",
+                 "Output reports evidence gaps/limitations without explicit falsifiable next steps or decision triggers.")
 
     return {
         "status": "PASS" if not errors else "FAIL",
