@@ -29,6 +29,7 @@ Report per-group `n`, mean, sample SD (`ddof=1`), median, Q1/Q3, min/max (or cou
 - Report effect direction, units, point estimate, CI, test statistic, `df`, raw `p`, adjusted `p`, and scope. Cross-check key numbers via a second formula or library (`scipy`/`statsmodels`).
 - **Interpretation red lines**: CI is for the parameter, not individual range; non-significant `p` does NOT prove equivalence; observational association does NOT prove causation; do not judge practical importance without a pre-specified threshold.
 
-## 4. Audit & 1-Turn Self-Repair
+## 4. Independent Recomputation & Warn-First Audit
+Deterministic recomputation (Welch t/df, Cohen's d, Hedges' g, 95% CI, BH-FDR, optional SciPy exact p/Mann-Whitney): `python /skills/weekly-skill/scripts/verify_stats.py /input/data.csv --group-col group --value-col value --out /app/work/stats_check.json`.
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
 On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for invalid p/CI bounds, missing `n`/CI/effect, or omitted multiplicity/assumption notes). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
