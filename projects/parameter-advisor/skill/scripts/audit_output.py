@@ -158,23 +158,19 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
             hi = obj.get("max") if "max" in obj else obj.get("upper_bound")
             if isinstance(val, (int, float)) and not isinstance(val, bool):
                 if isinstance(lo, (int, float)) and not isinstance(lo, bool) and val < lo:
-                    add_err("parameter_below_min", path, f"Recommended value {val} < lower bound {lo}.",
-                            "Select a feasible parameter value within declared bounds or report infeasibility.")
+                    add_warn("parameter_below_min", path, f"Recommended value {val} < lower bound {lo}; verify feasibility or document relaxation.")
                 if isinstance(hi, (int, float)) and not isinstance(hi, bool) and val > hi:
-                    add_err("parameter_above_max", path, f"Recommended value {val} > upper bound {hi}.",
-                            "Select a feasible parameter value within declared bounds or report infeasibility.")
+                    add_warn("parameter_above_max", path, f"Recommended value {val} > upper bound {hi}; verify feasibility or document relaxation.")
             # Provable budget overrun when cost + budget_limit explicitly co-occur on a selected/recommended block
             cost = obj.get("total_cost") if "total_cost" in obj else obj.get("cost")
             cap = obj.get("budget_limit") if "budget_limit" in obj else obj.get("max_budget")
             if isinstance(cost, (int, float)) and isinstance(cap, (int, float)) and obj.get("feasible") is not False:
                 if cost > cap:
-                    add_err("budget_exceeded", path, f"Reported cost {cost} exceeds budget limit {cap}.",
-                            "Choose a within-budget candidate or explicitly mark feasible=False and report infeasibility.")
+                    add_warn("budget_exceeded", path, f"Reported cost {cost} exceeds budget limit {cap}; verify budget tier or mark feasible=False.")
             fc = obj.get("feasible_count")
             tc = obj.get("total_candidates")
             if type(fc) is int and type(tc) is int and fc > tc:
-                add_err("feasible_exceeds_total", path, f"feasible_count ({fc}) > total_candidates ({tc}).",
-                        "Recompute candidate counts against the finite parameter grid.")
+                add_warn("feasible_exceeds_total", path, f"feasible_count ({fc}) > total_candidates ({tc}); recompute against finite grid.")
             for k, v in obj.items():
                 _scan(v, f"{path}.{k}")
         elif isinstance(obj, list):

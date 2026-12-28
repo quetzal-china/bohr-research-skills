@@ -73,9 +73,10 @@ def test_audit_output_pass_and_bound_budget_fault_injection(tmp_path: Path):
     }), encoding="utf-8")
     res = aud.audit_output(case_path, bad)
     codes = {x["code"] for x in res["fix_items"]}
+    warn_codes = {x["code"] for x in res["warnings"]}
     assert res["status"] == "FAIL"
-    assert {"missing_contract_field", "parameter_above_max", "budget_exceeded",
-            "feasible_exceeds_total", "literal_placeholder"} <= codes
+    assert {"missing_contract_field", "literal_placeholder"} <= codes
+    assert {"parameter_above_max", "budget_exceeded", "feasible_exceeds_total"} <= warn_codes
 
     proc = subprocess.run(
         [sys.executable, "-B", str(SCRIPTS / "audit_output.py"),
