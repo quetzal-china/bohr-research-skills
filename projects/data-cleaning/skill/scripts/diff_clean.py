@@ -14,6 +14,10 @@ import sys
 from typing import Any
 
 MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none", "nd", "n.d.", "missing", "not_measured", "not_detected", "-", "--", "."}
+SENTINEL_NUMBERS = {"-999", "-9999", "-99", "999", "9999", "99999", "-999.0", "-9999.0", "9999.0"}
+EXCEL_SERIAL_MIN = 20000  # ~1954-10-02 in Excel 1900 epoch
+EXCEL_SERIAL_MAX = 65000  # ~2077-12-16 in Excel 1900 epoch
+DATE_COL_HINTS = ("date", "time", "timestamp", "day", "dt", "created", "collected", "sampled", "日期", "时间")
 CENSORED_RE = re.compile(r"^\s*(<=?|>=?)\s*([+-]?\d+(?:[.,]\d+)?)\s*([A-Za-z%/µμ]+)?\s*$")
 NUM_UNIT_RE = re.compile(r"^\s*([+-]?\d+(?:[.,]\d+)?)\s*([A-Za-z%µμ][A-Za-z0-9/%µμ.\-]*)\s*$")
 EU_DECIMAL_RE = re.compile(r"^\s*[+-]?\d{1,3}(?:\.\d{3})+,\d+\s*$|^\s*[+-]?\d+,\d{1,2}\s*$")
@@ -43,6 +47,18 @@ def _read_table(path: Path) -> tuple[list[str], list[dict[str, str]]]:
     return headers, rows
 
 
+def _excel_serial_to_iso(serial: float) -> str | None:
+    """Convert an Excel 1900-epoch serial date (with 1900 leap-year bug offset) to ISO YYYY-MM-DD."""
+    from datetime import date, timedelta
+    try:
+        days = int(serial)
+        if not (EXCEL_SERIAL_MIN <= days <= EXCEL_SERIAL_MAX):
+            return None
+        return (date(1899, 12, 30) + timedelta(days=days)).isoformat()
+    except (ValueError, OverflowError):
+        return None
+
+
 def _parse_float(val: str) -> float | None:
     s = val.strip()
     if not s:
@@ -69,6 +85,9 @@ def profile_table(path: Path, key_cols: list[str] | None = None) -> dict[str, An
         unit_suffixes: Counter[str] = Counter()
         eu_dec = 0
         us_thou = 0
+        sentinel_hits: Counter[str] = Counter()
+        excel_serials: list[str] = []
+        col_is_date_hint = any(h in col.lower() for h in DATE_COL_HINTS)
 
         for r in rows:
             raw = str(r.get(col) or "").strip()
@@ -78,6 +97,8 @@ def profile_table(path: Path, key_cols: list[str] | None = None) -> dict[str, An
             if raw.casefold() in MISSING_TOKENS:
                 missing_tok += 1
                 continue
+            if raw in SENTINEL_NUMBERS:
+                sentinel_hits[raw] += 1
             if CENSORED_RE.match(raw):
                 censored += 1
                 continue
@@ -98,6 +119,9 @@ def profile_table(path: Path, key_cols: list[str] | None = None) -> dict[str, An
                 nums.append(fval)
                 if fval == 0.0:
                     zeros += 1
+                if re.fullmatch(r"\d{5}(?:\.0+)?", raw) and EXCEL_SERIAL_MIN <= fval <= EXCEL_SERIAL_MAX:
+                    if col_is_date_hint:
+                        excel_serials.append(raw)
 
         prof: dict[str, Any] = {
             "non_empty": len(rows) - blanks,
@@ -125,6 +149,18 @@ def profile_table(path: Path, key_cols: list[str] | None = None) -> dict[str, An
                 prof["mixed_embedded_units"] = True
         if eu_dec and (nums or us_thou):
             prof["mixed_decimal_conventions"] = {"eu_comma_decimal": eu_dec, "dot_or_us_numeric": len(nums)}
+        if sentinel_hits:
+            prof["sentinel_suspects"] = dict(sentinel_hits)
+        if excel_serials:
+            samples = [
+                {"raw": s, "iso_1900_epoch": _excel_serial_to_iso(float(s))}
+                for s in excel_serials[:3]
+            ]
+            prof["excel_serial_dates"] = {"count": len(excel_serials), "samples": samples}
+            date_styles["excel_serial"] += len(excel_serials)
+            prof["date_formats"] = dict(date_styles)
+            if len(date_styles) > 1:
+                prof["mixed_date_formats"] = True
         col_profiles[col] = prof
 
     pk_report: dict[str, Any] = {}
@@ -134,12 +170,19 @@ def profile_table(path: Path, key_cols: list[str] | None = None) -> dict[str, An
             pk_report["missing_key_columns"] = missing_key_cols
         else:
             key_rows: dict[tuple[str, ...], list[dict[str, str]]] = defaultdict(list)
+            raw_exact_keys: set[tuple[str, ...]] = set()
+            casefold_keys: set[tuple[str, ...]] = set()
             empty_keys = 0
             for r in rows:
-                k = tuple(str(r.get(c) or "").strip() for c in key_cols)
+                k_raw = tuple(str(r.get(c) or "") for c in key_cols)
+                k = tuple(part.strip() for part in k_raw)
+                raw_exact_keys.add(k_raw)
+                casefold_keys.add(tuple(part.casefold() for part in k))
                 if any(part == "" for part in k):
                     empty_keys += 1
                 key_rows[k].append(r)
+            whitespace_collisions = len(raw_exact_keys) - len(key_rows)
+            case_collisions = len(key_rows) - len(casefold_keys)
             dup_keys = {k: rs for k, rs in key_rows.items() if len(rs) > 1}
             exact_dups = 0
             conflicting_dups = 0
@@ -155,6 +198,8 @@ def profile_table(path: Path, key_cols: list[str] | None = None) -> dict[str, An
                 "duplicate_key_groups": len(dup_keys),
                 "exact_duplicate_groups": exact_dups,
                 "conflicting_duplicate_groups": conflicting_dups,
+                "whitespace_key_collisions": max(0, whitespace_collisions),
+                "case_key_collisions": max(0, case_collisions),
             }
 
     return {
@@ -182,8 +227,16 @@ def diff_clean(
             out["alerts"].append(f"raw.{col}: mixed embedded units {cp['embedded_units']}")
         if cp.get("mixed_decimal_conventions"):
             out["alerts"].append(f"raw.{col}: mixed decimal conventions {cp['mixed_decimal_conventions']}")
+        if cp.get("sentinel_suspects"):
+            out["alerts"].append(f"raw.{col}: potential numeric sentinel values {cp['sentinel_suspects']} (verify against data dictionary before treating as real measurements)")
+        if cp.get("excel_serial_dates"):
+            out["alerts"].append(f"raw.{col}: {cp['excel_serial_dates']['count']} Excel serial date suspect(s) detected (check 1900 vs 1904 epoch)")
     if raw_prof["primary_key"].get("conflicting_duplicate_groups"):
         out["alerts"].append(f"raw primary key has {raw_prof['primary_key']['conflicting_duplicate_groups']} conflicting duplicate group(s)")
+    if raw_prof["primary_key"].get("whitespace_key_collisions"):
+        out["alerts"].append(f"raw primary key has {raw_prof['primary_key']['whitespace_key_collisions']} trimmed-whitespace collision(s)")
+    if raw_prof["primary_key"].get("case_key_collisions"):
+        out["alerts"].append(f"raw primary key has {raw_prof['primary_key']['case_key_collisions']} case-normalization collision(s)")
 
     if clean_path is None:
         return out
@@ -206,6 +259,13 @@ def diff_clean(
         dropped_or_added["ledger_rows"] = ledger_rows
         dropped_or_added["dispositions"] = dict(dispositions)
         dropped_or_added["row_conservation_ok"] = (ledger_rows == raw_prof["row_count"])
+        dropped_or_added["row_conservation_ledger"] = {
+            "raw_rows": raw_prof["row_count"],
+            "clean_rows": clean_prof["row_count"],
+            "sum_dispositions": sum(dispositions.values()),
+            "dispositions": dict(dispositions),
+            "balanced": (sum(dispositions.values()) == raw_prof["row_count"]),
+        }
         if ledger_rows != raw_prof["row_count"]:
             out["alerts"].append(f"row_conservation_mismatch: ledger_rows={ledger_rows} != raw_rows={raw_prof['row_count']}")
         kept_cnt = dispositions.get("kept")
