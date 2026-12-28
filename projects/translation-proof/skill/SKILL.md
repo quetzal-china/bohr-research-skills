@@ -1,32 +1,29 @@
 ---
 name: translation-proof
-description: Translate a specified paper or passage and return traceable bilingual pairs with consistent terminology, claim scope, references, math and an editable review queue. 论文翻译、术语统一、图表与公式核对、跨页续译和校稿。
+description: Translate a specified research paper or passage into traceable bilingual pairs with locked glossary consistency, exact numeric/unit/polarity/bound/formula/reference fidelity, and an editable review queue.
 ---
 
-# 逐句能回查的科研译稿
+# Translation Proof: Faithful Meaning, Traceable Pairs
 
-读清翻译方向、受众、术语约定和所需范围。直接完成译文，优先保留作者说了什么、由什么证据支持，以及哪里没有下结论。禁止只交摘要或校验日志。优先用工单指定的格式和语言。
+## 0. Contract-First Rule
+1. Read `/input/case.json`, `/input/task.md`, and `environment/resources.yaml` (if present). Preserve `case_id`, exact `output_contract` fields/types/enums, target language pair, requested segment range, and glossary rules — `output_contract` **always overrides** any helper schema.
+2. Inspect raw inputs directly (zero schema setup):
+   `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
+3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, then finalize complete bilingual pairs, glossary, and review flags into `/app/output/`.
 
-在评测环境先读 /input/case.json、task.md、资源清单与实际文件。核对原 case_id、output_contract 的字段、层级和类型。中间稿放 /app/work，尽早在 /app/output/result.json 按原契约保存已译部分、剩余范围和状态，完成后更新。双语稿、术语表、定位清单与可编辑附件也放 /app/output。若契约要求另附文件，检查产物真实可打开。脚本产生的 review.json 只供校对。
+## 1. Glossary-Locked, Segment-Aligned Workflow
+- **Lock terminology once**: extract key domain terms (title, abstract, body, captions, conclusions) into a glossary (`source -> canonical_target`, plus approved variants & rationale) and enforce consistency across **every** segment.
+- **No dropped or merged segments**: segment by stable IDs (`page/section/para`), keeping exact 1:1 alignment across page breaks, multi-column PDFs, and section transitions. Preserve original locators.
+- **Handle scripts & math safely**: verify superscripts, subscripts, Greek letters, negative signs (`\u2212` vs `-`), and inline formulas against JATS XML or visual PDF spans — never flatten `10^4` into `104` or `δ_{90}` into `δ90`. Mark unreadable/image-only formulas with explicit `inspect_original` tags.
 
-## 确定原文顺序
+## 2. Scientific Fidelity & Anti-Drift Rules (Higher Priority Than Fluency)
+- **Numbers, units & bounds**: preserve exact digits, decimal places, scientific notation (`3.1e-5`), prefixes (`μm` vs `mm`), `%` vs fraction, intervals (`[12, 13]` order!), inequalities (`<10%` vs `>10%`), and variable bindings (`H(δ)=1` vs `H(δ_{90})=0.9` — never swap!).
+- **Negation, scope & modality**: distinguish `not all` ("并非所有") from `none` ("全部不"), `did not report` from `reported`, `may/suggest` from `proves/causes`, `associated` from `caused by`, and author findings from cited prior work.
+- **Citations & cross-refs**: keep figure/table/equation/reference numbers (`Fig. 2`, `Table 1`, `[12]`) verbatim and anchored to the same claim.
+- **Honest gaps**: if a text layer is missing, OCR is garbled, or a passage is ambiguous, flag it explicitly in the review queue (`unresolved` / `partial`) instead of inventing fluent filler.
 
-- 用实际版本号、文件名或哈希固定来源。按任务范围逐页盘点标题、段落、图注、表头、注释、公式和引文。列出稳定的原始编号，页码注明物理页或印刷页。已有编号照录。
-- 先看页图确认跨栏顺序、换行连字符和页眉页脚。跨页句合成同一译段，记录两端页码和前后短引。保留源句索引。译文必要时拆句或合句，仍列原编号集合。相同句子出现在摘要和结论时分别保留。
-- PDF 中基线不同的数字可能是幂、下标或脚注。看原图或源标签再译，不能把 10 的四次方抄成 104。标明无法读取的页、框、公式或扫描区，保留空位，继续能读的部分。无法区分的符号给候选读法及判断条件。
-
-## 先译一段，再滚动维护
-
-用作者定义、上下文和用户术语表确定译法。给每个多义词记录适用义项、首现位置、首选译名、允许变体或未决原因。同词跨义项可以不同，标题、正文、表头与图注同义时沿用。术语修订时回查受影响的旧段。
-
-每段按“主体、动作或指标、比较对象、条件、证据强度”理清关系。译文使用目标语言自然语序，保留否定作用域、让步和语气。not all 通常是“并非都”，不能译成“全都不”。不显著不表示相同，could 不等于已证实。指代有歧义时给紧邻依据，不擅自指向某组。译注与原意分列。
-
-按原句就近绑定数字、正负号、单位、条件、区间端点、分母与引文。公式及编号按原格式逐项保留，翻译周围定义。表格保留组别、行列层级、单位和脚注。图题、图注及文献引用保留原编号，除非明确要求，不给参考文献重新编号。保留专名、产品标识和代码。原文冲突照实分别译出并定位。
-
-长稿每批保留末句指代、下一编号、版本与术语变更，下一批先看前后文再续译，只输出新增部分。重启时核对上一次登记的来源，原文变动的句子不能直接复用旧译。
-
-## 对照交付
-
-按原编号交双语对照与定位、术语依据和人工复核项。回读所有未译、错位、重复与跨页接缝，再逐句反查限定条件、比较方向和术语语境。复核结果写清具体片段、风险和建议译法。自动提示可由原文证据解除。
-
-结构化材料较多时可用本目录 align.py 生成本地并排译稿和续译清单。Python 3.10+ 标准库。最小调用与字段见 METHOD.md。程序不会翻译或裁决语义。已有工单表可直接逐行处理，无需为用工具改动要求。其他语向按同样的原文定位和人工复核原则交付，英文至中文词项提示只适用于该方向。
+## 3. Direct-Output Audit & 1-Turn Self-Repair
+Optional alignment & numeric/scope checker: `python /skills/weekly-skill/align.py input.json draft.json /app/work/aligned` (see [METHOD.md](METHOD.md)).
+Before finishing, run:
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
+On exit code `1`, fix contract drift, placeholders, dropped/duplicate segment IDs, mismatched numbers/units/inequalities, or missing terminology/review signals and re-run until `0`. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
