@@ -1,1 +1,1 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/parameter-advisor
+https://github.com/quetzal-china/bohr-research-skills/tree/d1f33ca1541e060738f12850b4eff9d647eee1d5/projects/parameter-advisor
