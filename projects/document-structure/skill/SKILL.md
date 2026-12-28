@@ -23,4 +23,4 @@ description: Parse scientific PDFs into page- and block-anchored structured outp
 Optional geometry/layout helper (keep optional — use only when it fits the task): `python /skills/weekly-skill/layout.py --help` (see [METHOD.md](METHOD.md)).
 Before finishing, run:
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
-Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Domain checks (page anchors, reading-order/gap signals) report as `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). `inspect_inputs.py` surfaces two-column pages, continued tables, equation numbers, and repeating headers/footers; `audit_output.py` emits page-count, section-order, empty-table, and caption-coverage `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).

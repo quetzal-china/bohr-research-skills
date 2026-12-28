@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Direct-input inspector for research PDF parsing cases (stdlib-first, optional PyMuPDF)."""
+"""Direct-input inspector for research PDF parsing cases with fast layout/two-column/table/caption cues (stdlib-first, optional PyMuPDF)."""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import re
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
+
+CAPTION_RE = re.compile(r"\b((?:Table|Fig(?:ure)?\.?)\s*\d+[A-Za-z]?)\b", re.IGNORECASE)
+CONTINUED_TABLE_RE = re.compile(r"\bTable\s*\d+[A-Za-z]?\s*(?:\(?\s*cont(?:inued|\.)\s*\)?)", re.IGNORECASE)
+EQ_NUM_RE = re.compile(r"(?m)(?:^|\s)\((\d{1,3})\)\s*$")
 
 
 def _sha256_16(path: Path) -> str:
@@ -38,23 +44,69 @@ def inspect_pdf(path: Path) -> dict[str, Any]:
                 page_stats = []
                 low_text_pages = 0
                 replacement_chars = 0
+                two_col_pages: list[int] = []
+                captions_found: set[str] = set()
+                continued_tables: list[dict[str, Any]] = []
+                eq_nums_found: set[str] = set()
+                top_bands: Counter[str] = Counter()
+                bot_bands: Counter[str] = Counter()
+
                 for idx in range(min(len(doc), 30)):
                     pg = doc[idx]
+                    pw, ph = float(pg.rect.width), float(pg.rect.height)
                     txt = pg.get_text("text") or ""
                     n_chars = len(txt.strip())
                     if n_chars < 40:
                         low_text_pages += 1
                     replacement_chars += txt.count("\ufffd")
+                    for m in CAPTION_RE.finditer(txt):
+                        captions_found.add(re.sub(r"\s+", " ", m.group(1)).strip())
+                    for m in CONTINUED_TABLE_RE.finditer(txt):
+                        continued_tables.append({"page": idx + 1, "cue": m.group(0)})
+                    eq_nums_found.update(EQ_NUM_RE.findall(txt))
+
+                    # Fast two-column & running header/footer detection from text blocks
+                    blocks = pg.get_text("blocks") or []
+                    left_blocks = 0
+                    right_blocks = 0
+                    for b in blocks:
+                        if len(b) < 5 or not isinstance(b[4], str) or not b[4].strip():
+                            continue
+                        x0, y0, x1, y1, btxt = float(b[0]), float(b[1]), float(b[2]), float(b[3]), b[4].strip()
+                        bw = x1 - x0
+                        if pw > 0 and bw < 0.52 * pw and y0 > 0.08 * ph and y1 < 0.92 * ph:
+                            if x1 <= 0.53 * pw:
+                                left_blocks += 1
+                            elif x0 >= 0.47 * pw:
+                                right_blocks += 1
+                        norm_line = re.sub(r"\d+", "#", btxt.splitlines()[0].strip())[:60]
+                        if ph > 0 and y1 <= 0.09 * ph and norm_line:
+                            top_bands[norm_line] += 1
+                        elif ph > 0 and y0 >= 0.91 * ph and norm_line:
+                            bot_bands[norm_line] += 1
+
+                    is_two_col = left_blocks >= 2 and right_blocks >= 2
+                    if is_two_col:
+                        two_col_pages.append(idx + 1)
+
                     page_stats.append({
                         "page": idx + 1,
-                        "width": round(float(pg.rect.width), 1),
-                        "height": round(float(pg.rect.height), 1),
+                        "width": round(pw, 1),
+                        "height": round(ph, 1),
                         "chars": n_chars,
                         "images": len(pg.get_images()),
+                        "two_column": is_two_col,
                     })
+
                 info["pages_sampled"] = len(page_stats)
                 info["low_text_pages"] = low_text_pages
                 info["replacement_char_count"] = replacement_chars
+                info["two_column_pages"] = two_col_pages
+                info["captions_detected"] = sorted(captions_found)[:30]
+                info["continued_tables_detected"] = continued_tables[:15]
+                info["equation_numbers_detected"] = sorted(eq_nums_found, key=lambda x: int(x))[:30]
+                info["repeating_headers"] = [k for k, c in top_bands.items() if c >= 3][:6]
+                info["repeating_footers"] = [k for k, c in bot_bands.items() if c >= 3][:6]
                 info["pages"] = page_stats[:12]
     except Exception:
         info["pymupdf_available"] = False
@@ -84,6 +136,10 @@ def inspect_dir(root: Path) -> dict[str, Any]:
                 warnings.append(f"{rel}: {detail['low_text_pages']} low-text page(s) — check for scanned/image-only content")
             if detail.get("replacement_char_count", 0) > 0:
                 warnings.append(f"{rel}: {detail['replacement_char_count']} Unicode replacement char(s) — inspect font encoding visually")
+            if detail.get("two_column_pages"):
+                warnings.append(f"{rel}: two-column layout detected on page(s) {detail['two_column_pages'][:8]} — preserve column-major reading order")
+            if detail.get("continued_tables_detected"):
+                warnings.append(f"{rel}: multi-page continued table(s) detected: {detail['continued_tables_detected'][:4]}")
         elif ext == ".json":
             detail = {"kind": "json", "bytes": p.stat().st_size, "sha256_16": _sha256_16(p)}
             try:
