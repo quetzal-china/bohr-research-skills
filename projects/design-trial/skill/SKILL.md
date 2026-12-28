@@ -22,6 +22,7 @@ description: Generate and revise auditable numerical, software, and low-risk cla
 
 ## 3. Recompute Original Variants, Then Apply Minimal Revision
 - Keep every given candidate version/ID verbatim; check ALL hard constraints from scratch after any edit (watch hidden costs like dropped controls, missed windows, or misused replicates).
+- Power / factorial / control check: `python /skills/weekly-skill/scripts/design_power.py /app/work/design.json --out /app/work/power.json` (computes full factorial cell count, approximate two-sample `n` per group, randomization/blinding/control completeness).
 - Optional serial-experiment checker: `python /skills/weekly-skill/planner.py --help` (see [METHOD.md](METHOD.md)).
 - Independently cross-check tightest constraints (exact boundary, `-1` slot, shortfall, sensor failure). State stop triggers, recovery owner, and pending safety/ethics/equipment approvals honestly.
 

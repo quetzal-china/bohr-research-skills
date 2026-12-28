@@ -31,3 +31,26 @@ def test_audit_output_warn_first(tmp_path):
     bad.write_text(json.dumps({"case_id": "wrong", "status": "ok"}), encoding="utf-8")
     r_bad = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(bad)], capture_output=True, text=True)
     assert r_bad.returncode == 1
+
+
+def test_design_power_calculates_factorial_and_sample_size(tmp_path):
+    spec = {
+        "factors": {"temp": [20, 40], "dose": [1, 2, 5]},
+        "replicates_per_cell": 1,
+        "planned_runs": 4,
+        "effect_d": 0.8,
+        "alpha": 0.05,
+        "power": 0.8,
+        "controls": {"negative": True},
+        "randomized": False,
+    }
+    sp = tmp_path / "d.json"
+    sp.write_text(json.dumps(spec), encoding="utf-8")
+    out = tmp_path / "pw.json"
+    p = subprocess.run([sys.executable, str(SCRIPTS / "design_power.py"), str(sp), "--out", str(out)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    rep = json.loads(out.read_text(encoding="utf-8"))
+    assert rep["factorial"]["cells"] == 6
+    assert 24 <= rep["power"]["n_per_group_normal_approx"] <= 27
+    assert any("incomplete_factorial" in w for w in rep["warnings"])
+    assert any("no_replication" in w for w in rep["warnings"])
