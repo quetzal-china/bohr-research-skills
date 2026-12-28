@@ -15,7 +15,7 @@
 
 1. **`SKILL.md`（入口编排与反误判决策树）**：确立契约优先与早落盘检查点原则，固化 3 步轻量化流程、记录/报告/研究分离准则、`pending != excluded` 红线、四类论断分级（`supported`/`inference`/`conflict`/`uncertain`）与可比性门控标准。
 2. **`scripts/inspect_corpus.py`（Direct-Input 一步语料盘点器）**：单命令直接扫描输入目录中的 CSV/TSV/BibTeX/RIS/JSON/JSONL/PDF/MD 文件，自动检出精确 DOI 重复簇、arXiv 版本演进（`v1`/`v3`）、同研究多报告线索（预印本+期刊、勘误、同 NCT/ISRCTN 注册号）及 PDF 全文可读性（拦截扫描件/加密/损坏 PDF 误判）。
-3. **`scripts/audit_output.py`（Direct-Output 契约与 PRISMA-2020 审计器）**：直接核验 `/app/output/result.json` 与 `/input/case.json` 及原始语料——检查严格 JSON（`allow_nan=False`）、`case_id`、全部 `output_contract` 键/类型/枚举、4 条 PRISMA-2020 守恒方程、`included_studies <= included_reports`、`pending` 与 `excluded` 严格互斥、未读全文禁止终判、合并效应 $k \ge 2$ 门控及 DOI 真实性；发现硬错误返回退出码 1 与可执行 `fix_items`。
+3. **`scripts/audit_output.py`（Direct-Output 契约与 PRISMA-2020 审计器）**：直接核验 `/app/output/result.json` 与 `/input/case.json` 及原始语料——严格遵循 warn-first 原则，仅对可证明契约错误（严格 JSON、`case_id`、全部 `output_contract` 键/类型/枚举与未替换占位符）硬拦截（退出码 1）；对 PRISMA-2020 守恒方程、`included_studies <= included_reports`、`pending` 互斥、未读全文终判、$k \ge 2$ 合并门控、RoB-GRADE 张力及 DOI 核对输出结构化软告警（退出码 0），绝不误阻断合规定制契约。
 4. **`scripts/review.py`（可选多格式去重与定量综合引擎）**：当任务涉及大批量题录合并或需定量荟萃分析时按需调用，提供 `ingest-dedup`、双人筛选分歧与 Cohen's κ、PRISMA 守恒断言及 Fixed-Effect / DerSimonian-Laird Random-Effects（含 $Q, df, p_Q, I^2, \tau^2$ 与 $I^2 \ge 75\%$ 警示）。
 5. **`references/RUBRIC_AND_CHECKLIST.md`、`templates.md` & `ledger.md`**：沉淀 6 类失效模式核对表、PRISMA 守恒公式、可比性门控矩阵、PICO/RoB 复用模板与最小合成示例。
 
@@ -26,5 +26,5 @@
 - **公开 Darcy 神经算子文献快照与独立关系复核（`tests/test_review.py`，18 项全通）**：完整复现 9 条真实题录、7 份报告、5 项独立研究、1 份题录排除、1 份未取全文待判与 22 项证据（10 组），通过独立 SQLite 关系查询交叉校验全部 12 项流转计数与研究数；覆盖多格式（CSV/TSV/BibTeX/RIS/JSON）去重、转载旧表不计新研究、未读全文拒判纳入、异质指标阻断合并及 DerSimonian-Laird 合并效应与 χ² 精度验证。
 - **直查与直审故障注入验证（`tests/test_v3_direct.py`）**：
   - `inspect_corpus.py` 在混合 BibTeX/RIS/CSV/PDF 语料中准确识别精确重复 DOI、arXiv `v1`/`v3` 版本演进、同研究预印本+期刊/勘误/同 NCT 注册号多报告，以及损坏/加密 PDF 警报；
-  - `audit_output.py` 在合规结果上返回 `PASS`（退出码 0），在负面故障注入测试中确定性拦截（退出码 1）：PRISMA 去重/筛选计数不守恒、`included_studies > included_reports`、`pending` 与 `excluded` 重叠、有 `pending` 却报 `completed`、未获全文直接判 `include`、$k < 2$ 伪合并、编造未见 DOI 及缺失契约字段。
+  - `audit_output.py` 在合规结果与纯领域告警结果上返回 `PASS`（退出码 0），精准预警 PRISMA 计数失衡、`included_studies > included_reports`、`pending` 重叠/误标 `completed`、未获全文终判、$k < 2$ 伪合并、RoB-GRADE 冲突及未见 DOI；对缺失契约字段、`case_id` 不符、非法 `NaN` 及 `TBD` 占位符返回确定性硬拦截（退出码 1）。
 - **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：脚本不联网抓取全文、不破解加密 PDF、不替代研究者对语义异质性的最终专业裁定。

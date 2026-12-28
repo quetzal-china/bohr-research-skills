@@ -78,9 +78,9 @@ def test_audit_output_enforces_prisma_conservation_and_contract(tmp_path: Path):
     }), encoding="utf-8")
     assert aud.audit_output(case_path, good, mat)["status"] == "PASS"
 
-    # Fault injection: PRISMA broken, studies > reports, pending marked completed, unverified full-text decision, k<2 pooling, fake DOI
-    bad = tmp_path / "bad.json"
-    bad.write_text(json.dumps({
+    # Lesson #13 warn-first: domain/PRISMA/DOI/RoB-GRADE issues produce soft-WARNs (exit 0) when contract is valid
+    warn_only = tmp_path / "warn_only.json"
+    warn_only.write_text(json.dumps({
         "case_id": "sr-case-01",
         "status": "completed",
         "prisma": {
@@ -92,14 +92,36 @@ def test_audit_output_enforces_prisma_conservation_and_contract(tmp_path: Path):
         },
         "screening": [{"id": "P5", "access": "unavailable", "decision": "include"}],
         "synthesis_groups": [{"pooling_eligible": True, "pooled_estimate": {"k_studies": 1}}],
+        "rob_assessments": [{"id": "S1", "overall": "high"}, {"id": "S2", "overall": "serious"}],
+        "grade_certainty": "high",
         "evidence_matrix": [{"id": "E1", "doi": "10.9999/fabricated"}],
+        "uncertainty": {"coverage": "local", "bias": "high", "gaps": "pending"},
+    }), encoding="utf-8")
+    wres = aud.audit_output(case_path, warn_only, mat)
+    wcodes = {x["code"] for x in wres["warnings"]}
+    assert wres["status"] == "PASS" and wres["error_count"] == 0
+    assert {"prisma_identification_mismatch", "prisma_tiab_mismatch",
+            "studies_exceed_reports", "pending_excluded_overlap", "pending_masked_as_completed",
+            "unverified_fulltext_decision", "invalid_pooling_k", "grade_vs_rob_tension", "unverified_doi"} <= wcodes
+    proc_w = subprocess.run(
+        [sys.executable, "-B", str(SCRIPTS / "audit_output.py"),
+         "--case", str(case_path), "--output", str(warn_only), "--materials", str(mat)],
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    assert proc_w.returncode == 0
+
+    # Hard-FAIL (exit 1) ONLY on provable contract errors or literal placeholders
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({
+        "case_id": "sr-case-01",
+        "status": "completed",
+        "prisma": {"identified": 1},
+        "evidence_matrix": [{"id": "E1", "note": "TBD"}],
     }), encoding="utf-8")
     res = aud.audit_output(case_path, bad, mat)
     codes = {x["code"] for x in res["fix_items"]}
     assert res["status"] == "FAIL"
-    assert {"missing_contract_field", "prisma_identification_mismatch", "prisma_tiab_mismatch",
-            "studies_exceed_reports", "pending_excluded_overlap", "pending_masked_as_completed",
-            "unverified_fulltext_decision", "invalid_pooling_k", "unverified_doi"} <= codes
+    assert {"missing_contract_field", "literal_placeholder"} <= codes
 
     proc = subprocess.run(
         [sys.executable, "-B", str(SCRIPTS / "audit_output.py"),

@@ -16,6 +16,7 @@ TYPE_MAP = {
     "object": dict, "dict": dict,
 }
 DOI_RE = re.compile(r"\b(10\.\d{4,9}/[^\s,;)}\]\"'<>]+)", re.I)
+PLACEHOLDER_RE = re.compile(r"(?:^|\b)(?:TODO|TBD|FIXME|PLACEHOLDER|XXX)(?:\b|$)|<\s*(?:fill|insert|todo)\b", re.I)
 
 
 def _strict_loads(text: str):
@@ -206,7 +207,7 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
                             f"Field '{name}'={val!r} not in {spec['enum']}.",
                             f"Choose one of {spec['enum']}.")
 
-    # 2. PRISMA-2020 flow conservation & record/report/study separation
+    # 2. PRISMA-2020 flow conservation & record/report/study separation (Lesson #13 warn-first: soft-WARN exit 0)
     flow = _find_prisma_block(result)
     if flow:
         identified = _get_count(flow.get("identified") or flow.get("retrieved_records"))
@@ -225,67 +226,74 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
 
         if identified is not None and dups is not None and screened is not None:
             if identified - dups - alt_v != screened:
-                add_err("prisma_identification_mismatch", "prisma.screened",
-                        f"identified({identified}) - duplicates({dups}) - alt_versions({alt_v}) != screened({screened}).",
-                        "Reconcile PRISMA identification, duplicate removal, alternate versions, and screened reports.")
+                add_warn("prisma_identification_mismatch", "prisma.screened",
+                         f"identified({identified}) - duplicates({dups}) - alt_versions({alt_v}) != screened({screened}); reconcile PRISMA identification counts.")
         if screened is not None and excl_tiab is not None and sought is not None:
             if screened - excl_tiab - pend_tiab != sought:
-                add_err("prisma_tiab_mismatch", "prisma.sought",
-                        f"screened({screened}) - excl_tiab({excl_tiab}) - pend_tiab({pend_tiab}) != sought({sought}).",
-                        "Reconcile title/abstract screening counts (keeping pending separate from excluded).")
+                add_warn("prisma_tiab_mismatch", "prisma.sought",
+                         f"screened({screened}) - excl_tiab({excl_tiab}) - pend_tiab({pend_tiab}) != sought({sought}); keep pending separate from excluded.")
         if assessed is not None and excl_full is not None and inc_rep is not None:
             if assessed - excl_full - pend_full != inc_rep and assessed - excl_full != inc_rep:
-                add_err("prisma_fulltext_mismatch", "prisma.included_reports",
-                        f"assessed({assessed}) - excl_full({excl_full}) - pend_full({pend_full}) != included_reports({inc_rep}).",
-                        "Reconcile full-text assessment, exclusions, pending items, and included_reports.")
+                add_warn("prisma_fulltext_mismatch", "prisma.included_reports",
+                         f"assessed({assessed}) - excl_full({excl_full}) - pend_full({pend_full}) != included_reports({inc_rep}); reconcile full-text counts.")
         if inc_rep is not None and inc_stu is not None and inc_stu > inc_rep:
-            add_err("studies_exceed_reports", "prisma.included_studies",
-                    f"included_studies ({inc_stu}) > included_reports ({inc_rep}).",
-                    "Separate records, reports, and studies: included_studies must be <= included_reports.")
+            add_warn("studies_exceed_reports", "prisma.included_studies",
+                     f"included_studies ({inc_stu}) > included_reports ({inc_rep}); separate records, reports, and studies.")
         if sought is not None and assessed is not None and assessed + not_ret > sought:
-            add_err("assessed_exceeds_sought", "prisma.assessed",
-                    f"assessed({assessed}) + not_retrieved({not_ret}) > sought({sought}).",
-                    "Ensure assessed full texts never exceed reports sought for retrieval.")
+            add_warn("assessed_exceeds_sought", "prisma.assessed",
+                     f"assessed({assessed}) + not_retrieved({not_ret}) > sought({sought}); verify retrieval tally.")
 
         # Pending vs excluded disjointness
         excl_ids = _get_ids(flow.get("title_excluded_reports")) | _get_ids(flow.get("full_excluded_reports"))
         pend_ids = _get_ids(flow.get("title_pending_reports")) | _get_ids(flow.get("full_pending_reports"))
         overlap = sorted(excl_ids & pend_ids)
         if overlap:
-            add_err("pending_excluded_overlap", "prisma.pending",
-                    f"Report(s) appear in both pending and excluded: {overlap}.",
-                    "Keep pending (unretrieved/unverified) strictly disjoint from excluded.")
+            add_warn("pending_excluded_overlap", "prisma.pending",
+                     f"Report(s) appear in both pending and excluded: {overlap}; keep pending disjoint from excluded.")
         if (pend_tiab > 0 or pend_full > 0 or pend_ids) and result.get("status") in {"completed", "complete", "success"}:
-            add_err("pending_masked_as_completed", "status",
-                    f"Pending reports exist (tiab={pend_tiab}, full={pend_full}) yet status is {result.get('status')!r}.",
-                    "Set status='partial' whenever any report remains pending full text or adjudication.")
+            add_warn("pending_masked_as_completed", "status",
+                     f"Pending reports exist (tiab={pend_tiab}, full={pend_full}) yet status is {result.get('status')!r}; verify whether status='partial' is expected.")
 
-    # 3. Check comparability-gated pooling & unavailable full-text screening decisions
-    def _scan_records(obj):
+    # 3. Placeholder scan (hard-FAIL) + comparability-gated pooling, full-text access & RoB-GRADE checks (soft-WARN)
+    def _scan_records(obj, path: str = "$"):
         if isinstance(obj, dict):
             # Unavailable/partial full-text cannot be resolved as include/exclude
             acc = obj.get("access") or obj.get("full_text_access")
             dec = obj.get("decision")
             if acc in {"unavailable", "not_fetched", "partial", "scanned_no_text_layer"} and dec in {"include", "exclude"}:
-                add_err("unverified_fulltext_decision", str(obj.get("id") or obj.get("report_id") or "screening"),
-                        f"Full-text access={acc!r} cannot yield final decision={dec!r}.",
-                        "Mark unretrieved or partial full-text items as decision='pending'.")
+                add_warn("unverified_fulltext_decision", str(obj.get("id") or obj.get("report_id") or path),
+                         f"Full-text access={acc!r} with final decision={dec!r}; prefer decision='pending' when full text is unread.")
             # Pooled meta-analysis requires k >= 2 independent studies
             if obj.get("pooling_eligible") is True:
                 pe = obj.get("pooled_estimate")
                 if isinstance(pe, dict) and isinstance(pe.get("k_studies"), int) and pe["k_studies"] < 2:
-                    add_err("invalid_pooling_k", "synthesis_groups",
-                            f"Pooled estimate claimed with k_studies={pe['k_studies']} < 2.",
-                            "Set pooling_eligible=False and provide narrative synthesis when k < 2.")
-            for v in obj.values():
-                _scan_records(v)
+                    add_warn("invalid_pooling_k", f"{path}.pooled_estimate",
+                             f"Pooled estimate claimed with k_studies={pe['k_studies']} < 2; prefer narrative synthesis when k < 2.")
+            for k, v in obj.items():
+                _scan_records(v, f"{path}.{k}")
         elif isinstance(obj, list):
-            for it in obj:
-                _scan_records(it)
+            for idx, it in enumerate(obj):
+                _scan_records(it, f"{path}[{idx}]")
+        elif isinstance(obj, str):
+            if PLACEHOLDER_RE.search(obj):
+                add_err("literal_placeholder", path, f"Unresolved placeholder text detected: {obj[:60]!r}",
+                        "Replace placeholder with verified evidence or explicit uncertainty.")
 
-    _scan_records(result)
+    _scan_records(result, "$")
 
-    # 4. Cross-check cited DOIs against raw materials
+    # RoB vs GRADE certainty alignment (soft-WARN)
+    rob_rows = result.get("rob_assessments") or result.get("quality_assessments") or []
+    grade_val = str(result.get("grade_certainty") or "").strip().lower()
+    if isinstance(rob_rows, list) and rob_rows and grade_val == "high":
+        high_rob = sum(
+            1 for r in rob_rows
+            if isinstance(r, dict) and str(r.get("overall") or r.get("rob") or "").strip().lower() in {"high", "critical", "serious"}
+        )
+        if high_rob >= len(rob_rows) / 2:
+            add_warn("grade_vs_rob_tension", "grade_certainty",
+                     f"{high_rob}/{len(rob_rows)} studies rated high/serious RoB yet grade_certainty='high'; verify GRADE downgrade.")
+
+    # 4. Cross-check cited DOIs against raw materials (soft-WARN)
     if materials_dir is not None and materials_dir.is_dir():
         src_dois, has_unparsed_bin = _harvest_dois(materials_dir)
         out_dois: set[str] = set()
@@ -297,9 +305,8 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
                     add_warn("unverified_doi_with_binary_inputs", "doi",
                              f"DOI(s) not seen in text snapshots (verify against PDFs): {unseen[:5]}")
                 else:
-                    add_err("unverified_doi", "doi",
-                            f"Output cites DOI(s) absent from supplied materials: {unseen[:5]}",
-                            "Cite only DOIs verified in the supplied corpus.")
+                    add_warn("unverified_doi", "doi",
+                             f"Output cites DOI(s) not matched in plain-text materials (verify against case/PDFs): {unseen[:5]}")
 
     return {
         "status": "PASS" if not errors else "FAIL",
