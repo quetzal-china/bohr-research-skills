@@ -16,7 +16,7 @@
 1. **`SKILL.md`（入口编排与口径敏感性决策树）**：确立契约优先与早落盘检查点原则，固化 3 步轻量化流程、固定主日期与单位规则、基期为零不报增长率、术语分化/合流反例对照、分阶段代表作入选口径与四类研究空白区分标准。
 2. **`inspect_trend_inputs.py`（Direct-Input 一步语料盘点器）**：单命令扫描语料目录，自动统计跨年分布、缺年份条目数、中间空缺年份、在线/见刊多年份口径冲突与重复 DOI，提前预警单时点或分母缺口。
 3. **`timeline.py`（四口径时间片与反转检测引擎）**：按严格全称、文内展开别名与宽松缩写等四种口径逐年统计绝对计数、分母占比与百分点变化，自动定位绝对计数与占比或不同术语口径反向的时间窗，保证每条统计均可回查原文献 ID。
-4. **`audit_output.py`（Direct-Output 契约与趋势算术审计器）**：直接核验 `/app/output/result.json` 与 `/input/case.json`——硬拦截契约缺失、类型/枚举不符、非法 `NaN`、未替换占位符、`topic_count > total_count`、占比/百分比越界及基期为 0 强报有限 `growth_rate`；对是否包含口径敏感性核查给出温和提示。
+4. **`audit_output.py`（Direct-Output 契约与趋势算术审计器）**：直接核验 `/app/output/result.json` 与 `/input/case.json`——严格遵循 warn-first 原则，仅对可证明契约错误（契约缺失、类型/枚举不符、非法 `NaN`、未替换占位符）返回退出码 1；对 `topic_count > total_count`、占比/百分比越界、零基期有限 `growth_rate`、口径敏感性、末年索引滞后截断及单团队/期刊集中度输出结构化软告警（退出码 0）。
 5. **`references/RUBRIC_AND_CHECKLIST.md` & `METHOD.md`**：提供 6 类失效模式核对表、四类口径敏感性矩阵及明确标注的最小合成示例。
 
 ## 好效果
@@ -28,7 +28,7 @@
   - 同批材料放宽至允许题名缩写时，占比反由 34.49% 升至 36.02%（术语缩写迁移效应），暴露出单一词频或单一计数极易引发方向误判。
 - **直查与直审故障注入验证（`tests/test_v3_tools.py`）**：
   - `inspect_trend_inputs.py` 准确识别跨年分布、缺年份记录、中间空缺年份、在线/见刊多年份冲突与重复 DOI；
-  - `audit_output.py` 在合规趋势报告上返回 `PASS`（退出码 0），在负面故障注入测试中确定性拦截（退出码 1）：`topic_count > total_count`、`share > 1.0`、`share_pct > 100`、`previous_count == 0` 却报有限 `growth_rate`、缺失 `output_contract` 键、`case_id` 不符及 `TODO` 占位符。
+  - `audit_output.py` 在合规趋势报告上返回 `PASS`（退出码 0），在负面故障注入测试中对缺失 `output_contract` 键、`case_id` 不符、非法 `NaN` 及 `TODO` 占位符返回确定性硬拦截（退出码 1），并对 `topic_count > total_count`、`share > 1.0`、`share_pct > 100`、`previous_count == 0` 强报有限 `growth_rate` 等算术/领域问题输出结构化软告警（退出码 0）。
 - **R4 对抗边缘用例验证（`tests/test_r4_adversarial.py`）**：
   - `scripts/trend_metrics.py` 确定性捕获末年索引滞后截断（`>35%` 跌幅）、极小基数（`1->6`）百分比爆炸、单团队 HHI 集中度、缩写/全称同义词漂移分裂（`LLM` vs `Large Language Model`）及 `>=25pp` 期刊/会议范围偏移；`audit_output.py` 保持契约硬拦截 + 域内软告警（exit `0`）。
 - **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：离线脚本统计词项与给定语料分布，无法替代对全文深层机制的语义核查，亦不代表全领域实时文献总量。

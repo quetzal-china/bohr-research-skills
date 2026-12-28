@@ -32,6 +32,16 @@ def test_inspect_trend_inputs_detects_years_gaps_multidate_and_dups(tmp_path: Pa
     assert s["missing_intermediate_years"] == [2022]
     assert s["multi_date_convention_conflicts"] == 1
     assert s["duplicate_doi_clusters"] == 1
+    assert s["latest_year_indexing_lag_flag"] is False
+
+    # Indexing-lag check on 3+ consecutive years with >35% final-year drop
+    mat2 = tmp_path / "lag_mat"
+    mat2.mkdir()
+    rows = ["id,title,year"] + [f"A{i},P,{y}" for y in (2022, 2023) for i in range(10)] + ["B1,P,2024", "B2,P,2024"]
+    (mat2 / "lag.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    rep2 = insp.inspect_trend_inputs(mat2)
+    assert rep2["summary"]["latest_year_indexing_lag_flag"] is True
+    assert rep2["latest_year_lag_alert"]["latest_year"] == 2024
 
 
 def test_audit_output_pass_and_arithmetic_fault_injection(tmp_path: Path):

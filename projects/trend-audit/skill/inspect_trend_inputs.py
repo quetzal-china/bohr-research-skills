@@ -130,6 +130,17 @@ def inspect_trend_inputs(materials_dir: Path) -> dict:
     year_gaps = []
     if len(sorted_years) >= 2:
         year_gaps = [y for y in range(sorted_years[0], sorted_years[-1] + 1) if y not in year_counts]
+    latest_year_lag_alert = None
+    if len(sorted_years) >= 3:
+        prev_avg = (year_counts[sorted_years[-2]] + year_counts[sorted_years[-3]]) / 2.0
+        last_cnt = year_counts[sorted_years[-1]]
+        if prev_avg > 0 and last_cnt < 0.65 * prev_avg:
+            latest_year_lag_alert = {
+                "latest_year": sorted_years[-1],
+                "latest_count": last_cnt,
+                "prior_two_year_avg": round(prev_avg, 2),
+                "note": "Final year dropped >35% vs prior 2-year average; treat as potential indexing-lag truncation before declaring a decline.",
+            }
     dup_dois = [{"doi": d, "rows": rs} for d, rs in sorted(by_doi.items()) if len(rs) > 1]
 
     return {
@@ -143,9 +154,11 @@ def inspect_trend_inputs(materials_dir: Path) -> dict:
             "missing_intermediate_years": year_gaps,
             "multi_date_convention_conflicts": len(multi_date_conflicts),
             "duplicate_doi_clusters": len(dup_dois),
+            "latest_year_indexing_lag_flag": latest_year_lag_alert is not None,
             "trend_evaluable_hint": len(sorted_years) >= 2,
         },
         "year_distribution": {str(y): year_counts[y] for y in sorted_years},
+        "latest_year_lag_alert": latest_year_lag_alert,
         "multi_date_conflicts": multi_date_conflicts[:20],
         "duplicate_dois": dup_dois[:20],
         "files": files,
