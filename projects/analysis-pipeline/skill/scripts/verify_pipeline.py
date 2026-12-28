@@ -21,6 +21,30 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def check_join_cardinality(left_keys: list[Any], right_keys: list[Any]) -> dict[str, Any]:
+    """Detect 1:1 / 1:N / N:1 / M:N join fan-out and silent row inflation."""
+    from collections import Counter
+    lc = Counter(k for k in left_keys if k is not None and str(k).strip() != "")
+    rc = Counter(k for k in right_keys if k is not None and str(k).strip() != "")
+    left_nulls = len(left_keys) - sum(lc.values())
+    right_nulls = len(right_keys) - sum(rc.values())
+    common = set(lc) & set(rc)
+    estimated_inner_rows = sum(lc[k] * rc[k] for k in common)
+    l_dup = any(v > 1 for v in lc.values())
+    r_dup = any(v > 1 for v in rc.values())
+    cardinality = "M:N" if (l_dup and r_dup) else ("1:N" if r_dup else ("N:1" if l_dup else "1:1"))
+    return {
+        "cardinality": cardinality,
+        "left_rows": len(left_keys),
+        "right_rows": len(right_keys),
+        "left_null_keys": left_nulls,
+        "right_null_keys": right_nulls,
+        "matched_distinct_keys": len(common),
+        "estimated_inner_rows": estimated_inner_rows,
+        "inflates_left": estimated_inner_rows > len(left_keys),
+    }
+
+
 def verify_pipeline(
     manifest_or_result: dict[str, Any],
     base_dir: Path | None = None,
@@ -72,14 +96,25 @@ def verify_pipeline(
         if not dag_acyclic:
             warnings.append("dag_cycle_detected: pipeline steps contain a dependency cycle")
 
-        # Sample-flow conservation & artifact checksum checks
+        # Sample-flow conservation, adversarial risk checks & artifact checksum checks
         flow_checks = 0
         checksum_verified = 0
+        step_by_id: dict[str, dict[str, Any]] = {}
+        preproc_indices: list[tuple[int, str]] = []
+        filter_or_split_indices: list[tuple[int, str]] = []
+        topo_idx = {sid: i for i, sid in enumerate(topo)}
         for st in steps:
             if not isinstance(st, dict):
                 continue
             sid = str(st.get("id") or st.get("step_id") or st.get("name") or "step")
+            step_by_id[sid] = st
             op = str(st.get("op") or st.get("kind") or st.get("type") or "").lower()
+            pos = topo_idx.get(sid, -1)
+            if pos >= 0:
+                if op in {"impute", "scale", "normalize", "outlier_trim", "winsorize"}:
+                    preproc_indices.append((pos, sid))
+                if op in {"filter", "split", "train_test_split"}:
+                    filter_or_split_indices.append((pos, sid))
             n_in = st.get("n_in") if type(st.get("n_in")) is int else st.get("rows_in")
             n_out = st.get("n_out") if type(st.get("n_out")) is int else st.get("rows_out")
             n_drop = st.get("n_dropped") if type(st.get("n_dropped")) is int else st.get("rows_dropped")
@@ -91,6 +126,19 @@ def verify_pipeline(
                     warnings.append(f"unexpected_row_inflation({sid}): {op} increased rows {n_in} -> {n_out}")
                 if op in {"join", "merge"} and n_out > n_in and not st.get("expected_cardinality"):
                     warnings.append(f"unexplained_join_inflation({sid}): join expanded rows {n_in} -> {n_out} without declared cardinality")
+            if op in {"join", "merge"} and isinstance(st.get("sum_before"), (int, float)) and isinstance(st.get("sum_after"), (int, float)):
+                if abs(float(st["sum_after"]) - float(st["sum_before"])) > 1e-6 * max(1.0, abs(float(st["sum_before"]))):
+                    warnings.append(f"join_total_drift({sid}): sum_before={st['sum_before']} != sum_after={st['sum_after']}")
+            if op in {"groupby", "aggregate", "pivot"}:
+                null_k = st.get("null_keys")
+                if (isinstance(null_k, int) and null_k > 0) and "dropna" not in st:
+                    warnings.append(f"groupby_nan_key_warning({sid}): {null_k} null key(s) present without explicit dropna policy")
+            if any(k in st for k in ("date_start", "date_end", "window_start", "window_end")):
+                if not any(k in st for k in ("inclusive", "boundary", "interval_mode", "closed")):
+                    warnings.append(f"date_window_boundary_unspecified({sid}): specify inclusive/exclusive boundary (e.g., [start, end) vs [start, end])")
+            if op in {"bootstrap", "permutation", "sample", "split", "train", "train_test_split", "cv", "model"}:
+                if not any(k in st and st[k] is not None for k in ("seed", "random_state", "rng_seed")):
+                    warnings.append(f"missing_repro_seed({sid}): stochastic op '{op}' lacks explicit seed/random_state")
 
             # Checksum verification for declared output artifacts
             arts = st.get("artifacts") or st.get("outputs") or []
@@ -110,6 +158,13 @@ def verify_pipeline(
                             warnings.append(f"checksum_mismatch({sid}): {art['path']} expected {art['sha256'][:12]} got {actual[:12]}")
                         else:
                             checksum_verified += 1
+        for p_pos, p_sid in preproc_indices:
+            for f_pos, f_sid in filter_or_split_indices:
+                if p_pos < f_pos:
+                    warnings.append(f"filter_order_risk: '{p_sid}' precedes '{f_sid}' — verify preprocessing does not leak across filter/split")
+                    break
+        if len(step_ids) >= 2 and checksum_verified == 0 and base_dir is not None:
+            warnings.append("missing_intermediate_checksums: multi-step pipeline has 0 verified SHA-256 intermediate artifact checksums")
     else:
         topo, dag_acyclic, flow_checks, checksum_verified = [], True, 0, 0
 
