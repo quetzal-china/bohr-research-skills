@@ -1,16 +1,10 @@
-# Feasibility Check: Adversarial Edge-Case Playbook
+# Edge-Case Playbook — Feasibility Check (R5 FINAL)
 
-| Trap | Failure Pattern | Required Handling |
+All checks in `scripts/audit_output.py` are **warn-first** (exit `0` on domain warnings; exit `1` only on provable `output_contract` / strict-JSON errors).
+
+| Edge Case | Trap | Resolution |
 |---|---|---|
-| **Missing quote = $0** | Treating an unpriced reagent/service as zero cost to stay under `budget_cap` | Keep `cost: null`, report `missing_quote`, compute *known* subtotal + explicit pending risk |
-| **Lower-bound fallacy** | Sum of durations <= deadline, ignoring serial deps or exclusive instrument bookings | Run topological critical path (`bottleneck_analyzer.py`) and check `[start, end]` collisions |
-| **Consumable net loss** | Multiplying `n * volume_per_run` with 0% loss/dead-volume/QC reserve | Check `n * per_sample * (1 + loss_rate) + qc_units <= stock` (or procure lead time <= start) |
-| **Replicates != independent `n`** | Counting 3 technical reads per unit as 3 independent replicates for QC/power | Separate technical repeats from independent units; count QC runs once in budget & schedule |
-| **Self-approved gate** | Marking IRB/biosafety/equipment booking "approved" when no approval record exists | Keep `approval_status: pending` with owner and latest confirmation deadline |
-| **Half-rechecked revision** | Relaxing a failing parameter without re-checking cost, booking, controls, & safety | Re-verify ALL 7 categories after every minimal revision; give counter-example for rejected variants |
-| **Mixed currency / billing unit** | Summing USD + RMB, or prorating a full-day minimum booking into 20 minutes | Normalize currency with cited rate (or keep separate) and apply actual minimum billing increment |
-
-## Minimal Worked Example (Illustrative Only)
-- Variant `v1`: 2 tasks on exclusive `rig` (`[0,3]` and `[2,6]`), critical path `7 > deadline 5`, task `B` has `cost: null` and `approval_status: pending`.
-- Verdict: `feasible: false` with 2 `hard_blockers` (`deadline_exceeded`, `resource_booking_collision`) and 2 `mitigable_risks` (`missing_quote`, `approval_pending`).
-- Required minimal revision: serialize `B` to `[3,7]`, request deadline extension to `>=7` (or shorten `B` to `<=2`), obtain quote + owner sign-off, then re-audit all 7 categories.
+| Hard blocker vs mitigable risk | Treating IRB/biosafety/license denial or impossible physics as a minor delay | Separate **hard blockers** (no-go until resolved) from **mitigable risks** (cost/time/schedule trade-off). |
+| Consumable / budget omission | Estimating reagent or compute cost without lead times, waste factor, or overhead | Itemize consumables, equipment, lead times, and budget tiers (100% / 85% / 70%). |
+| Optimistic timeline / critical path | Summing tasks without serial dependencies, approvals, or buffer | Map critical-path bottlenecks and approval lead times explicitly. |
+| Missing fallback / exit criteria | Giving no contingency if primary assay, dataset, or vendor fails | Pair every top bottleneck with a concrete fallback option and measurable go/no-go trigger. |
