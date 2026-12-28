@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract auditor for paper-matrix (stdlib-only)."""
+"""Warn-first direct-output contract & structural provenance auditor for paper-matrix (stdlib-only, Lesson #13)."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ TYPE_CHECK = {
     "null": lambda v: v is None,
 }
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
+PROV_KEYS = ("source_document_id", "source_id", "doc_id", "paragraph_id", "locator", "quote", "evidence", "provenance", "citation", "source")
 
 
 def load_strict_json(path: Path) -> Any:
@@ -84,7 +85,34 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
                     _check_schema(output[k], spec, f"output.{k}", errors)
 
 
+def _check_matrix_rows_soft(output: dict[str, Any], warnings: list[str]) -> dict[str, Any]:
+    rows_checked = 0
+    rows_missing_prov = 0
+    ambiguous_zeros = 0
+    for key in ("matrix", "rows", "entries", "studies", "papers", "comparison_matrix", "arms"):
+        arr = output.get(key)
+        if not isinstance(arr, list):
+            continue
+        for idx, row in enumerate(arr[:200]):
+            if not isinstance(row, dict):
+                continue
+            rows_checked += 1
+            if not any(row.get(pk) not in (None, "", [], {}) for pk in PROV_KEYS):
+                rows_missing_prov += 1
+                warnings.append(f"row_missing_provenance: output.{key}[{idx}] lacks source_document_id/locator/quote")
+            val = row.get("value")
+            if val in (0, 0.0, "0", "0.0") and not row.get("unit") and not row.get("value_status"):
+                ambiguous_zeros += 1
+                warnings.append(f"ambiguous_zero_cell: output.{key}[{idx}] has value=0 without unit/value_status (verify literal 0 vs unreported)")
+    return {
+        "rows_checked": rows_checked,
+        "rows_missing_provenance": rows_missing_prov,
+        "ambiguous_zero_cells": ambiguous_zeros,
+    }
+
+
 def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> dict[str, Any]:
+    _ = materials
     errors: list[str] = []
     warnings: list[str] = []
     try:
@@ -104,22 +132,23 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         errors.append("unresolved placeholder detected in result.json")
 
     low = blob.lower()
-    checks = {
+    checks: dict[str, Any] = {
         "has_source_doc_anchor": any(t in low for t in ("source_document_id", "paragraph_id", "locator", "quote", "原文", "定位")),
-        "has_comparability_check": any(t in low for t in ("comparable", "incomparable", "condition", "unit", "可比", "不可比", "条件")),
-        "has_missing_or_conflict": any(t in low for t in ("not_reported", "missing", "conflict", "unreadable", "未报告", "缺失", "冲突")),
+        "has_comparability_check": any(t in low for t in ("comparable", "incomparable", "condition", "unit", "subset", "可比", "不可比", "条件")),
+        "has_missing_or_conflict": any(t in low for t in ("not_reported", "missing", "conflict", "contradict", "discrepanc", "unreadable", "未报告", "缺失", "冲突")),
     }
     for k, ok in checks.items():
         if not ok:
             warnings.append(f"{k}: false (verify per-cell provenance, comparability gating, and unreported/conflict flags)")
 
+    row_metrics = _check_matrix_rows_soft(output, warnings) if isinstance(output, dict) else {}
     return {
         "status": "pass" if not errors else "fail",
         "case_id": case.get("case_id"),
         "output": str(output_path),
         "errors": errors,
         "warnings": warnings,
-        "metrics": checks,
+        "metrics": {**checks, **row_metrics},
     }
 
 
