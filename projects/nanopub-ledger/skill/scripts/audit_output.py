@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract auditor for nanopub-ledger (stdlib-only)."""
+"""Warn-first direct-output contract and 3-graph nanopub auditor for nanopub-ledger (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,9 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import validate_nanopub as vn  # noqa: E402
 
 TYPE_CHECK = {
     "string": lambda v: isinstance(v, str),
@@ -84,7 +87,13 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
                     _check_schema(output[k], spec, f"output.{k}", errors)
 
 
-def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> dict[str, Any]:
+def audit(
+    case_path: Path,
+    output_path: Path,
+    materials: Path | None = None,
+    nquads_path: Path | None = None,
+) -> dict[str, Any]:
+    del materials
     errors: list[str] = []
     warnings: list[str] = []
     try:
@@ -104,14 +113,26 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         errors.append("unresolved placeholder detected in result.json")
 
     low = blob.lower()
-    checks = {
+    checks: dict[str, Any] = {
         "has_assertion_or_predicate": any(t in low for t in ("assertion", "predicate", "subject", "claim", "断言", "谓词")),
         "has_provenance_or_quote": any(t in low for t in ("provenance", "locator", "quote", "source_id", "溯源", "定位")),
         "has_condition_or_conflict": any(t in low for t in ("condition", "polarity", "conflict", "modality", "条件", "极性", "冲突")),
     }
-    for k, ok in checks.items():
+    for k, ok in list(checks.items()):
         if not ok:
             warnings.append(f"{k}: false (verify atomic assertions, provenance anchors, and condition/polarity metadata)")
+
+    np_rep = vn.validate_nanopub_json(output)
+    checks["nanopub_items_checked"] = np_rep["items_checked"]
+    checks["invalid_orcids"] = len(np_rep["invalid_orcids"])
+    for w in np_rep["warnings"]:
+        warnings.append(f"nanopub_graph: {w}")
+
+    if nquads_path is not None and nquads_path.is_file():
+        nq_rep = vn.validate_nquads_text(nquads_path.read_text(encoding="utf-8-sig", errors="replace"))
+        checks["nquads_named_graphs"] = nq_rep["named_graph_count"]
+        for w in nq_rep["warnings"]:
+            warnings.append(f"nquads: {w}")
 
     return {
         "status": "pass" if not errors else "fail",
@@ -128,8 +149,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--case", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--materials", type=Path, default=None)
+    parser.add_argument("--nquads", type=Path, default=None)
     args = parser.parse_args(argv)
-    report = audit(args.case, args.output, args.materials)
+    report = audit(args.case, args.output, args.materials, args.nquads)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["status"] == "pass" else 1
 
