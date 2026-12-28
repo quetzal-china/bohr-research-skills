@@ -10,9 +10,13 @@ import sys
 from typing import Any
 
 URI_RE = re.compile(r"^(?:https?://[^\s<>\"{}|\\^`]+|urn:[a-z0-9][a-z0-9-]{0,31}:[^\s<>\"{}|\\^`]+)$", re.I)
+NON_DEREF_HOST_RE = re.compile(r"^(?:https?://(?:www\.)?(?:example\.(?:org|com|net)|localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?(?:/|$)|file://)", re.I)
 DOI_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/[^\s,;)}\]\"'<>]+)$", re.I)
 ORCID_RE = re.compile(r"(?:https?://orcid\.org/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])", re.I)
 NQUADS_GRAPH_RE = re.compile(r"<([^>]+)>\s*\.\s*$")
+PROV_TERMS_RE = re.compile(r"(?:wasDerivedFrom|wasQuotedFrom|hadPrimarySource|wasGeneratedBy|prov#|/prov/)", re.I)
+PUBINFO_TERMS_RE = re.compile(r"(?:dc/terms/creator|pav:createdBy|createdAt|generatedAtTime)", re.I)
+PROV_KEYS_MIXED = {"wasderivedfrom", "prov:wasderivedfrom", "wasquotedfrom", "quoted_from", "locator", "source_id", "shortest_verbatim_quote"}
 
 
 def valid_orcid_checksum(orcid: str) -> bool:
@@ -35,14 +39,35 @@ def validate_nquads_text(text: str) -> dict[str, Any]:
     warnings: list[str] = []
     graphs: set[str] = set()
     quad_count = 0
-    for ln in text.splitlines():
+    seen_triples: set[str] = set()
+    duplicate_quads = 0
+    graph_mixing: list[str] = []
+    non_deref_iris: list[str] = []
+    has_was_derived_from = False
+    for ln_no, ln in enumerate(text.splitlines(), 1):
         s = ln.strip()
         if not s or s.startswith("#"):
             continue
         quad_count += 1
         m = NQUADS_GRAPH_RE.search(s)
-        if m:
-            graphs.add(m.group(1))
+        g_uri = m.group(1) if m else ""
+        if g_uri:
+            graphs.add(g_uri)
+            if NON_DEREF_HOST_RE.search(g_uri):
+                non_deref_iris.append(g_uri)
+        triple_part = s[:m.start()].strip() if m else s
+        if triple_part in seen_triples:
+            duplicate_quads += 1
+        else:
+            seen_triples.add(triple_part)
+        for uri_tok in re.findall(r"<([^>]+)>", s):
+            if NON_DEREF_HOST_RE.search(uri_tok):
+                non_deref_iris.append(uri_tok)
+        g_low = g_uri.lower()
+        if "assertion" in g_low and (PROV_TERMS_RE.search(triple_part) or PUBINFO_TERMS_RE.search(triple_part)):
+            graph_mixing.append(f"line {ln_no}: provenance/pubinfo predicate inside assertion graph")
+        if ("provenance" in g_low or "prov" in g_low) and "wasderivedfrom" in triple_part.lower():
+            has_was_derived_from = True
     lower_graphs = {g.lower() for g in graphs}
     has_head = any("head" in g for g in lower_graphs)
     has_assertion = any("assertion" in g for g in lower_graphs)
@@ -52,6 +77,14 @@ def validate_nquads_text(text: str) -> dict[str, Any]:
                                      ("provenance", has_prov), ("pubinfo", has_pubinfo)) if not ok]
     if missing:
         warnings.append(f"nquads_missing_named_graphs: {missing}")
+    if graph_mixing:
+        warnings.append(f"graph_mixing_detected: {graph_mixing[:5]}")
+    if has_prov and not has_was_derived_from:
+        warnings.append("missing_prov_wasDerivedFrom: provenance graph lacks prov:wasDerivedFrom link")
+    if non_deref_iris:
+        warnings.append(f"non_dereferenceable_iris: {sorted(set(non_deref_iris))[:5]}")
+    if duplicate_quads:
+        warnings.append(f"duplicate_assertion_quads: {duplicate_quads} repeated triple(s) across quads")
 
     bad_orcids = []
     for m in ORCID_RE.finditer(text):
@@ -66,8 +99,34 @@ def validate_nquads_text(text: str) -> dict[str, Any]:
         "quad_count": quad_count,
         "named_graph_count": len(graphs),
         "missing_named_graphs": missing,
+        "graph_mixing": graph_mixing,
+        "has_was_derived_from": has_was_derived_from,
+        "non_dereferenceable_iris": sorted(set(non_deref_iris)),
+        "duplicate_quads": duplicate_quads,
         "invalid_orcids": sorted(set(bad_orcids)),
         "warnings": warnings,
+    }
+
+
+def trig_roundtrip_check(nquads_text: str) -> dict[str, Any]:
+    """Minimal TriG/N-Quads round-trip sanity check (line parse -> canonical re-emit -> quad conservation)."""
+    parsed_quads: list[str] = []
+    bad_lines: list[int] = []
+    for ln_no, ln in enumerate(nquads_text.splitlines(), 1):
+        s = ln.strip()
+        if not s or s.startswith("#") or s.startswith("@prefix") or s.startswith("PREFIX"):
+            continue
+        if s.endswith(".") and ("<" in s and ">" in s):
+            parsed_quads.append(" ".join(s.split()))
+        else:
+            bad_lines.append(ln_no)
+    re_emitted = "\n".join(parsed_quads)
+    re_count = len([x for x in re_emitted.splitlines() if x.strip()])
+    return {
+        "input_quads": len(parsed_quads),
+        "roundtrip_quads": re_count,
+        "conserved": (len(parsed_quads) == re_count and not bad_lines),
+        "malformed_lines": bad_lines[:10],
     }
 
 
@@ -88,6 +147,11 @@ def validate_nanopub_json(data: Any) -> dict[str, Any]:
 
     seen_ids: set[str] = set()
     dup_ids: list[str] = []
+    seen_triples: dict[tuple[str, str, str], str] = {}
+    dup_assertions: list[str] = []
+    graph_mixing_items: list[str] = []
+    missing_derived_from: list[str] = []
+    non_deref_iris: list[str] = []
     missing_graphs_count = 0
     invalid_uris: list[str] = []
     invalid_dois: list[str] = []
@@ -112,13 +176,29 @@ def validate_nanopub_json(data: Any) -> dict[str, Any]:
             if missing:
                 missing_graphs_count += 1
                 warnings.append(f"{nid}: missing nanopub graph(s) {missing}")
-            # Check atomic assertion fields if dict
+            # Check atomic assertion fields & graph mixing
             ass = np.get("assertion")
-            if isinstance(ass, dict) and not any(ass.get(k) for k in ("subject", "predicate", "object", "triples", "claim")):
-                warnings.append(f"{nid}: assertion graph lacks subject/predicate/object or triples")
+            if isinstance(ass, dict):
+                if not any(ass.get(k) for k in ("subject", "predicate", "object", "triples", "claim")):
+                    warnings.append(f"{nid}: assertion graph lacks subject/predicate/object or triples")
+                leaked = sorted(k for k in ass if k.lower() in PROV_KEYS_MIXED)
+                if leaked:
+                    graph_mixing_items.append(f"{nid}: provenance key(s) {leaked} inside assertion graph")
+                subj = str(ass.get("subject") or "").strip().lower()
+                pred = str(ass.get("predicate") or "").strip().lower()
+                obj = str(ass.get("object") or "").strip().lower()
+                if subj and pred and obj:
+                    tkey = (subj, pred, obj)
+                    if tkey in seen_triples:
+                        dup_assertions.append(f"{nid}=={seen_triples[tkey]}")
+                    else:
+                        seen_triples[tkey] = nid
             prov = np.get("provenance")
-            if isinstance(prov, dict) and not any(prov.get(k) for k in ("source", "source_id", "doi", "quote", "locator", "wasDerivedFrom", "evidence")):
-                warnings.append(f"{nid}: provenance graph lacks source/locator/quote/DOI evidence link")
+            if isinstance(prov, dict):
+                if not any(prov.get(k) for k in ("source", "source_id", "doi", "quote", "locator", "wasDerivedFrom", "prov:wasDerivedFrom", "evidence")):
+                    warnings.append(f"{nid}: provenance graph lacks source/locator/quote/DOI evidence link")
+                if not any(prov.get(k) for k in ("wasDerivedFrom", "prov:wasDerivedFrom", "derived_from", "source", "source_id")):
+                    missing_derived_from.append(nid)
 
         # Premise chain integrity
         for pk in ("premise_ids", "derived_from_assertions", "supports_from"):
@@ -128,19 +208,26 @@ def validate_nanopub_json(data: Any) -> dict[str, Any]:
                     if isinstance(pid, str) and pid.strip() and pid.strip() not in seen_ids:
                         dangling_premises.append(f"{nid}->{pid}")
 
-        # Walk identifiers inside this item
+        # Walk identifiers inside this item (including ORCID strings in any field value)
         def _scan_ids(obj):
             if isinstance(obj, dict):
                 for k, v in obj.items():
                     kl = k.lower()
                     if isinstance(v, str) and v.strip():
                         val = v.strip()
-                        if kl in {"uri", "iri", "graph_uri"} and not URI_RE.fullmatch(val):
-                            invalid_uris.append(val[:80])
+                        if kl in {"uri", "iri", "graph_uri"}:
+                            if not URI_RE.fullmatch(val):
+                                invalid_uris.append(val[:80])
+                            elif NON_DEREF_HOST_RE.search(val):
+                                non_deref_iris.append(val[:80])
                         if kl == "doi" and not DOI_RE.fullmatch(val):
                             invalid_dois.append(val[:80])
                         if kl == "orcid" and not valid_orcid_checksum(val):
                             invalid_orcids.append(val[:80])
+                        else:
+                            for om in ORCID_RE.finditer(val):
+                                if not valid_orcid_checksum(om.group(1)):
+                                    invalid_orcids.append(om.group(1))
                     else:
                         _scan_ids(v)
             elif isinstance(obj, list):
@@ -151,8 +238,16 @@ def validate_nanopub_json(data: Any) -> dict[str, Any]:
 
     if dup_ids:
         warnings.append(f"duplicate_assertion_ids: {sorted(set(dup_ids))}")
+    if dup_assertions:
+        warnings.append(f"duplicate_semantic_assertions: {dup_assertions[:8]} (merge or justify distinct context/version)")
+    if graph_mixing_items:
+        warnings.append(f"graph_mixing_detected: {graph_mixing_items[:6]}")
+    if missing_derived_from:
+        warnings.append(f"missing_prov_wasDerivedFrom: {missing_derived_from[:8]}")
     if invalid_uris:
         warnings.append(f"malformed_uris: {sorted(set(invalid_uris))[:5]}")
+    if non_deref_iris:
+        warnings.append(f"non_dereferenceable_iris: {sorted(set(non_deref_iris))[:5]}")
     if invalid_dois:
         warnings.append(f"malformed_dois: {sorted(set(invalid_dois))[:5]}")
     if invalid_orcids:
@@ -165,7 +260,11 @@ def validate_nanopub_json(data: Any) -> dict[str, Any]:
         "items_checked": len(nanopubs),
         "missing_graphs_count": missing_graphs_count,
         "duplicate_ids": sorted(set(dup_ids)),
+        "duplicate_semantic_assertions": dup_assertions,
+        "graph_mixing": graph_mixing_items,
+        "missing_was_derived_from": missing_derived_from,
         "invalid_uris": sorted(set(invalid_uris)),
+        "non_dereferenceable_iris": sorted(set(non_deref_iris)),
         "invalid_dois": sorted(set(invalid_dois)),
         "invalid_orcids": sorted(set(invalid_orcids)),
         "dangling_premises": dangling_premises,

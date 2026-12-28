@@ -17,10 +17,10 @@ def test_orcid_checksum_and_nquads_validation():
     assert vn.valid_orcid_checksum("0000-0002-1825-0098") is False
 
     nq_good = (
-        "<https://example.org/np1> <http://www.nanopub.org/nschema#hasAssertion> <https://example.org/np1#assertion> <https://example.org/np1#head> .\n"
-        "<https://example.org/s> <https://example.org/p> \"1.0\" <https://example.org/np1#assertion> .\n"
-        "<https://example.org/np1#assertion> <http://www.w3.org/ns/prov#wasDerivedFrom> <https://doi.org/10.1000/abc> <https://example.org/np1#provenance> .\n"
-        "<https://example.org/np1> <http://purl.org/pav/createdBy> <https://orcid.org/0000-0002-1825-0097> <https://example.org/np1#pubinfo> .\n"
+        "<https://purl.org/np/RA1> <http://www.nanopub.org/nschema#hasAssertion> <https://purl.org/np/RA1#assertion> <https://purl.org/np/RA1#head> .\n"
+        "<https://purl.org/np/RA1#s> <https://purl.org/np/RA1#p> \"1.0\" <https://purl.org/np/RA1#assertion> .\n"
+        "<https://purl.org/np/RA1#assertion> <http://www.w3.org/ns/prov#wasDerivedFrom> <https://doi.org/10.1000/abc> <https://purl.org/np/RA1#provenance> .\n"
+        "<https://purl.org/np/RA1> <http://purl.org/pav/createdBy> <https://orcid.org/0000-0002-1825-0097> <https://purl.org/np/RA1#pubinfo> .\n"
     )
     ok = vn.validate_nquads_text(nq_good)
     assert ok["missing_named_graphs"] == [] and ok["invalid_orcids"] == [] and ok["warnings"] == []
