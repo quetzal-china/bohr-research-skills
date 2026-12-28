@@ -28,6 +28,7 @@ Compare incoming observations against the prior snapshot across DOI, source ID, 
 - Lead with the high-priority digest (corrections/retractions -> genuine new -> material revisions -> delayed backfill -> pending review), giving old-vs-new delta, why it matters, original locator/ID, and next action. Respect user alert budget, report how many duplicates/low-priority items were suppressed, and state omission risk. If paused, save drafts only; on resume, replay uncovered windows.
 - Optional multi-window replay helper: `watch.py` ([METHOD.md](METHOD.md)) replays saved observations in arrival order. Always read raw source responses first and back-check at least one alerted hit, one suppressed item, and every failed source against raw lines.
 
-## 4. Audit & 1-Turn Self-Repair
+## 4. Snapshot Diff & Warn-First Audit
+Optional cross-snapshot delta & version-lineage tracker: `python /skills/weekly-skill/scripts/diff_watch.py /app/work/diff_spec.json --out /app/work/diff.json` (separates `newly_published`, `first_observed_backfill`, `preprint_to_published`, `retraction_or_erratum`, and `source_gaps`).
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
 On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for unmentioned source errors, missing timestamps/IDs, or budget drift). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
