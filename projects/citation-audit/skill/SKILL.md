@@ -28,4 +28,4 @@ For each finding give: `ID | category | manuscript sentence/cell | exact locatio
 Optional exact-span resolver: `python /skills/weekly-skill/scripts/resolve_anchors.py --help` (see [anchor-verification.md](anchor-verification.md)).
 Before finishing, run:
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input [--manuscript <draft.md>]`
-Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Closure/fidelity/DOI signals emit `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Closure/fidelity/DOI signals emit `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) and [EDGE_CASE_PLAYBOOK.md](references/EDGE_CASE_PLAYBOOK.md).

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from difflib import SequenceMatcher
 import json
 from pathlib import Path
 import re
@@ -18,6 +19,9 @@ AUTHOR_YEAR_RE = re.compile(
 REF_ENTRY_NUM_RE = re.compile(r"(?m)^\s*(?:\[(\d+)\]|(\d+)\.)\s+(.+)$")
 DOI_RE = re.compile(r"\b(10\.\d{4,9}/[^\s,;)}\]\"'<>]+)", re.I)
 YEAR_RE = re.compile(r"\b((?:19|20)\d{2})\b")
+VOL_PAGE_RE = re.compile(r"\b(\d{1,4})\s*\(\s*\d{1,3}\s*\)\s*[,:]\s*(\d{1,5}(?:\s*[-–—]\s*\d{1,5})?)")
+RETRACTED_RE = re.compile(r"\b(?:retracted|retraction\s+notice|withdrawn|expression\s+of\s+concern)\b|(?:撤稿|已撤回|关注声明)", re.I)
+STOPWORDS = {"the", "and", "for", "with", "from", "that", "this", "into", "using", "based", "study", "analysis", "effect", "effects", "model", "data"}
 OVERCLAIM_RE = re.compile(
     r"\b(?:proves?|proved|always|never|universally|causes?|guarantees?|conclusively|all\s+patients|all\s+cases)\b"
     r"|(?:证明|必然|所有|绝对|唯一|彻底解决|因果关系)",
@@ -47,13 +51,20 @@ def _parse_bib_entries(bib_text: str) -> list[dict[str, Any]]:
             key, body = m.group(2), m.group(3)
             am = re.search(r"author\s*=\s*[\{\"]([^\}\"]+)[\}\"]", body, re.I)
             ym = re.search(r"year\s*=\s*[\{\"]?(\d{4})", body, re.I)
+            tm = re.search(r"title\s*=\s*[\{\"]([^\}\"]+)[\}\"]", body, re.I)
+            vm = re.search(r"volume\s*=\s*[\{\"]?([0-9A-Za-z]+)", body, re.I)
+            pm = re.search(r"pages?\s*=\s*[\{\"]?([0-9]+(?:\s*[-–—]{1,2}\s*[0-9]+)?)", body, re.I)
             dm = DOI_RE.search(body)
             entries.append({
                 "index": idx, "key": key,
                 "author_raw": am.group(1).strip() if am else "",
                 "year": int(ym.group(1)) if ym else None,
+                "title": tm.group(1).strip() if tm else "",
+                "volume": vm.group(1).strip() if vm else None,
+                "pages": pm.group(1).replace("--", "-").strip() if pm else None,
                 "doi": dm.group(1).rstrip(".,;)").lower() if dm else None,
-                "raw": body.strip()[:200],
+                "retracted_marker": bool(RETRACTED_RE.search(body)),
+                "raw": body.strip()[:240],
             })
         return entries
     # Numbered reference lines
@@ -62,13 +73,23 @@ def _parse_bib_entries(bib_text: str) -> list[dict[str, Any]]:
         line = m.group(3).strip()
         ym = YEAR_RE.search(line)
         dm = DOI_RE.search(line)
+        vpm = VOL_PAGE_RE.search(line)
         first_author = re.split(r"[,.;(&]", line, maxsplit=1)[0].strip()
+        # Extract quoted/middle title segment heuristically (between year and journal/doi)
+        title_seg = ""
+        tm = re.search(r"(?:19|20)\d{2}\)?[.,;]\s+([^.?!]{12,180})[.]", line)
+        if tm:
+            title_seg = tm.group(1).strip()
         entries.append({
             "index": num, "key": str(num),
             "author_raw": first_author,
             "year": int(ym.group(1)) if ym else None,
+            "title": title_seg,
+            "volume": vpm.group(1) if vpm else None,
+            "pages": vpm.group(2).replace("–", "-").replace("—", "-") if vpm else None,
             "doi": dm.group(1).rstrip(".,;)").lower() if dm else None,
-            "raw": line[:200],
+            "retracted_marker": bool(RETRACTED_RE.search(line)),
+            "raw": line[:240],
         })
     return entries
 
@@ -119,8 +140,12 @@ def check_citations(
     doi_counts = Counter(e["doi"] for e in bib_entries if e.get("doi"))
     dup_bib_dois = sorted(d for d, c in doi_counts.items() if c > 1)
 
-    # 4-way fidelity cross-check against supplied source files (if sources_dir provided)
+    # 6-way fidelity cross-check: DOI, year, author (+fuzzy typo), volume/page, title overlap, retraction
     fidelity_flags: list[dict[str, Any]] = []
+    retracted_refs: list[dict[str, Any]] = []
+    for e in bib_entries:
+        if e.get("retracted_marker"):
+            retracted_refs.append({"ref": e["key"], "reason": "retraction/withdrawal marker in bibliography entry"})
     if sources_dir is not None and sources_dir.is_dir():
         src_texts: dict[str, str] = {}
         src_dois: set[str] = set()
@@ -145,12 +170,46 @@ def check_citations(
                 matching_files = [fn for fn, st in src_texts.items() if edoi in st.lower()]
                 for fn in matching_files:
                     st = src_texts[fn]
+                    st_low = st.lower()
+                    if RETRACTED_RE.search(st):
+                        retracted_refs.append({"ref": e["key"], "source": fn, "reason": "retraction/withdrawal marker in matching source"})
                     if eyear and str(eyear) not in st:
                         fidelity_flags.append({"ref": e["key"], "dimension": "year", "source": fn,
                                                "issue": f"Cited year {eyear} not observed in {fn}"})
-                    if eauth and len(eauth) >= 3 and eauth.lower() not in st.lower():
+                    if eauth and len(eauth) >= 3 and eauth.lower() not in st_low:
+                        words = set(re.findall(r"\b[A-Za-z]{3,}\b", st))
+                        near = [w for w in words if SequenceMatcher(None, eauth.lower(), w.lower()).ratio() >= 0.78]
+                        hint = f" (possible misspelling of {sorted(near)[:2]})" if near else ""
                         fidelity_flags.append({"ref": e["key"], "dimension": "author", "source": fn,
-                                               "issue": f"Cited author '{eauth}' not observed in {fn}"})
+                                               "issue": f"Cited author '{eauth}' not observed in {fn}{hint}"})
+                    if e.get("volume") and e.get("pages"):
+                        first_pg = e["pages"].split("-")[0].strip()
+                        if e["volume"] not in st or (first_pg and first_pg not in st):
+                            fidelity_flags.append({"ref": e["key"], "dimension": "volume_or_page", "source": fn,
+                                                   "issue": f"Cited vol/page {e['volume']}:{e['pages']} not matched in {fn}"})
+                    if e.get("title"):
+                        t_tokens = [w for w in re.findall(r"[a-z]{4,}", e["title"].lower()) if w not in STOPWORDS]
+                        if len(t_tokens) >= 4:
+                            hits = sum(1 for tok in t_tokens if tok in st_low)
+                            if hits / len(t_tokens) < 0.35:
+                                fidelity_flags.append({"ref": e["key"], "dimension": "title_doi_mismatch", "source": fn,
+                                                       "issue": f"Only {hits}/{len(t_tokens)} title tokens found in {fn} matching DOI {edoi}"})
+
+    # Per-citation preliminary verdict taxonomy
+    verdict_counts: Counter[str] = Counter()
+    flagged_refs = {str(f["ref"]) for f in fidelity_flags}
+    retracted_keys = {str(r["ref"]) for r in retracted_refs}
+    overclaim_refs = {str(c) for cue in overclaim_cues for c in cue.get("citations", [])}
+    for e in bib_entries:
+        ek = str(e["key"])
+        if ek in retracted_keys:
+            verdict_counts["retracted_alert"] += 1
+        elif ek in flagged_refs:
+            verdict_counts["metadata_mismatch"] += 1
+        elif ek in overclaim_refs:
+            verdict_counts["overclaim_review"] += 1
+        else:
+            verdict_counts["ok_or_unverified"] += 1
 
     warnings: list[str] = []
     if orphan_in_text:
@@ -161,8 +220,10 @@ def check_citations(
         warnings.append(f"duplicate_bibliography_numbers: {dup_bib_nums}")
     if dup_bib_dois:
         warnings.append(f"duplicate_bibliography_dois: {dup_bib_dois}")
+    if retracted_refs:
+        warnings.append(f"retracted_reference_alerts: {len(retracted_refs)}")
     if fidelity_flags:
-        warnings.append(f"four_way_fidelity_mismatches: {len(fidelity_flags)}")
+        warnings.append(f"fidelity_mismatches: {len(fidelity_flags)}")
     if overclaim_cues:
         warnings.append(f"strong_overclaim_near_citations: {len(overclaim_cues)}")
 
@@ -174,13 +235,16 @@ def check_citations(
             "bibliography_entries": len(bib_entries),
             "orphan_in_text_count": len(orphan_in_text),
             "uncited_bibliography_count": len(uncited_bib),
+            "retracted_alerts_count": len(retracted_refs),
             "fidelity_flags_count": len(fidelity_flags),
             "overclaim_cues_count": len(overclaim_cues),
         },
+        "verdict_taxonomy_summary": dict(verdict_counts),
         "orphan_in_text_citations": orphan_in_text,
         "uncited_bibliography_entries": uncited_bib,
         "duplicate_bibliography_numbers": dup_bib_nums,
         "duplicate_bibliography_dois": dup_bib_dois,
+        "retracted_refs": retracted_refs,
         "fidelity_flags": fidelity_flags,
         "overclaim_cues": overclaim_cues[:20],
         "warnings": warnings,
