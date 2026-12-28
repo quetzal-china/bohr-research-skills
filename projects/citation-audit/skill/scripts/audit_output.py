@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract auditor for citation-audit (stdlib-only)."""
+"""Warn-first direct-output contract and citation-closure auditor for citation-audit (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,9 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_citations as cc  # noqa: E402
 
 TYPE_CHECK = {
     "string": lambda v: isinstance(v, str),
@@ -85,7 +88,12 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
                     _check_schema(output[k], spec, f"output.{k}", errors)
 
 
-def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> dict[str, Any]:
+def audit(
+    case_path: Path,
+    output_path: Path,
+    materials: Path | None = None,
+    manuscript: Path | None = None,
+) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
     try:
@@ -117,14 +125,22 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
             warnings.append(f"dois_not_verbatim_in_text_materials: {extra_dois[:8]} (verify against PDFs/external lookup)")
 
     low = blob.lower()
-    checks = {
+    checks: dict[str, Any] = {
         "has_verdict_or_support": any(t in low for t in ("verdict", "support", "mismatch", "partial", "支持", "不符")),
         "has_severity_or_action": any(t in low for t in ("severity", "action", "revision", "major", "minor", "严重", "修改")),
         "has_anchor_or_excerpt": any(t in low for t in ("excerpt", "quote", "anchor", "locator", "page", "摘录", "定位")),
     }
-    for k, ok in checks.items():
+    for k, ok in list(checks.items()):
         if not ok:
             warnings.append(f"{k}: false (verify issue verdicts, severities, and source anchors)")
+
+    if manuscript is not None and manuscript.is_file():
+        creport = cc.check_citations(manuscript, sources_dir=materials)
+        checks["orphan_in_text_count"] = creport["summary"]["orphan_in_text_count"]
+        checks["uncited_bibliography_count"] = creport["summary"]["uncited_bibliography_count"]
+        checks["fidelity_flags_count"] = creport["summary"]["fidelity_flags_count"]
+        for w in creport["warnings"]:
+            warnings.append(f"citation_closure: {w}")
 
     return {
         "status": "pass" if not errors else "fail",
@@ -141,8 +157,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--case", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--materials", type=Path, default=None)
+    parser.add_argument("--manuscript", type=Path, default=None)
     args = parser.parse_args(argv)
-    report = audit(args.case, args.output, args.materials)
+    report = audit(args.case, args.output, args.materials, args.manuscript)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["status"] == "pass" else 1
 
