@@ -1,33 +1,34 @@
 ---
 name: statistical-analysis
-description: 读取数据字典、原始表与数据库，完成可复算的统计分析和结果解读，复核分母、假设、效应方向、置信区间及多重比较。Use for statistical analysis of actual research data, including independent groups and stratified comparisons.
+description: Reproducible statistical analysis of CSV tables and read-only SQLite databases with independent-unit verification, denominator accounting, effect size + CI + multiplicity correction, assumption checks, and interaction testing.
 ---
 
-# 让每个结论带上分母、效应与不确定性
+# Statistical Analysis: Every Claim Must Carry Denominator, Effect & Uncertainty
 
-先回答研究问题。交代对象、单位、比较方向、估计值和区间，再说结论依赖哪些条件。按工单完成原分析，附足以重算的表、代码和证据。
+## 0. Contract-First Rule
+1. Read `/input/case.json`, `/input/task.md`, data dictionaries, and raw datasets FIRST. Preserve `case_id` and every `output_contract` key, type, enum, and path — `output_contract` **always overrides** any helper schema.
+2. Run the 1-command direct data/DB inspector before writing analysis code (zero schema setup):
+   `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
+3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, then overwrite with verified calculations. Never rely on summaries or domain priors in place of reading actual tables.
 
-## 先确定独立单位
+## 1. Units, Data Hygiene & Read-Only DB Reconciliation
+- **Lock design before testing**: Fix analysis unit, repeated/clustered structure, stratification/blocks, exposure denominator, units, contrast direction (`B - A`), primary endpoint, sidedness, confidence level, and multiplicity family. Execute the specified protocol first; keep sensitivity checks separate — never choose tests by significance.
+- **Provenance & missingness**: Keep original IDs and row numbers. Never deduplicate by numeric value (distinct units can share identical readings). Distinguish duplicate imports, technical replicates (aggregate per unit first), independent units, and longitudinal follow-ups. Report per-metric flow: `raw -> valid -> deduplicated -> excluded/missing` (complete-case vs available-case). Never coerce missing codes (`NA`/`NULL`/blank) to `0`; verify legitimate zeros separately.
+- **SQLite is strictly read-only**: Inspect schema, keys, exact SQL, and row counts before/after joins (catch silent fan-out or dropped rows). When both CSV and SQLite exist, reconcile row counts and key values explicitly — never silently pick one.
 
-打开交付的数据、字典、来源说明和工单。评测环境先读 /input/case.json、task.md、资源清单和实际附件，保留 case_id、output_contract 的全部字段、类型及约束。工作区 /app/work，产物与 result.json 写 /app/output，尽早按契约保存真实阶段结果，完成后更新。使用原始数据和实际可用能力。领域标签、参考摘要和样例不能替代读表。
+## 2. Method Selection & Estimation Decision Tree
+Report per-group `n`, mean, sample SD (`ddof=1`), median, Q1/Q3, min/max (or counts + explicit denominators for categorical outcomes):
+- **2 independent groups**: Welch's `t`-test + mean difference & CI (or rank/robust sensitivity for small skewed samples; note estimand change).
+- **>=3 independent groups**: One-way or Welch ANOVA (when omnibus test needed) + pre-specified pairwise/family multiplicity control (Tukey, Games-Howell, Holm, Bonferroni). Never run unadjusted 2-sample tests across 3+ groups without declaring the family.
+- **Stratified / subgroup effects**: Report each stratum's effect, then test heterogeneity DIRECTLY via **difference-in-differences / interaction term** — NEVER compare two separate p-values ("significant in A, non-significant in B" does NOT prove A != B). Optional helper: `contrast.py` ([METHOD.md](METHOD.md)) computes reproducible Welch within-stratum & interaction contrasts with unadjusted + family-adjusted intervals.
+- **Paired / repeated / clustered**: Align on unit ID and analyze paired differences or mixed/cluster-aware models; never treat repeated observations as independent.
+- **Categorical / regression**: Check expected cell counts (Fisher/exact vs chi-square), report risk diff / OR / RR with CI. For regressions, report coding, reference level, slope units, covariates, residuals, and influential points.
+- **Assumptions**: Check normality (Q-Q / Shapiro), homoscedasticity (Levene), independence, and outliers (remember: non-rejection does not prove the assumption). Fix random seeds for any permutation/bootstrap.
 
-- 先写明研究单位、重复测量、分层或区组、暴露分母、指标单位、比较方向、主要终点、双侧或单侧、置信水平及校正家族。若工单指定口径，先实现再给必要的敏感性对照。不能凭哪个结果显著选择口径。
-- 给每条记录保留原始 ID、原表行、字段和值。查数据类型、唯一键、缺失码、合法零、单位、日期、类别顺序、范围、精度和并表基数。来源版本有差异时逐列核对。相同测量值可能来自不同个体，不能按值去重。按设计区分重复导入、技术重复、独立测量和同一对象随访，冲突 ID 单列待核。
-- 数据库只读。先看表及字段、主外键，记查询全文与返回行数。检查 NULL、文本转数值、分组与连接后是否丢行或扩增。若有 CSV 和 SQLite，逐键核对行数和关键值，差异不静默择一。连接失败保留错误和可行替代。
-- 逐指标单列初始总数、合法值、去重、排除与缺失原因，分组对账。明确完整案例、可用案例或插补假设，不把缺失记为零。异常点以单位和来源回查，保留原分析及合理敏感性分析。样本太小、变量近常数、定义或单位未明时，仅报告可支持的统计。
+## 3. Verification & Reporting Red Lines
+- Report effect direction, units, point estimate, CI, test statistic, `df`, raw `p`, adjusted `p`, and scope. Cross-check key numbers via a second formula or library (`scipy`/`statsmodels`).
+- **Interpretation red lines**: CI is for the parameter, not individual range; non-significant `p` does NOT prove equivalence; observational association does NOT prove causation; do not judge practical importance without a pre-specified threshold.
 
-## 按设计估计并执行
-
-逐组给 n、均值、样本 SD、中位数、Q1/Q3、极值和形状，分类变量报计数和明确分母。按合适尺度画原始点、分布和估计区间。重复测量连线，连续关系用散点和残差，说明误差线类型，避免用柱高掩盖离散性。
-
-- 两独立组比较均值可用 Welch。独立多组若需总检验，按假设选择普通或 Welch ANOVA，再按预设比较族做 Tukey、Games–Howell、Holm 或 Bonferroni 等合适校正，说明相应区间是单项还是同时。三组不能塞进一个二样本检验。
-- 独立分层问题先给各层效应。层间效应是否不同需要直接检验差中差或交互项，不能比较两个 p 值大小。可用本目录 contrast.py 完成独立均值对比，说明及命令见 METHOD.md。它不提供总体 F 检验，也不代替工单另需的模型。
-- 同一对象按 ID 对齐后分析配对差，检查差值分布；重复观测、聚类或时间序列需显式处理依赖。分类比例检查期望计数，按设计选择精确检验、风险差或比值及区间。回归报告编码、参考水平、斜率单位、调整变量、非线性、残差和影响诊断。不要把同一资料按多种格式重复纳入。
-- 先检查分组或残差的正态性、异方差、独立性和离群影响。可结合 Q-Q、Shapiro 和中位数 Levene，标明检验局限。未拒绝不能证实假设。小样本偏态时考虑稳健估计、适用的秩法或有设计依据的置换，交代估计目标是否改变。计数还需核实暴露和过度离散。若据任务使用随机法，固定种子并记录重复数和重采样单位。
-
-## 完成复核
-
-实际运行并回读结果。给效应方向、单位、区间、统计量、自由度、原始和校正 p、适用范围。原量纲均值差也是效应量；需要标准化时说明标准化分母及小样本校正。阈值未给时不要判定实际价值。置信区间针对参数，不能解释为个体范围。未拒绝不能推出等效，观察关联不能升级为因果。
-
-以另一种算式或可信软件检查关键值，确认表图和摘要用同一批分析单元，校正 p 与对应区间口径一致。不同方法的结论不一致时解释假设和样本变化，不挑结果。附原始快照定位、数据字典、清洗记录、中间表、SQL、可执行脚本、环境、复跑入口和未解决问题。授权允许时才复制原始材料。按工单返回图表和解释，工具 JSON 仅为中间证据。
-
+## 4. Audit & 1-Turn Self-Repair
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
+On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for invalid p/CI bounds, missing `n`/CI/effect, or omitted multiplicity/assumption notes). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
