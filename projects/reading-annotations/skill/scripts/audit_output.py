@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract auditor for reading-annotations (stdlib-only).
-
-Hard-FAIL (exit 1) ONLY on provable contract errors:
-- missing/unreadable output or invalid strict JSON (NaN/Infinity)
-- case_id mismatch
-- missing required output_contract keys or wrong declared JSON-Schema types/enums
-- literal unresolved placeholders
-All domain/heuristic checks emit warnings (exit 0).
-"""
+"""Warn-first direct-output contract, quote-to-page/span & cross-paper concept auditor for reading-annotations."""
 
 from __future__ import annotations
 
@@ -33,7 +25,6 @@ PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}
 def load_strict_json(path: Path) -> Any:
     def reject_const(token: str) -> Any:
         raise ValueError(f"Non-standard JSON constant not allowed: {token}")
-
     return json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_const)
 
 
@@ -92,6 +83,41 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
                     _check_schema(output[k], spec, f"output.{k}", errors)
 
 
+def _walk_dicts(obj: Any, path: str = "output"):
+    if isinstance(obj, dict):
+        yield path, obj
+        for k, v in obj.items():
+            yield from _walk_dicts(v, f"{path}.{k}")
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _walk_dicts(v, f"{path}[{i}]")
+
+
+def _load_material_corpus(materials: Path) -> tuple[str, dict[str, list[str]]]:
+    """Return (normalized full corpus, filename -> per-page normalized strings)."""
+    full_parts: list[str] = []
+    page_map: dict[str, list[str]] = {}
+    for p in sorted(materials.rglob("*")):
+        if not p.is_file() or p.name in {"case.json", "task.md"}:
+            continue
+        ext = p.suffix.lower()
+        if ext in {".txt", ".md", ".csv", ".tsv", ".json", ".yaml", ".yml", ".bib"}:
+            txt = p.read_text(encoding="utf-8-sig", errors="ignore")
+            norm = re.sub(r"\s+", " ", txt).lower()
+            full_parts.append(norm)
+            page_map[p.name] = [norm]
+        elif ext == ".pdf":
+            try:
+                import fitz  # type: ignore
+                with fitz.open(str(p)) as doc:
+                    pages = [re.sub(r"\s+", " ", pg.get_text("text") or "").lower() for pg in doc]
+                    page_map[p.name] = pages
+                    full_parts.extend(pages)
+            except Exception:
+                pass
+    return "\n".join(full_parts), page_map
+
+
 def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -112,13 +138,17 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         errors.append("unresolved placeholder detected in result.json")
 
     low = blob.lower()
-    checks = {
+    checks: dict[str, Any] = {
         "has_locator_or_page": any(t in low for t in ("locator", "page", "anchor", "path", "定位", "页")),
         "has_version_or_hash": any(t in low for t in ("sha256", "hash", "version", "alias", "版本", "哈希")),
         "has_recovery_or_gap": any(t in low for t in ("recover", "missing", "skip", "conflict", "uncertaint", "恢复", "缺失", "冲突")),
+        "has_concept_or_link": any(t in low for t in ("concept", "tag", "topic", "link", "cluster", "cross", "主题", "关联", "概念")),
+        "quotes_checked": 0,
+        "quotes_verified": 0,
+        "quotes_unmatched": 0,
     }
-    for k, ok in checks.items():
-        if not ok:
+    for k in ("has_locator_or_page", "has_version_or_hash", "has_recovery_or_gap", "has_concept_or_link"):
+        if not checks[k]:
             warnings.append(f"{k}: false (review whether task requires this element)")
 
     if materials and materials.is_dir():
@@ -126,6 +156,37 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         unref = [n for n in real_files if n not in blob]
         if unref:
             warnings.append(f"unreferenced_material_files: {unref[:10]} (confirm every file in library was accounted for)")
+
+        # Quote-to-page/span verifier (soft WARN)
+        corpus_norm, page_map = _load_material_corpus(materials)
+        if corpus_norm:
+            for path, d in _walk_dicts(output):
+                quote = d.get("quote") or d.get("verbatim") or d.get("excerpt")
+                if not isinstance(quote, str) or len(quote.strip()) < 12:
+                    continue
+                checks["quotes_checked"] += 1
+                q_norm = re.sub(r"\s+", " ", quote.strip()).lower()
+                # Check specific file + page if provided
+                f_ref = str(d.get("file") or d.get("source") or d.get("path") or "")
+                pg_ref = d.get("page")
+                matched = False
+                if f_ref and Path(f_ref).name in page_map:
+                    pages = page_map[Path(f_ref).name]
+                    if isinstance(pg_ref, int) and 1 <= pg_ref <= len(pages):
+                        if q_norm in pages[pg_ref - 1]:
+                            matched = True
+                        elif any(q_norm in ptxt for ptxt in pages):
+                            matched = True
+                            warnings.append(f"{path}: quote found in {Path(f_ref).name} but NOT on cited page {pg_ref}")
+                    elif any(q_norm in ptxt for ptxt in pages):
+                        matched = True
+                if not matched and q_norm in corpus_norm:
+                    matched = True
+                if matched:
+                    checks["quotes_verified"] += 1
+                else:
+                    checks["quotes_unmatched"] += 1
+                    warnings.append(f"{path}: quote not matched verbatim in readable corpus ({quote[:60]!r})")
 
     return {
         "status": "pass" if not errors else "fail",

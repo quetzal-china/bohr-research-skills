@@ -29,4 +29,4 @@ description: Organize literature annotations, raw files, aliases, and administra
 Optional ledger/column tool: `python /skills/weekly-skill/scripts/ledger.py --help` (see [METHOD.md](METHOD.md)).
 Before finishing, run:
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
-Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Domain checks appear as `warnings` (exit `0`) — review and fix real issues without wasting turns on harmless formatting differences. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Review `warnings` (exit `0`) for quote-to-page/span mismatches, duplicate-note clusters, and cross-paper concept-link coverage. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
