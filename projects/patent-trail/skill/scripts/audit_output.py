@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract, claim-hierarchy & FTO/legal-status auditor for patent-trail (stdlib-only)."""
+"""Warn-first direct-output contract, claim-hierarchy, prior-art cutoff, NPL-track & FTO/legal-status auditor for patent-trail (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -24,6 +24,9 @@ OVERCLAIM_RE = re.compile(
     r"\b(?:exhaustive family|freedom to operate guaranteed|clear FTO|legally valid today|does not infringe|no infringement risk|confirmed active)\b|保证无侵权|绝对有效|确认有效",
     re.IGNORECASE,
 )
+ISO_DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+PATENT_NO_RE = re.compile(r"\b(?:US|WO|EP|CN|JP|KR|GB|DE)[-\s]?\d{4,12}(?:[-\s]?[A-Z]\d?)?\b")
+DOI_RE = re.compile(r"\b10\.\d{4,9}/[^\s\"'<>),;]+", re.IGNORECASE)
 
 
 def load_strict_json(path: Path) -> Any:
@@ -87,6 +90,58 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
                     _check_schema(output[k], spec, f"output.{k}", errors)
 
 
+def _walk_dicts(obj: Any):
+    if isinstance(obj, dict):
+        yield obj
+        for v in obj.values():
+            yield from _walk_dicts(v)
+    elif isinstance(obj, list):
+        for item in obj:
+            yield from _walk_dicts(item)
+
+
+def _extract_iso_date(val: Any) -> str | None:
+    if not isinstance(val, str):
+        return None
+    m = ISO_DATE_RE.search(val)
+    return m.group(1) if m else None
+
+
+def _check_prior_art_cutoff(output: dict[str, Any], warnings: list[str]) -> int:
+    """Soft-WARN detector for prior-art items dated strictly after target priority/filing date."""
+    target_cutoffs: list[str] = []
+    for key in ("priority_date", "earliest_priority_date", "filing_date", "cutoff_date"):
+        dt = _extract_iso_date(output.get(key))
+        if dt:
+            target_cutoffs.append(dt)
+    for d in _walk_dicts(output):
+        if isinstance(d.get("target_patent"), dict):
+            for key in ("priority_date", "filing_date"):
+                dt = _extract_iso_date(d["target_patent"].get(key))
+                if dt:
+                    target_cutoffs.append(dt)
+    if not target_cutoffs:
+        return 0
+    cutoff = min(target_cutoffs)
+    leakages = 0
+    for d in _walk_dicts(output):
+        for list_key in ("prior_art", "prior_art_references", "cited_prior_art"):
+            items = d.get(list_key)
+            if not isinstance(items, list):
+                continue
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                pub_dt = _extract_iso_date(item.get("publication_date") or item.get("pub_date") or item.get("date"))
+                if pub_dt and pub_dt > cutoff:
+                    ref_id = item.get("id") or item.get("patent_number") or item.get("doi") or "ref"
+                    leakages += 1
+                    warnings.append(
+                        f"post_filing_prior_art_leakage: {ref_id} dated {pub_dt} is after target priority/filing cutoff {cutoff}"
+                    )
+    return leakages
+
+
 def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> dict[str, Any]:
     _ = materials
     errors: list[str] = []
@@ -111,18 +166,28 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
     if hits:
         warnings.append(f"legal_or_family_overclaim_warning: {hits[:6]} (keep observed links, FTO, and legal status bounded)")
     low = blob.lower()
+    has_patents = bool(PATENT_NO_RE.search(blob))
+    has_dois = bool(DOI_RE.search(blob))
+    leakages = _check_prior_art_cutoff(output, warnings) if isinstance(output, dict) else 0
+
     checks: dict[str, Any] = {
         "has_legal_status_disclosure": any(t in low for t in ("legal", "status", "unknown", "法律状态", "未知")),
         "has_source_or_locator": any(t in low for t in ("source", "locator", "page", "uspto", "来源", "定位")),
         "has_auth_or_boundary": any(t in low for t in ("license", "auth", "restrict", "ocr", "boundary", "fto", "not legal advice", "许可", "授权", "边界")),
         "has_priority_or_timeline": any(t in low for t in ("priority", "filing", "publication", "grant", "timeline", "优先权", "申请日", "公开日")),
+        "has_identifier_type_separation": sum(1 for t in ("application", "publication", "grant", "priority", "申请号", "公开号", "授权号", "优先权") if t in low) >= 2,
         "distinguishes_indep_dep_claims": ("independent" in low and "dependent" in low) or ("独立权利要求" in low and "从属权利要求" in low),
+        "post_filing_prior_art_leakages": leakages,
     }
     for k in ("has_legal_status_disclosure", "has_source_or_locator", "has_auth_or_boundary", "has_priority_or_timeline"):
         if not checks[k]:
             warnings.append(f"{k}: false (verify legal status honesty, priority timeline, source dates, and authorization limits)")
+    if has_patents and not checks["has_identifier_type_separation"]:
+        warnings.append("identifier_types_unseparated: separate application, publication, grant, and priority numbers explicitly")
     if "claim" in low and not checks["distinguishes_indep_dep_claims"]:
         warnings.append("claim_hierarchy_unseparated: when analyzing claims, distinguish independent vs dependent claims explicitly")
+    if has_patents and has_dois and not any(t in low for t in ("npl", "non-patent", "scientific paper", "journal", "literature", "非专利文献")):
+        warnings.append("npl_vs_patent_unseparated: keep non-patent literature (DOIs/papers) in a separate track from patent disclosures")
 
     return {
         "status": "pass" if not errors else "fail",

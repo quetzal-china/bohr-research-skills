@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-input inspector for patent-trail cases: patent IDs, independent/dependent claims & priority timeline (stdlib-only)."""
+"""Direct-input inspector for patent-trail cases: patent IDs, CPC/IPC subclasses, NPL bridges, claims & prior-art cutoff timeline (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -12,12 +12,13 @@ from pathlib import Path
 from typing import Any
 
 PATENT_NO_RE = re.compile(r"\b(?:US|WO|EP|CN|JP|KR|GB|DE)[-\s]?\d{4,12}(?:[-\s]?[A-Z]\d?)?\b")
-IPC_RE = re.compile(r"\b[A-H]\d{2}[A-Z]\s*\d{1,4}/\d{2,4}\b")
+IPC_RE = re.compile(r"\b([A-H]\d{2}[A-Z])\s*\d{1,4}/\d{2,4}\b")
 DOI_RE = re.compile(r"\b10\.\d{4,9}/[^\s\"'<>),;]+", re.IGNORECASE)
+NPL_CUE_RE = re.compile(r"\b(?:arXiv:\s*\d{4}\.\d{4,5}|PMID:\s*\d+|IEEE\s+Trans\.|Nature\s+\d+|Science\s+\d+|Proc\.\s+Natl\.|J\.\s+Am\.\s+Chem\.)\b", re.IGNORECASE)
 CLAIM_HEAD_RE = re.compile(r"(?m)^\s*(?:Claim\s+)?(\d{1,3})\.\s+(.+?)(?=\n\s*(?:Claim\s+)?\d{1,3}\.\s+|\Z)", re.S)
 DEP_REF_RE = re.compile(r"\b(?:of|according to|as in|as claimed in|as recited in)\s+claims?\s+(\d{1,3}(?:\s*(?:,|or|to|-)\s*\d{1,3})*)", re.IGNORECASE)
 DATE_EVENT_RE = re.compile(
-    r"(priority|filing|filed|publication|published|grant|granted)\s*(?:date)?\s*[:=]?\s*(\d{4}-\d{2}-\d{2}|\d{4}/\d{2}/\d{2})",
+    r"(priority|filing|filed|publication|published|grant|granted|prior[\s_-]*art)\s*(?:date)?\s*[:=]?\s*(\d{4}-\d{2}-\d{2}|\d{4}/\d{2}/\d{2})",
     re.IGNORECASE,
 )
 
@@ -51,7 +52,7 @@ def _extract_timeline_events(txt: str, rel: str, pats: list[str]) -> list[dict[s
     events: list[dict[str, str]] = []
     primary_pat = pats[0] if pats else rel
     for m in DATE_EVENT_RE.finditer(txt):
-        kind = m.group(1).lower()
+        kind = re.sub(r"[\s_-]+", "_", m.group(1).lower())
         dt = m.group(2).replace("/", "-")
         events.append({"date": dt, "event": kind, "patent_or_file": primary_pat, "source": rel})
     return events
@@ -64,7 +65,9 @@ def inspect_dir(root: Path) -> dict[str, Any]:
     warnings: list[str] = []
     all_patents: set[str] = set()
     all_ipc: set[str] = set()
+    all_subclasses: set[str] = set()
     all_dois: set[str] = set()
+    all_npl: set[str] = set()
     timeline: list[dict[str, str]] = []
     total_indep = 0
     total_dep = 0
@@ -81,12 +84,24 @@ def inspect_dir(root: Path) -> dict[str, Any]:
         if ext in {".json", ".md", ".txt", ".csv", ".tsv", ".yaml", ".yml"}:
             txt = p.read_text(encoding="utf-8", errors="replace")
             pats = sorted(set(PATENT_NO_RE.findall(txt)))[:30]
-            ipcs = sorted(set(IPC_RE.findall(txt)))[:20]
+            ipcs = sorted({m.group(0) for m in IPC_RE.finditer(txt)})[:20]
+            subclasses = sorted({m.group(1) for m in IPC_RE.finditer(txt)})[:20]
             dois = sorted({d.rstrip(".,;:") for d in DOI_RE.findall(txt)})[:20]
+            npl_cues = sorted(set(NPL_CUE_RE.findall(txt)))[:15]
             all_patents.update(pats)
             all_ipc.update(ipcs)
+            all_subclasses.update(subclasses)
             all_dois.update(dois)
-            detail.update({"kind": "json" if ext == ".json" else "text", "patent_ids": pats, "ipc_codes": ipcs, "dois": dois})
+            all_npl.update(dois)
+            all_npl.update(npl_cues)
+            detail.update({
+                "kind": "json" if ext == ".json" else "text",
+                "patent_ids": pats,
+                "ipc_codes": ipcs,
+                "cpc_ipc_subclasses": subclasses,
+                "dois": dois,
+                "npl_cues": npl_cues,
+            })
             if p.name != "case.json":
                 cb = _extract_claims_breakdown(txt)
                 if cb["independent_claims"] or cb["dependent_claims"]:
@@ -115,6 +130,23 @@ def inspect_dir(root: Path) -> dict[str, Any]:
         files_out.append(detail)
 
     timeline.sort(key=lambda e: (e["date"], e["event"]))
+    # Prior-art cutoff check: compare earliest priority/filing date against cited/prior_art or other-file publication dates
+    cutoff_events = [e for e in timeline if e["event"] in {"priority", "filing", "filed"}]
+    earliest_cutoff = cutoff_events[0]["date"] if cutoff_events else None
+    cutoff_source = cutoff_events[0]["source"] if cutoff_events else None
+    post_filing_candidates: list[dict[str, str]] = []
+    if earliest_cutoff:
+        for e in timeline:
+            if e["date"] > earliest_cutoff and (
+                e["event"] == "prior_art"
+                or (e["event"] in {"publication", "published"} and e["source"] != cutoff_source)
+            ):
+                post_filing_candidates.append(e)
+        if post_filing_candidates:
+            warnings.append(
+                f"potential_post_filing_dates: {len(post_filing_candidates)} reference date(s) occur after earliest priority/filing cutoff {earliest_cutoff} — verify prior-art eligibility before citing"
+            )
+
     return {
         "input_root": str(root),
         "summary": {
@@ -122,12 +154,18 @@ def inspect_dir(root: Path) -> dict[str, Any]:
             "pdf_count": sum(1 for f in files_out if f["kind"] == "pdf"),
             "patent_ids_seen": sorted(all_patents)[:40],
             "ipc_codes_seen": sorted(all_ipc)[:20],
+            "cpc_ipc_subclasses": sorted(all_subclasses)[:20],
             "dois_seen": sorted(all_dois)[:20],
+            "npl_bridge_count": len(all_npl),
+            "npl_references_seen": sorted(all_npl)[:20],
             "independent_claims_found": total_indep,
             "dependent_claims_found": total_dep,
             "timeline_events_found": len(timeline),
+            "earliest_priority_or_filing_date": earliest_cutoff,
+            "potential_post_filing_count": len(post_filing_candidates),
         },
         "priority_and_family_timeline": timeline[:40],
+        "post_filing_date_candidates": post_filing_candidates[:15],
         "case": case_summary,
         "warnings": warnings,
         "files": files_out,
