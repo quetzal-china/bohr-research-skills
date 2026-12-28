@@ -26,6 +26,7 @@ description: Cross-document research knowledge-base QA with version lineage, ACL
 - **Check silent traps**: Minus signs (`-`/`\u2212`), denominators, table headers/footnotes, two-column reading order, and intra-version text-vs-table conflicts. On conflict, cite both locators and unresolved points — never resolve by majority vote.
 - **Honest separation**: Partition verbatim source facts, bounded inferences, and missing evidence. If evidence is insufficient, deliver answerable parts and name the exact missing file/version/permission. For requested recovery/indexing tasks, execute in an authorized workspace copy, verify hashes/openability/searchability, and preserve manual edits.
 
-## 4. Audit & 1-Turn Self-Repair
+## 4. Grounding Check & Warn-First Audit
+Optional claim-to-authorized-doc attribution check: `python /skills/weekly-skill/scripts/verify_grounding.py /app/work/grounding.json --out /app/work/grounded.json` (separates `supported`, `cross_doc_conflict`, `acl_restricted`, `missing_evidence`).
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
 On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for unlocated claims, restricted leaks, or version gaps). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
