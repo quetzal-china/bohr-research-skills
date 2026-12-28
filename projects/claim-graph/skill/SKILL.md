@@ -30,7 +30,7 @@ description: Build evidence-scoped, multi-paper scientific knowledge graphs with
 Run the task's questions (at least 3 substantive queries: e.g., shared-concept cross-paper comparison, result-to-sample evidence trace, and inverse/unestablished check). Log query text, filter/expression, hit count, node/edge IDs, distinct `source_id` locators, conditions, short answer, and gaps/counter-examples. Multi-hop paths must stay on the same local instance (or cross only a verified bridge). Zero hits = `not_established` in graph, NOT false in reality.
 
 ## 4. Optional Helper & Warn-First Audit
-Optional helper: `python /skills/weekly-skill/graph.py tiny.json annotations.json /app/work/graph-out.json` ([METHOD.md](METHOD.md)).
+Optional helpers: `python /skills/weekly-skill/graph.py tiny.json annotations.json /app/work/graph-out.json` ([METHOD.md](METHOD.md)) and advisory `python /skills/weekly-skill/scripts/verify_graph.py /app/output/result.json --out /app/work/graph_diag.json` (dangling/duplicate/conflict/cycle/isolation diagnostics, exit `0`).
 Before finishing, run:
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
 Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Dangling-endpoint, quote-match, conflict-flag, and query-count checks report as **warnings (exit `0`)** so valid alternate schemas are never blocked — review warnings carefully and fix real errors. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
