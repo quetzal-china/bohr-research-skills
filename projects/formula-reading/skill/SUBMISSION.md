@@ -18,3 +18,5 @@
 
 - **本地单元测试与故障注入验证**：`pytest -v -p no:cacheprovider tests` 全部通过，覆盖 MathML 树与公式 ID 保真、SI 量纲 `[0,1,-1,0,0,0,0]` 复算（`0.15 m/s`）、单位/数量级不符拦截、缺失绑定与来源定位拦截、零除与无公式分支、复杂 `mtable` 诚实降级、DTD 实体安全阻断，以及新增 `inspect_inputs.py`（双 XML 重复公式 ID 探测与无公式分支预警）与 `audit_output.py`（无公式误报完全复现、`insufficient_evidence` 填零、错配 `case_id` 均准确返回 exit code `1`）。
 - **诚实边界**：公开示例使用构造 XML 与流率样例，不含平台隐藏案例或白板成绩；真实 Base Agent vs Skill Agent 增益以 Harbor 评测为准。
+
+- **Round-4 对抗性加固验证（`tests/test_r4_hardening.py`）**：`verify_formula.py` 新增正负号翻转 / 因子 2 / 因子 `2π` 陷阱自动归因、无量纲数组校验（`nondim_groups`）、跨方程符号重定义冲突检出及微分方程边值/初值条件（BC/IC）缺失预警，`references/RUBRIC_AND_CHECKLIST.md` 补充边缘案例核对表。

@@ -116,21 +116,62 @@ def _eval_num(node: ast.AST, env: dict[str, float]) -> float:
     raise ValueError(f"unsupported numeric AST node: {type(node).__name__}")
 
 
+def _diagnose_numeric_trap(lv: float, rv: float, tol: float) -> str | None:
+    """Identify classic sign flip, factor-of-2, or factor-of-2*pi algebraic errors."""
+    scale = max(abs(lv), abs(rv), 1.0)
+    t = max(tol, 1e-6 * scale)
+    if abs(lv) > t and abs(lv + rv) <= t:
+        return "sign_flip_trap (lhs == -rhs)"
+    if abs(rv) > t:
+        ratio = lv / rv
+        if abs(ratio - 2.0) <= 1e-4 or abs(ratio - 0.5) <= 1e-4:
+            return f"factor_of_2_trap (lhs/rhs={ratio:.4g})"
+        if abs(abs(ratio) - 2.0) <= 1e-4 or abs(abs(ratio) - 0.5) <= 1e-4:
+            return f"sign_and_factor_of_2_trap (lhs/rhs={ratio:.4g})"
+        if abs(abs(ratio) - math.pi) <= 1e-3 or abs(abs(ratio) - 2.0 * math.pi) <= 1e-3 or abs(abs(ratio) - 1.0 / (2.0 * math.pi)) <= 1e-3:
+            return f"factor_of_pi_or_2pi_trap (lhs/rhs={ratio:.4g})"
+    return None
+
+
 def verify_spec(spec: dict[str, Any]) -> dict[str, Any]:
     dim_results: list[dict[str, Any]] = []
     eval_results: list[dict[str, Any]] = []
+    nondim_results: list[dict[str, Any]] = []
+    symbol_redefinitions: list[dict[str, Any]] = []
+    bc_ic_warnings: list[str] = []
     all_ok = True
 
     dims_env_raw = spec.get("symbol_dims") or {}
     dims_env = {k: [float(x) for x in v] for k, v in dims_env_raw.items() if isinstance(v, list) and len(v) == DIM_LEN}
 
+    # Detect symbol redefinition conflicts across equations / explicit symbol_definitions
+    seen_sym_dims: dict[str, tuple[str, list[float]]] = {k: ("global", v) for k, v in dims_env.items()}
     for item in spec.get("equations") or []:
         eid = item.get("id") or "eq"
+        local_dims = item.get("symbol_dims") or {}
+        for sym, dvec in local_dims.items():
+            if isinstance(dvec, list) and len(dvec) == DIM_LEN:
+                fv = [float(x) for x in dvec]
+                if sym in seen_sym_dims and not _dim_close(seen_sym_dims[sym][1], fv):
+                    all_ok = False
+                    symbol_redefinitions.append({
+                        "symbol": sym, "first_in": seen_sym_dims[sym][0], "first_dim": seen_sym_dims[sym][1],
+                        "redefined_in": eid, "redefined_dim": fv,
+                    })
+                else:
+                    seen_sym_dims[sym] = (eid, fv)
+
+        # Track BC/IC completeness for differential / PDE / ODE equations
+        if item.get("is_differential") or any(tok in str(item.get("lhs", "")) + str(item.get("rhs", "")) for tok in ("d/dt", "d/dx", "partial")):
+            if not (item.get("boundary_conditions") or item.get("initial_conditions") or spec.get("boundary_conditions") or spec.get("initial_conditions")):
+                bc_ic_warnings.append(f"{eid}: differential equation lacks declared boundary_conditions or initial_conditions")
+
         lhs, rhs = item.get("lhs", ""), item.get("rhs", "")
-        if dims_env and lhs and rhs:
+        eq_env = {**dims_env, **{k: [float(x) for x in v] for k, v in local_dims.items() if isinstance(v, list) and len(v) == DIM_LEN}}
+        if eq_env and lhs and rhs:
             try:
-                ld = _eval_dim(ast.parse(lhs, mode="eval"), dims_env)
-                rd = _eval_dim(ast.parse(rhs, mode="eval"), dims_env)
+                ld = _eval_dim(ast.parse(lhs, mode="eval"), eq_env)
+                rd = _eval_dim(ast.parse(rhs, mode="eval"), eq_env)
                 ok = _dim_close(ld, rd)
                 if not ok:
                     all_ok = False
@@ -138,6 +179,21 @@ def verify_spec(spec: dict[str, Any]) -> dict[str, Any]:
             except Exception as exc:
                 all_ok = False
                 dim_results.append({"id": eid, "status": "error", "reason": str(exc)})
+
+    # Verify nondimensionalization groups (must have zero SI dimension vector)
+    for grp in spec.get("nondim_groups") or []:
+        gname = grp.get("name") or "Pi"
+        expr = grp.get("expr") or ""
+        if dims_env and expr:
+            try:
+                gd = _eval_dim(ast.parse(expr, mode="eval"), dims_env)
+                ok = _dim_close(gd, ZERO_DIM)
+                if not ok:
+                    all_ok = False
+                nondim_results.append({"name": gname, "expr": expr, "status": "dimensionless" if ok else "not_dimensionless", "dim": gd})
+            except Exception as exc:
+                all_ok = False
+                nondim_results.append({"name": gname, "expr": expr, "status": "error", "reason": str(exc)})
 
     for case in spec.get("evaluations") or []:
         label = case.get("label") or "point"
@@ -151,14 +207,25 @@ def verify_spec(spec: dict[str, Any]) -> dict[str, Any]:
                 rv = float(case["expected"])
             diff = abs(lv - rv)
             ok = diff <= tol
+            entry: dict[str, Any] = {"label": label, "status": "pass" if ok else "mismatch", "lhs": lv, "rhs": rv, "abs_diff": diff, "tol": tol}
             if not ok:
                 all_ok = False
-            eval_results.append({"label": label, "status": "pass" if ok else "mismatch", "lhs": lv, "rhs": rv, "abs_diff": diff, "tol": tol})
+                trap = _diagnose_numeric_trap(lv, rv, tol)
+                if trap:
+                    entry["likely_trap"] = trap
+            eval_results.append(entry)
         except Exception as exc:
             all_ok = False
             eval_results.append({"label": label, "status": "domain_error", "reason": str(exc)})
 
-    return {"status": "pass" if all_ok else "issues_found", "dimensional_checks": dim_results, "boundary_evaluations": eval_results}
+    return {
+        "status": "pass" if all_ok else "issues_found",
+        "dimensional_checks": dim_results,
+        "nondim_group_checks": nondim_results,
+        "symbol_redefinitions": symbol_redefinitions,
+        "bc_ic_warnings": bc_ic_warnings,
+        "boundary_evaluations": eval_results,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:

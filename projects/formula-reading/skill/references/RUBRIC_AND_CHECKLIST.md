@@ -50,3 +50,13 @@ Illustrative `audit_output.py` response on pass:
   "metrics": {"material_math_nodes": 2, "material_formula_ids": 1, "symbol_count": 3, "unanchored_symbols": 0}
 }
 ```
+
+## Adversarial Edge-Case Checklist (Round-4 Hardening)
+
+| Adversarial Trap | Detection Cue (`verify_formula.py`) | Required Handling |
+| --- | --- | --- |
+| **Sign flip (`lhs == -rhs`)** | `likely_trap: sign_flip_trap` | Check coordinate orientation, flux/work sign convention, and integration-by-parts minus signs against the source text. |
+| **Missing factor of `2` or `2π`** | `likely_trap: factor_of_2_trap` / `factor_of_pi_or_2pi_trap` | Check kinetic energy `1/2`, Fourier transform `2π` normalization, and diameter-vs-radius substitution. |
+| **Non-dimensionless group** | `nondim_group_checks[].status == "not_dimensionless"` | Recompute exponent vector `[M,L,T,I,Theta,N,J]` before claiming a dimensionless parameter (`Re`, `Pe`, `Bi`). |
+| **Mid-derivation symbol redefinition** | `symbol_redefinitions` non-empty | Separate overloaded symbols (e.g., `k` as wave number vs Boltzmann constant) with explicit equation-scoped definitions. |
+| **Missing BC / IC on PDE/ODE** | `bc_ic_warnings` non-empty | Record explicit boundary/initial conditions or mark solution uniqueness/limiting behavior as `conditional` / `unknown`. |
