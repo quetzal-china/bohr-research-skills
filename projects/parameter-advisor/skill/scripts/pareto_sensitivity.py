@@ -62,6 +62,7 @@ def analyze(payload: dict[str, Any]) -> dict[str, Any]:
     candidates = [c for c in (payload.get("candidates") or []) if isinstance(c, dict)]
     objectives: dict[str, str] = payload.get("objectives") or {}
     constraints: dict[str, dict[str, float]] = payload.get("constraints") or {}
+    soft_constraints: dict[str, dict[str, float]] = payload.get("soft_constraints") or {}
     observed_bounds: dict[str, list[float]] = payload.get("observed_domain") or {}
     budget_field = str(payload.get("budget_field") or "cost")
     budget_max = constraints.get(budget_field, {}).get("max")
@@ -70,11 +71,40 @@ def analyze(payload: dict[str, Any]) -> dict[str, Any]:
     infeasible: list[dict[str, Any]] = []
     tight_margin_ids: list[str] = []
     extrapolation_ids: list[str] = []
+    soft_penalties: dict[str, list[str]] = {}
+    unit_or_oom_alerts: list[str] = []
     warnings: list[str] = []
+
+    # Check mixed unit labels or >=50x order-of-magnitude jumps across candidates
+    unit_sets: dict[str, set[str]] = {}
+    for c in candidates:
+        u_map = c.get("units")
+        if isinstance(u_map, dict):
+            for k, u in u_map.items():
+                if isinstance(u, str) and u.strip():
+                    unit_sets.setdefault(k, set()).add(u.strip())
+    for k, us in sorted(unit_sets.items()):
+        if len(us) > 1:
+            unit_or_oom_alerts.append(f"mixed_units_for_{k}: {sorted(us)}")
 
     for idx, c in enumerate(candidates):
         cid = str(c.get("id") or f"C{idx + 1}")
         ok, viols, margins = _is_feasible(c, constraints)
+        # Soft constraints do NOT disqualify feasibility, only record advisory penalties
+        if soft_constraints:
+            s_ok, s_viols, _ = _is_feasible(c, soft_constraints)
+            if not s_ok:
+                soft_penalties[cid] = s_viols
+        # Order-of-magnitude trap vs hard constraint scale (>=50x above max or <=0.02x below positive min)
+        for field, rule in constraints.items():
+            val = c.get(field)
+            if isinstance(val, (int, float)) and val > 0:
+                c_max = rule.get("max")
+                c_min = rule.get("min")
+                if isinstance(c_max, (int, float)) and c_max > 0 and val >= 50.0 * c_max:
+                    unit_or_oom_alerts.append(f"{cid}.{field}={val} is >=50x constraint max {c_max} (possible unit mismatch)")
+                if isinstance(c_min, (int, float)) and c_min > 0 and val <= 0.02 * c_min:
+                    unit_or_oom_alerts.append(f"{cid}.{field}={val} is <=0.02x constraint min {c_min} (possible unit mismatch)")
         extrap_fields: list[str] = []
         for pf, bounds in observed_bounds.items():
             pv = c.get(pf)
@@ -121,6 +151,10 @@ def analyze(payload: dict[str, Any]) -> dict[str, Any]:
         warnings.append(f"tight_safety_margins (<10%): {tight_margin_ids[:8]} — verify sensitivity to measurement noise")
     if extrapolation_ids:
         warnings.append(f"extrapolation_or_provisional_candidates: {extrapolation_ids[:8]} — do not treat as verified measurements")
+    if unit_or_oom_alerts:
+        warnings.append(f"unit_or_oom_traps: {unit_or_oom_alerts[:8]}")
+    if soft_penalties:
+        warnings.append(f"soft_constraint_penalties: {len(soft_penalties)} candidate(s) missed soft targets")
     if not feasible:
         warnings.append("no_feasible_candidates: report infeasibility and minimum constraint relaxation path")
 
@@ -133,10 +167,14 @@ def analyze(payload: dict[str, Any]) -> dict[str, Any]:
             "pareto_count": len(pareto_ids),
             "tight_margin_count": len(tight_margin_ids),
             "extrapolation_count": len(extrapolation_ids),
+            "soft_penalty_count": len(soft_penalties),
+            "unit_or_oom_alerts": len(unit_or_oom_alerts),
         },
         "pareto_frontier_ids": pareto_ids,
         "dominated_by": dominated_by,
         "budget_sensitivity": budget_tiers,
+        "soft_penalties": soft_penalties,
+        "unit_or_oom_alerts": unit_or_oom_alerts,
         "infeasible_reasons": [{"id": x["id"], "violations": x["violations"]} for x in infeasible[:20]],
         "warnings": warnings,
     }

@@ -30,3 +30,5 @@
   - `inspect_param_inputs.py` 准确识别候选方案版本、预算表、安全约束线索与结构化参数文件；
   - `audit_output.py` 在合规结果上返回 `PASS`（退出码 0），在负面故障注入测试中确定性拦截（退出码 1）：推荐参数超出声明上下限、总成本超预算上限、`feasible_count > total_candidates`、缺失 `output_contract` 键、`case_id` 不符、非法 `NaN` 及 `TODO` 占位符。
 - **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：脚本针对有限离散网格核算，不替代连续黑盒实验自动执行，亦不代表真实设备安全认证或实验室审批。
+
+- **Round-4 对抗性加固验证（`tests/test_r4_5_adversarial.py`）**：`scripts/pareto_sensitivity.py` 新增硬约束 vs 软目标（`soft_constraints`）分离评估、跨候选单位混用与 `>=50x`/`<=0.02x` 数量级陷阱预警（`unit_or_oom_alerts`），并新增 `references/EDGE_CASE_PLAYBOOK.md`。
