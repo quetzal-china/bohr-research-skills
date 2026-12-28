@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract auditor for feasibility-check (stdlib-only)."""
+"""Warn-first direct-output contract auditor for feasibility-check (stdlib-only, Lesson #13)."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ TYPE_CHECK = {
     "null": lambda v: v is None,
 }
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
+ZERO_QUOTE_RE = re.compile(r"\b(?:missing\s+quote.{0,30}(?:assumed|treated\s+as|set\s+to)\s*0|unquoted.{0,20}=\s*0)\b", re.IGNORECASE)
 
 
 def load_strict_json(path: Path) -> Any:
@@ -85,6 +86,7 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
 
 
 def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> dict[str, Any]:
+    _ = materials
     errors: list[str] = []
     warnings: list[str] = []
     try:
@@ -103,16 +105,22 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
     if PLACEHOLDER_RE.search(blob):
         errors.append("unresolved placeholder detected in result.json")
 
+    if ZERO_QUOTE_RE.search(blob):
+        warnings.append("missing_quote_treated_as_zero_risk: never assume missing price quote equals 0")
+
     low = blob.lower()
     checks = {
-        "has_control_or_unit": any(t in low for t in ("control", "baseline", "unit", "对照", "基线")),
-        "has_cost_or_schedule": any(t in low for t in ("cost", "budget", "schedule", "slot", "成本", "预算", "排期")),
-        "has_risk_or_fallback": any(t in low for t in ("risk", "trigger", "fallback", "block", "风险", "阻塞", "触发")),
-        "has_approval_or_safety": any(t in low for t in ("safety", "ethic", "approval", "pending", "安全", "伦理", "审批")),
+        "has_assumptions_or_domain": any(t in low for t in ("assumption", "parameter", "bound", "tolerance", "threshold", "假设", "参数", "边界")),
+        "has_control_or_unit": any(t in low for t in ("control", "baseline", "unit", "replicate", "qc", "对照", "基线")),
+        "has_equipment_or_materials": any(t in low for t in ("equipment", "instrument", "material", "consumable", "stock", "lead time", "设备", "耗材")),
+        "has_cost_or_schedule": any(t in low for t in ("cost", "budget", "schedule", "slot", "deadline", "headroom", "成本", "预算", "排期")),
+        "has_risk_or_fallback": any(t in low for t in ("risk", "trigger", "fallback", "block", "mitigat", "风险", "阻塞", "触发", "回退")),
+        "has_approval_or_safety": any(t in low for t in ("safety", "ethic", "approval", "pending", "license", "安全", "伦理", "审批")),
+        "has_verdict_or_remedy": any(t in low for t in ("feasible", "infeasible", "verdict", "remedy", "revision", "counter-example", "可行", "修订", "反例")),
     }
     for k, ok in checks.items():
         if not ok:
-            warnings.append(f"{k}: false (verify all 7 review categories are addressed)")
+            warnings.append(f"{k}: false (verify all 7 review categories and actionable verdicts are addressed)")
 
     return {
         "status": "pass" if not errors else "fail",
