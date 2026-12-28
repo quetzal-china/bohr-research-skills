@@ -62,3 +62,28 @@ def test_audit_output_catches_budget_placeholder_and_missing_notes(tmp_path):
     assert any("time budget" in e for e in rep["errors"])
     assert any("placeholder" in e for e in rep["errors"])
     assert any("missing_speaker_notes" in w for w in rep["warnings"])
+
+
+def test_r3_paper_coverage_ungrounded_numbers_and_pacing(tmp_path):
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({"case_id": "ps-r3", "output_contract": {"status": {"type": "string"}, "pages": {"type": "array"}}}), encoding="utf-8")
+    res = tmp_path / "res.json"
+    fast_notes = "word " * 120
+    res.write_text(json.dumps({"case_id": "ps-r3", "status": "ok", "pages": [{"seconds": 20, "notes": fast_notes}]}), encoding="utf-8")
+    mat = tmp_path / "materials"
+    mat.mkdir()
+    (mat / "paper.md").write_text("Fig. 1 and Table 2 report accuracy of 88.5%.", encoding="utf-8")
+    deck = tmp_path / "deck.pptx"
+    _make_deck(deck, text="Fig. 1 achieved 99.9% accuracy", with_notes=True)
+
+    r = subprocess.run(
+        [sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(res), "--pptx", str(deck), "--budget-seconds", "20", "--materials", str(mat)],
+        capture_output=True, text=True,
+    )
+    assert r.returncode == 0, r.stdout
+    rep = json.loads(r.stdout)
+    assert rep["metrics"]["source_fig_table_refs"] == 2
+    assert rep["metrics"]["covered_fig_table_refs"] == 1
+    assert any("Table 2" in w for w in rep["warnings"])
+    assert any("ungrounded_slide_numbers" in w for w in rep["warnings"])
+    assert any("speaking pace" in w for w in rep["warnings"])

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Direct-output contract, PPTX narrative/notes/overflow & PDF auditor (stdlib-only)."""
+"""Direct-output contract, paper-to-deck coverage, overflow, pacing & PDF auditor (stdlib-first)."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -22,16 +23,18 @@ TYPE_CHECK = {
     "null": lambda v: v is None,
 }
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\[\[[^\]]+\]\]|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
+FIG_TABLE_RE = re.compile(r"\b(?:Fig(?:ure)?\.?|Table)\s*(\d+[A-Za-z]?)\b", re.IGNORECASE)
+NUM_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?%?(?![A-Za-z0-9_])")
 NS = {
     "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
     "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
 }
+EMU_PER_PT = 12700.0
 
 
 def load_strict_json(path: Path) -> Any:
     def reject_const(token: str) -> Any:
         raise ValueError(f"Non-standard JSON constant not allowed: {token}")
-
     return json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_const)
 
 
@@ -90,10 +93,64 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
                     _check_schema(output[k], spec, f"output.{k}", errors)
 
 
-def audit(case_path: Path, output_path: Path, pptx_path: Path | None = None, pdf_path: Path | None = None, budget_seconds: int | None = None) -> dict[str, Any]:
+def _estimate_overflow(sp: ET.Element, box_w_emu: int, box_h_emu: int) -> tuple[bool, float]:
+    if box_w_emu <= 0 or box_h_emu <= 0:
+        return False, 0.0
+    box_w_pt = max(box_w_emu / EMU_PER_PT, 12.0)
+    box_h_pt = max(box_h_emu / EMU_PER_PT, 8.0)
+    total_h_pt = 0.0
+    for p in sp.findall(".//a:p", NS):
+        runs = p.findall("a:r", NS)
+        p_text = "".join((r.findtext("a:t", default="", namespaces=NS) or "") for r in runs)
+        if not p_text.strip():
+            continue
+        sizes = [int(r.find("a:rPr", NS).attrib["sz"]) / 100.0 for r in runs if r.find("a:rPr", NS) is not None and r.find("a:rPr", NS).attrib.get("sz", "").isdigit()]
+        fs_pt = max(sizes) if sizes else 18.0
+        eff_w = sum((fs_pt * 1.02 if ord(ch) > 127 else fs_pt * 0.54) for ch in p_text)
+        lines = max(1, math.ceil(eff_w / max(box_w_pt - 8.0, fs_pt)))
+        total_h_pt += lines * fs_pt * 1.28 + 3.0
+    ratio = total_h_pt / box_h_pt
+    return ratio > 1.25, round(ratio, 2)
+
+
+def _collect_paper_coverage_targets(materials: Path) -> tuple[set[str], set[str]]:
+    fig_refs: set[str] = set()
+    nums: set[str] = set()
+    for p in sorted(materials.rglob("*")):
+        if not p.is_file() or p.suffix.lower() not in {".md", ".txt", ".tex", ".json", ".csv"}:
+            continue
+        try:
+            txt = p.read_text(encoding="utf-8-sig", errors="ignore")
+            for m in FIG_TABLE_RE.finditer(txt):
+                kind = "Table" if m.group(0).lower().startswith("table") else "Fig"
+                fig_refs.add(f"{kind} {m.group(1)}")
+            nums.update(n for n in NUM_TOKEN_RE.findall(txt) if len(n.strip("%")) >= 2)
+        except Exception:
+            continue
+    return fig_refs, nums
+
+
+def audit(
+    case_path: Path,
+    output_path: Path,
+    pptx_path: Path | None = None,
+    pdf_path: Path | None = None,
+    budget_seconds: int | None = None,
+    materials: Path | None = None,
+) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
-    metrics: dict[str, Any] = {"slides": 0, "notes_slides": 0, "off_canvas_shapes": 0, "dense_slides": 0, "pdf_verified": False}
+    metrics: dict[str, Any] = {
+        "slides": 0,
+        "notes_slides": 0,
+        "off_canvas_shapes": 0,
+        "text_overflow_boxes": 0,
+        "dense_slides": 0,
+        "high_bullet_slides": 0,
+        "duplicate_notes_slides": 0,
+        "pdf_verified": False,
+        "pdf_pages": 0,
+    }
     try:
         case = load_strict_json(case_path)
     except Exception as exc:
@@ -109,12 +166,21 @@ def audit(case_path: Path, output_path: Path, pptx_path: Path | None = None, pdf
     if PLACEHOLDER_RE.search(json.dumps(output, ensure_ascii=False)):
         errors.append("unresolved placeholder or [[marker]] detected in result.json")
 
-    if budget_seconds is not None and isinstance(output.get("pages") or output.get("slides"), list):
-        pages = output.get("pages") or output.get("slides")
-        secs = [p.get("seconds") for p in pages if isinstance(p, dict) and isinstance(p.get("seconds"), (int, float))]
+    pages_meta = output.get("pages") or output.get("slides")
+    if budget_seconds is not None and isinstance(pages_meta, list):
+        secs = [p.get("seconds") for p in pages_meta if isinstance(p, dict) and isinstance(p.get("seconds"), (int, float))]
         if secs and abs(sum(secs) - budget_seconds) > 1e-6:
             errors.append(f"time budget mismatch: slide seconds sum to {sum(secs)}, expected {budget_seconds}")
+        for idx, p in enumerate(pages_meta):
+            if isinstance(p, dict) and isinstance(p.get("seconds"), (int, float)) and p["seconds"] > 0:
+                notes_str = str(p.get("notes") or p.get("speaker_notes") or "")
+                words = len(notes_str.split())
+                if words > 0:
+                    wps = words / float(p["seconds"])
+                    if wps > 3.2:
+                        warnings.append(f"slide[{idx + 1}]: speaking pace too fast ({words} words in {p['seconds']}s = {wps:.1f} w/s)")
 
+    all_deck_texts: list[str] = []
     if pptx_path is not None:
         if not pptx_path.exists():
             errors.append(f"pptx file missing: {pptx_path}")
@@ -134,14 +200,25 @@ def audit(case_path: Path, output_path: Path, pptx_path: Path | None = None, pdf
                         errors.append("pptx contains zero slides")
                     if slides and len(notes) < len(slides):
                         warnings.append(f"missing_speaker_notes: {len(notes)} notes slide(s) for {len(slides)} content slide(s)")
+
+                    slide_text_map: dict[str, str] = {}
                     for sname in slides:
                         root = ET.fromstring(zf.read(sname))
                         joined = " ".join(el.text for el in root.iter() if el.tag.endswith("}t") and el.text)
+                        slide_text_map[sname] = joined
+                        all_deck_texts.append(joined)
                         if PLACEHOLDER_RE.search(joined):
                             errors.append(f"{sname}: unresolved placeholder text found")
                         if len(joined) > 1100:
                             metrics["dense_slides"] += 1
                             warnings.append(f"{sname}: high text density ({len(joined)} chars) — avoid pasting paper paragraphs")
+                        non_empty_paras = [
+                            p for p in root.findall(".//a:p", NS)
+                            if "".join(el.text or "" for el in p.findall(".//a:t", NS)).strip()
+                        ]
+                        if len(non_empty_paras) > 9:
+                            metrics["high_bullet_slides"] += 1
+                            warnings.append(f"{sname}: {len(non_empty_paras)} text lines/bullets — consider splitting to keep one claim per slide")
                         if cx_max > 0 and cy_max > 0:
                             for sp in root.findall(".//p:sp", NS):
                                 xfrm = sp.find(".//a:xfrm", NS)
@@ -155,8 +232,47 @@ def audit(case_path: Path, output_path: Path, pptx_path: Path | None = None, pdf
                                 if x < -cx_max * 0.01 or y < -cy_max * 0.01 or x + w > cx_max * 1.02 or y + h > cy_max * 1.02:
                                     metrics["off_canvas_shapes"] += 1
                                     warnings.append(f"{sname}: shape extends outside slide canvas")
+                                over, ratio = _estimate_overflow(sp, w, h)
+                                if over:
+                                    metrics["text_overflow_boxes"] += 1
+                                    warnings.append(f"{sname}: estimated text-box vertical overflow (est/box={ratio:.2f}x)")
+
+                    for nname in notes:
+                        try:
+                            nroot = ET.fromstring(zf.read(nname))
+                            ntxt = " ".join(el.text for el in nroot.iter() if el.tag.endswith("}t") and el.text).strip()
+                            all_deck_texts.append(ntxt)
+                            m_idx = re.search(r"notesSlide(\d+)\.xml$", nname)
+                            if m_idx:
+                                stxt = slide_text_map.get(f"ppt/slides/slide{m_idx.group(1)}.xml", "").strip()
+                                if len(stxt) >= 40 and stxt.lower() in ntxt.lower():
+                                    metrics["duplicate_notes_slides"] += 1
+                                    warnings.append(f"{nname}: speaker notes duplicate slide text verbatim")
+                        except Exception:
+                            continue
             except Exception as exc:
                 errors.append(f"corrupt pptx archive {pptx_path}: {exc}")
+
+    # Paper-to-deck coverage audit (soft WARN)
+    if materials and materials.is_dir():
+        deck_blob = "\n".join(all_deck_texts) + "\n" + json.dumps(output, ensure_ascii=False)
+        src_figs, src_nums = _collect_paper_coverage_targets(materials)
+        deck_figs = {
+            f"{'Table' if m.group(0).lower().startswith('table') else 'Fig'} {m.group(1)}"
+            for m in FIG_TABLE_RE.finditer(deck_blob)
+        }
+        missing_figs = sorted(src_figs - deck_figs)
+        metrics["source_fig_table_refs"] = len(src_figs)
+        metrics["covered_fig_table_refs"] = len(src_figs & deck_figs)
+        if missing_figs:
+            warnings.append(f"paper_figures_or_tables_not_referenced_in_deck: {missing_figs[:8]}")
+        deck_nums = {n for n in NUM_TOKEN_RE.findall("\n".join(all_deck_texts)) if len(n.strip("%")) >= 2}
+        if src_nums and deck_nums:
+            grounded = sum(1 for n in deck_nums if n in src_nums or n.rstrip("%") in src_nums)
+            metrics["deck_number_grounding_ratio"] = round(grounded / len(deck_nums), 3)
+            ungrounded = sorted(n for n in deck_nums if n not in src_nums and n.rstrip("%") not in src_nums)
+            if ungrounded:
+                warnings.append(f"ungrounded_slide_numbers: {ungrounded[:8]} not found verbatim in paper materials")
 
     if pdf_path is not None:
         if not pdf_path.exists():
@@ -167,6 +283,17 @@ def audit(case_path: Path, output_path: Path, pptx_path: Path | None = None, pdf
                 errors.append(f"invalid or truncated preview PDF: {pdf_path}")
             else:
                 metrics["pdf_verified"] = True
+                try:
+                    import pymupdf  # type: ignore
+                    doc = pymupdf.open(str(pdf_path))
+                    try:
+                        metrics["pdf_pages"] = len(doc)
+                        if metrics["slides"] and len(doc) != metrics["slides"]:
+                            warnings.append(f"pdf_page_count_mismatch: PDF has {len(doc)} page(s) vs PPTX {metrics['slides']} slide(s)")
+                    finally:
+                        doc.close()
+                except Exception:
+                    pass
 
     return {
         "status": "pass" if not errors else "fail",
@@ -185,8 +312,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pptx", type=Path, default=None)
     parser.add_argument("--pdf", type=Path, default=None)
     parser.add_argument("--budget-seconds", type=int, default=None)
+    parser.add_argument("--materials", type=Path, default=None)
     args = parser.parse_args(argv)
-    report = audit(args.case, args.output, args.pptx, args.pdf, args.budget_seconds)
+    report = audit(args.case, args.output, args.pptx, args.pdf, args.budget_seconds, args.materials)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["status"] == "pass" else 1
 

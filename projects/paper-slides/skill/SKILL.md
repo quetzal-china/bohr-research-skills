@@ -30,5 +30,5 @@ description: Turn a research paper into a timed, editable academic presentation 
 ## 4. Audit & 1-Turn Self-Repair
 Optional fact-bound story compiler: `python /skills/weekly-skill/story.py facts.json outline.json /app/work/plan.json` (see [METHOD.md](METHOD.md)).
 Before finishing, run:
-`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --pptx /app/output/<deck.pptx> [--pdf /app/output/<preview.pdf>] [--budget-seconds <N>]`
-On exit code `1`, fix contract drift, placeholders, empty notes, off-canvas shapes, budget mismatch, or invalid PDF previews and re-run until `0`. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --pptx /app/output/<deck.pptx> [--pdf /app/output/<preview.pdf>] [--budget-seconds <N>] [--materials /input]`
+On exit code `1`, fix contract drift, placeholders, time-budget mismatch, or invalid PDF previews; review `warnings` for missing paper Figure/Table coverage, ungrounded slide numbers, EMU text-box overflow, excessive bullets/speaking pace, or duplicated speaker notes. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
