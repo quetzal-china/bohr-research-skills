@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract and novelty-assessment auditor (stdlib-only)."""
+"""Warn-first direct-output contract and novelty-assessment auditor (stdlib-first, optional PyMuPDF)."""
 
 from __future__ import annotations
 
@@ -100,9 +100,19 @@ def _collect_material_text(materials: Path | None) -> str:
     chunks: list[str] = []
     paths = [materials] if materials.is_file() else sorted(p for p in materials.rglob("*") if p.is_file())
     for p in paths:
-        if p.suffix.lower() in {".md", ".txt", ".json", ".csv", ".tsv", ".yaml", ".yml", ".bib"}:
+        ext = p.suffix.lower()
+        if ext in {".md", ".txt", ".json", ".csv", ".tsv", ".yaml", ".yml", ".bib"}:
             try:
                 chunks.append(p.read_text(encoding="utf-8", errors="replace"))
+            except Exception:
+                continue
+        elif ext == ".pdf":
+            try:
+                import fitz  # type: ignore
+
+                with fitz.open(str(p)) as doc:
+                    if not doc.is_encrypted:
+                        chunks.append("\n".join((doc[i].get_text("text") or "") for i in range(min(len(doc), 25))))
             except Exception:
                 continue
     return "\n".join(chunks)
@@ -128,11 +138,12 @@ def _check_domain_novelty(output: dict[str, Any], materials: Path | None, errors
 
     low = blob.lower()
     checks = {
-        "has_falsifiable_hypothesis": any(t in low for t in ("falsif", "hypothes", "testable", "证伪", "假设")),
-        "has_baseline_completeness": any(t in low for t in ("baseline", "comparator", "control", "基线", "对照")),
+        "has_falsifiable_hypothesis": any(t in low for t in ("falsif", "hypothes", "testable", "disprov", "threshold", "证伪", "假设")),
+        "has_baseline_completeness": any(t in low for t in ("baseline", "comparator", "control", "sota", "ablation", "基线", "对照")),
+        "has_steelman_or_closest_prior": any(t in low for t in ("closest", "steelman", "strongest prior", "incremental", "prior_in_scope", "最近先例", "增量")),
         "has_prior_art_matrix_signal": any(t in low for t in ("matrix", "prior", "overlap", "comparison", "矩阵", "先例", "比较")),
-        "has_feasibility_signal": any(t in low for t in ("feasib", "constraint", "pilot", "trigger", "assumption", "可行性", "约束", "小试")),
-        "has_uncertainty_or_boundary_signal": any(t in low for t in ("uncertaint", "conflict", "gap", "bound", "limit", "missing", "不确定", "冲突", "缺口", "边界")),
+        "has_feasibility_signal": any(t in low for t in ("feasib", "constraint", "pilot", "trigger", "assumption", "go/no-go", "可行性", "约束", "小试")),
+        "has_uncertainty_or_boundary_signal": any(t in low for t in ("uncertaint", "conflict", "gap", "bound", "limit", "missing", "flip", "不确定", "冲突", "缺口", "边界")),
     }
     for name, ok in checks.items():
         if not ok:

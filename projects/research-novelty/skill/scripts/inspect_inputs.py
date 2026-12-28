@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-input inspector & reproducible Prior-Art Matrix builder for research-novelty."""
+"""Direct-input inspector & reproducible Prior-Art Matrix builder for research-novelty (stdlib-first, optional PyMuPDF)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from typing import Any
 DOI_RE = re.compile(r"\b10\.\d{4,9}/[^\s\"'<>),;]+", re.IGNORECASE)
 YEAR_RE = re.compile(r"\b(19\d{2}|20[0-2]\d)\b")
 METHOD_RE = re.compile(r"\b(?:transformer|GNN|diffusion|CNN|RNN|LSTM|BERT|LLM|DFT|MD|Monte Carlo|Bayesian|random forest|XGBoost|ablation|baseline|active learning|fine-tun\w+|zero-shot|few-shot|graph neural|benchmark)\b", re.IGNORECASE)
+BASELINE_RE = re.compile(r"\b(?:baseline|SOTA|state[- ]of[- ]the[- ]art|compared\s+(?:with|to|against)|outperforms?|ablation|control\s+group)\b", re.IGNORECASE)
 METRIC_RE = re.compile(r"\b(?:MAE|RMSE|R\^?2|F1|AUROC|AUC|accuracy|precision|recall|BLEU|ROUGE|mAP|top-\d+|latency|throughput|loss|perplexity|p\s*[<=>]\s*0?\.\d+)\b", re.IGNORECASE)
 LIMIT_RE = re.compile(r"\b(?:limitation|however|fails?|only tested|small sample|does not generalize|unexplored|future work|bias|overhead|missing|cannot)\b", re.IGNORECASE)
 GAP_RE = re.compile(r"\b(?:gap|novel|first|lack(?:s|ing)?|open question|rarely|insufficient|understudied|not yet)\b", re.IGNORECASE)
@@ -32,9 +33,24 @@ def _norm_doi(doi: str) -> str:
     return doi.lower().rstrip(".,;:)]}>")
 
 
+def _read_pdf_text(path: Path, max_pages: int = 25) -> tuple[str, int | None]:
+    try:
+        import fitz  # type: ignore
+
+        with fitz.open(str(path)) as doc:
+            n_pages = len(doc)
+            if doc.is_encrypted:
+                return "", n_pages
+            parts = [(doc[i].get_text("text") or "") for i in range(min(n_pages, max_pages))]
+            return "\n".join(parts), n_pages
+    except Exception:
+        return "", None
+
+
 def _extract_matrix_row(source_id: str, record_id: str, text: str, doi: str | None = None) -> dict[str, Any]:
     years = sorted({int(y) for y in YEAR_RE.findall(text) if 1980 <= int(y) <= 2027})
     methods = sorted({m.group(0).lower() for m in METHOD_RE.finditer(text)})[:12]
+    baselines = sorted({m.group(0).lower() for m in BASELINE_RE.finditer(text)})[:8]
     datasets = sorted({m.group(0) for m in DATASET_RE.finditer(text)})[:10]
     metrics = sorted({m.group(0) for m in METRIC_RE.finditer(text)})[:10]
     lim_sents = [s.strip()[:140] for s in re.split(r"(?<=[.!?。\n])", text) if LIMIT_RE.search(s)][:2]
@@ -45,6 +61,7 @@ def _extract_matrix_row(source_id: str, record_id: str, text: str, doi: str | No
         "canonical_doi": _norm_doi(doi) if doi else None,
         "years_seen": years[-4:],
         "methods": methods,
+        "baseline_cues": baselines,
         "datasets": datasets,
         "metrics": metrics,
         "limitation_cues": lim_sents,
@@ -74,13 +91,14 @@ def inspect_dir(root: Path) -> dict[str, Any]:
         ext = p.suffix.lower()
         h16 = _sha256_16(p)
         hash_to_files.setdefault(h16, []).append(rel)
+        kind = "json" if ext == ".json" else ("pdf" if ext == ".pdf" else ("text" if ext in {".md", ".txt", ".csv", ".tsv", ".yaml", ".yml", ".bib"} else "binary_or_other"))
         detail: dict[str, Any] = {
             "path": rel,
-            "kind": "json" if ext == ".json" else ("text" if ext in {".md", ".txt", ".csv", ".tsv", ".yaml", ".yml", ".bib"} else "binary_or_other"),
+            "kind": kind,
             "bytes": p.stat().st_size,
             "sha256_16": h16,
         }
-        if detail["kind"] in {"json", "text"}:
+        if kind in {"json", "text"}:
             raw = p.read_text(encoding="utf-8", errors="replace")
             detail["chars"] = len(raw)
             dois = sorted({_norm_doi(d) for d in DOI_RE.findall(raw)})[:30]
@@ -125,6 +143,20 @@ def inspect_dir(root: Path) -> dict[str, Any]:
                     detail["json_error"] = str(exc)
             elif p.name not in {"task.md"}:
                 matrix_seed.append(_extract_matrix_row(rel, rel, raw, dois[0] if dois else None))
+        elif kind == "pdf":
+            pdf_txt, n_pages = _read_pdf_text(p)
+            if n_pages is not None:
+                detail["page_count"] = n_pages
+            if pdf_txt.strip():
+                detail["chars"] = len(pdf_txt)
+                dois = sorted({_norm_doi(d) for d in DOI_RE.findall(pdf_txt)})[:20]
+                detail["dois"] = dois
+                for d in dois:
+                    all_dois.setdefault(d, []).append(rel)
+                unique_works.add(dois[0] if dois else rel)
+                matrix_seed.append(_extract_matrix_row(rel, rel, pdf_txt, dois[0] if dois else None))
+            elif n_pages is not None:
+                warnings.append(f"unreadable_or_blank_pdf: {rel} ({n_pages} pages, empty text layer)")
         files_out.append(detail)
 
     exact_dups = {h: fs for h, fs in hash_to_files.items() if len(fs) > 1}
