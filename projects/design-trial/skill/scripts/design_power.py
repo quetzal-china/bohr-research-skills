@@ -84,6 +84,16 @@ def check_design(spec: dict[str, Any]) -> dict[str, Any]:
     for k, ok in out["controls"].items():
         if not ok:
             warnings.append(f"design_check_{k}: false — document justification or add control")
+
+    # Adversarial checks: endpoint alignment, carryover, batch balance, stopping rule
+    if spec.get("crossover") and not spec.get("washout_or_reset"):
+        warnings.append("carryover_risk: crossover design lacks explicit washout_or_reset step")
+    if int(spec.get("batches", 1)) > 1 and not spec.get("blocked_across_batches"):
+        warnings.append("batch_confounding_risk: multiple batches specified without blocked_across_batches=true")
+    if not spec.get("primary_endpoint"):
+        warnings.append("missing_primary_endpoint: lock one primary endpoint separately from secondary metrics")
+    if not spec.get("stopping_rule"):
+        warnings.append("missing_stopping_rule: define explicit stop/futility/safety criterion")
     out["warnings"] = warnings
     return out
 
