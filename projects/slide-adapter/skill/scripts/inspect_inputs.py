@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-input inspector for slide-adapter cases (stdlib-only, reads PPTX templates/decks)."""
+"""Direct-input inspector for slide-adapter cases (stdlib-only, extracts masters/layouts/placeholder bboxes/theme fonts & colors)."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ NS = {
     "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
     "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
 }
+EMU_PER_INCH = 914400.0
 
 
 def _sha256_16(path: Path) -> str:
@@ -24,6 +25,24 @@ def _sha256_16(path: Path) -> str:
         for chunk in iter(lambda: f.read(65536), b""):
             h.update(chunk)
     return h.hexdigest()[:16]
+
+
+def _extract_bbox_in(sp: ET.Element) -> dict[str, float] | None:
+    xfrm = sp.find(".//a:xfrm", NS)
+    if xfrm is None:
+        return None
+    off, ext = xfrm.find("a:off", NS), xfrm.find("a:ext", NS)
+    if off is None or ext is None:
+        return None
+    try:
+        return {
+            "left_in": round(int(off.attrib.get("x", 0)) / EMU_PER_INCH, 2),
+            "top_in": round(int(off.attrib.get("y", 0)) / EMU_PER_INCH, 2),
+            "width_in": round(int(ext.attrib.get("cx", 0)) / EMU_PER_INCH, 2),
+            "height_in": round(int(ext.attrib.get("cy", 0)) / EMU_PER_INCH, 2),
+        }
+    except Exception:
+        return None
 
 
 def inspect_pptx(path: Path) -> dict[str, Any]:
@@ -40,31 +59,50 @@ def inspect_pptx(path: Path) -> dict[str, Any]:
                 cSld = root.find("p:cSld", NS)
                 name = cSld.attrib.get("name", "") if cSld is not None else ""
                 phs = []
-                for ph in root.findall(".//p:ph", NS):
-                    phs.append({"type": ph.attrib.get("type", "body"), "idx": ph.attrib.get("idx")})
+                for sp in root.findall(".//p:sp", NS):
+                    ph = sp.find(".//p:ph", NS)
+                    if ph is None:
+                        continue
+                    entry: dict[str, Any] = {"type": ph.attrib.get("type", "body"), "idx": ph.attrib.get("idx")}
+                    bbox = _extract_bbox_in(sp)
+                    if bbox:
+                        entry["bbox_in"] = bbox
+                    phs.append(entry)
                 layout_details.append({"part": lname, "name": name, "placeholders": phs})
             theme_fonts: list[str] = []
+            theme_colors: list[str] = []
             for tn in sorted(n for n in names if n.startswith("ppt/theme/") and n.endswith(".xml")):
                 troot = ET.fromstring(zf.read(tn))
                 for tag in ("latin", "ea"):
                     for el in troot.iter():
                         if el.tag.endswith(f"}}{tag}") and el.attrib.get("typeface"):
                             tf = el.attrib["typeface"]
-                            if tf not in theme_fonts:
+                            if tf and not tf.startswith("+") and tf not in theme_fonts:
                                 theme_fonts.append(tf)
+                for el in troot.findall(".//a:clrScheme//a:srgbClr", NS):
+                    val = (el.attrib.get("val") or "").upper()
+                    if val and val not in theme_colors:
+                        theme_colors.append(val)
             sz_info = None
             if "ppt/presentation.xml" in names:
                 pres = ET.fromstring(zf.read("ppt/presentation.xml"))
                 sz = pres.find(".//p:sldSz", NS)
                 if sz is not None:
                     cx, cy = int(sz.attrib.get("cx", 0)), int(sz.attrib.get("cy", 0))
-                    sz_info = {"cx": cx, "cy": cy, "ratio": round(cx / cy, 3) if cy else None}
+                    sz_info = {
+                        "cx": cx,
+                        "cy": cy,
+                        "width_in": round(cx / EMU_PER_INCH, 2),
+                        "height_in": round(cy / EMU_PER_INCH, 2),
+                        "ratio": round(cx / cy, 3) if cy else None,
+                    }
             info.update({
                 "master_count": len(masters),
                 "layout_count": len(layouts),
                 "slide_count": len(slides),
                 "embedded_workbooks": sum(1 for n in names if n.startswith("ppt/embeddings/")),
                 "theme_fonts": theme_fonts[:12],
+                "theme_colors_hex": theme_colors[:12],
                 "slide_size_emu": sz_info,
                 "layouts": layout_details,
             })

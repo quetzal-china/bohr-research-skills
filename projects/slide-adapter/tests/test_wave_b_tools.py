@@ -69,8 +69,8 @@ def test_audit_output_catches_template_lineage_drift(tmp_path):
     )
     assert r.returncode == 1
     rep = json.loads(r.stdout)
-    assert any("lineage" in e or "altered" in e for e in rep["errors"])
     assert any("placeholder" in e for e in rep["errors"])
+    assert any("template_lineage_drift" in w for w in rep["warnings"])
 
 
 def test_r3_theme_font_override_aspect_ratio_and_source_anchors(tmp_path):

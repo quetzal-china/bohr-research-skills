@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Direct-output contract, template master/font/color inheritance, aspect-ratio, source-fidelity & PDF auditor (stdlib-first)."""
+"""Warn-first direct-output contract, semantic template lineage, geometry, typography & PDF auditor (stdlib-first, Lesson #13)."""
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import re
@@ -96,22 +95,17 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
                     _check_schema(output[k], spec, f"output.{k}", errors)
 
 
-def _lineage_hashes(pptx_path: Path) -> dict[str, str]:
-    out: dict[str, str] = {}
-    with zipfile.ZipFile(pptx_path) as zf:
-        for name in zf.namelist():
-            if name.startswith(("ppt/slideMasters/", "ppt/slideLayouts/", "ppt/theme/")) and name.endswith(".xml"):
-                out[name] = hashlib.sha256(zf.read(name)).hexdigest()
-    return out
-
-
-def _extract_theme_fonts_and_colors(zf: zipfile.ZipFile) -> tuple[set[str], set[str]]:
+def _extract_theme_fonts_and_colors(zf: zipfile.ZipFile) -> tuple[set[str], set[str], set[str]]:
     fonts: set[str] = set()
     colors: set[str] = set()
+    theme_names: set[str] = set()
     for name in zf.namelist():
         if name.startswith("ppt/theme/") and name.endswith(".xml"):
             try:
                 root = ET.fromstring(zf.read(name))
+                tname = (root.attrib.get("name") or "").strip()
+                if tname:
+                    theme_names.add(tname)
                 for el in root.findall(".//a:fontScheme//*", NS):
                     tf = el.attrib.get("typeface")
                     if tf and not tf.startswith("+"):
@@ -122,7 +116,32 @@ def _extract_theme_fonts_and_colors(zf: zipfile.ZipFile) -> tuple[set[str], set[
                         colors.add(val.upper())
             except Exception:
                 continue
-    return fonts, colors
+    return fonts, colors, theme_names
+
+
+def _extract_semantic_lineage(pptx_path: Path) -> dict[str, Any]:
+    """Semantic template signature (immune to harmless python-pptx XML re-serialization)."""
+    with zipfile.ZipFile(pptx_path) as zf:
+        names = set(zf.namelist())
+        masters = sorted(n for n in names if n.startswith("ppt/slideMasters/") and n.endswith(".xml"))
+        layouts = sorted(n for n in names if n.startswith("ppt/slideLayouts/") and n.endswith(".xml"))
+        layout_names: set[str] = set()
+        for ln in layouts:
+            try:
+                root = ET.fromstring(zf.read(ln))
+                cs = root.find("p:cSld", NS)
+                if cs is not None and cs.attrib.get("name"):
+                    layout_names.add(cs.attrib["name"].strip())
+            except Exception:
+                continue
+        fonts, colors, theme_names = _extract_theme_fonts_and_colors(zf)
+        return {
+            "master_count": len(masters),
+            "layout_names": layout_names,
+            "theme_names": theme_names,
+            "theme_fonts": fonts,
+            "theme_colors": colors,
+        }
 
 
 def _png_jpeg_size(raw: bytes) -> tuple[int, int] | None:
@@ -197,7 +216,7 @@ def audit(
         "text_overflow_boxes": 0,
         "distorted_images": 0,
         "off_theme_fonts": [],
-        "template_drift_parts": 0,
+        "template_lineage_drift": [],
         "pdf_verified": False,
         "pdf_pages": 0,
     }
@@ -225,7 +244,7 @@ def audit(
             try:
                 with zipfile.ZipFile(pptx_path) as zf:
                     names = set(zf.namelist())
-                    theme_fonts, _ = _extract_theme_fonts_and_colors(zf)
+                    theme_fonts, _, _ = _extract_theme_fonts_and_colors(zf)
                     pres = ET.fromstring(zf.read("ppt/presentation.xml"))
                     sz = pres.find(".//p:sldSz", NS)
                     cx_max = int(sz.attrib.get("cx", 0)) if sz is not None else 0
@@ -247,14 +266,14 @@ def audit(
                         if root.findall(".//p:ph", NS):
                             metrics["placeholder_bound_slides"] += 1
 
-                        # Theme font inheritance check
+                        # Theme font inheritance check (soft-WARN)
                         if theme_fonts:
                             for f_el in root.findall(".//a:rPr/a:latin", NS) + root.findall(".//a:rPr/a:ea", NS):
                                 tf = (f_el.attrib.get("typeface") or "").strip()
                                 if tf and not tf.startswith("+") and tf not in theme_fonts:
                                     off_theme_fonts.add(tf)
 
-                        # Shape bounds & EMU text-box overflow check
+                        # Shape bounds & EMU text-box overflow check (soft-WARN)
                         if cx_max > 0 and cy_max > 0:
                             for sp in root.findall(".//p:sp", NS):
                                 xfrm = sp.find(".//a:xfrm", NS)
@@ -273,7 +292,7 @@ def audit(
                                     metrics["text_overflow_boxes"] += 1
                                     warnings.append(f"{sname}: estimated text-box overflow (est/box={ratio:.2f}x)")
 
-                        # Picture aspect-ratio distortion check
+                        # Picture aspect-ratio distortion check (soft-WARN)
                         rels_path = f"ppt/slides/_rels/{Path(sname).name}.rels"
                         if rels_path in names:
                             rels_root = ET.fromstring(zf.read(rels_path))
@@ -308,13 +327,25 @@ def audit(
                         except Exception:
                             continue
 
+                # Semantic template lineage check (Lesson #13 warn-first; immune to python-pptx XML re-serialization)
                 if template_path is not None and template_path.exists():
-                    orig = _lineage_hashes(template_path)
-                    curr = _lineage_hashes(pptx_path)
-                    drift = [k for k, h in orig.items() if curr.get(k) != h]
-                    metrics["template_drift_parts"] = len(drift)
+                    orig = _extract_semantic_lineage(template_path)
+                    curr = _extract_semantic_lineage(pptx_path)
+                    drift: list[str] = []
+                    if orig["master_count"] and curr["master_count"] < orig["master_count"]:
+                        drift.append(f"masters({curr['master_count']}<{orig['master_count']})")
+                    missing_layouts = sorted(orig["layout_names"] - curr["layout_names"])
+                    if missing_layouts:
+                        drift.append(f"missing_layouts:{missing_layouts[:4]}")
+                    if orig["theme_names"] and orig["theme_names"] != curr["theme_names"]:
+                        drift.append(f"theme_name:{sorted(orig['theme_names'])}->{sorted(curr['theme_names'])}")
+                    if orig["theme_fonts"] and not (orig["theme_fonts"] <= curr["theme_fonts"]):
+                        drift.append(f"missing_theme_fonts:{sorted(orig['theme_fonts'] - curr['theme_fonts'])[:4]}")
+                    if orig["theme_colors"] and not (orig["theme_colors"] <= curr["theme_colors"]):
+                        drift.append(f"missing_theme_colors:{sorted(orig['theme_colors'] - curr['theme_colors'])[:4]}")
+                    metrics["template_lineage_drift"] = drift
                     if drift:
-                        errors.append(f"template master/layout/theme parts altered or missing: {drift[:8]}")
+                        warnings.append(f"template_lineage_drift: {', '.join(drift)} — verify deck inherited template master/theme")
             except Exception as exc:
                 errors.append(f"corrupt pptx archive {pptx_path}: {exc}")
 
