@@ -107,6 +107,39 @@ def analyze_plan(plan: dict[str, Any]) -> dict[str, Any]:
                 "detail": f"safety/ethics/equipment approval is {t.get('approval_status')}",
             })
 
+    # Consumables / sample-size net-loss math check
+    consumable_checks: list[dict[str, Any]] = []
+    for item in plan.get("consumables") or []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "consumable")
+        samples = float(item.get("samples", 0))
+        per_sample = float(item.get("per_sample", 0))
+        loss_rate = float(item.get("loss_rate", 0.0))
+        qc_units = float(item.get("qc_units", 0.0))
+        stock = float(item.get("available_stock", 0.0))
+        required = samples * per_sample * (1.0 + loss_rate) + qc_units
+        shortfall = max(0.0, required - stock)
+        consumable_checks.append({
+            "name": name, "required": round(required, 4), "available_stock": stock,
+            "shortfall": round(shortfall, 4), "unit": item.get("unit"),
+        })
+        if shortfall > 0:
+            hard_blockers.append({
+                "kind": "consumable_shortfall",
+                "task": name,
+                "detail": f"required {round(required, 4)} (incl. loss/QC) > available {stock} (shortfall {round(shortfall, 4)})",
+            })
+
+    # Fallback-plan completeness audit for hard blockers
+    fallback_map = plan.get("fallbacks") or {}
+    if hard_blockers and not fallback_map:
+        mitigable_risks.append({
+            "kind": "missing_fallback_plan",
+            "task": "*",
+            "detail": f"{len(hard_blockers)} hard blocker(s) identified without explicit fallback/remediation plan",
+        })
+
     return {
         "plan_id": plan.get("id", "plan"),
         "task_count": len(by_id),
@@ -115,6 +148,7 @@ def analyze_plan(plan: dict[str, Any]) -> dict[str, Any]:
         "known_cost": round(total_cost, 4),
         "budget_cap": cap_budget,
         "missing_quote_tasks": missing_quotes,
+        "consumable_checks": consumable_checks,
         "feasible": len(hard_blockers) == 0,
         "hard_blockers": hard_blockers,
         "mitigable_risks": mitigable_risks,
