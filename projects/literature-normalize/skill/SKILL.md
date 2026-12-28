@@ -25,7 +25,8 @@ description: Provenance-aware cleaning and standardization of literature extract
 - **Duplicate export vs independent replicate**: Merge duplicate extractions of the SAME measurement while retaining all member IDs; NEVER delete independent experimental replicates. Missing keys cannot prove identity; never merge merely because rounded center values match (asymmetric errors or version revisions may differ!). Keep same-key conflicts separate, exclude from pooled stats, and list verification steps.
 - Optional batch reconciler: for linear/affine long tables, `reconcile.py` ([METHOD.md](METHOD.md)) produces deterministic audit logs (`python /skills/weekly-skill/reconcile.py /app/work/rows.csv /app/work/rules.json /app/output/audit`). Do not edit files in the install dir.
 
-## 4. Conservation Accounting & 1-Turn Self-Repair
+## 4. Unit/LOD Normalizer, Conservation & Warn-First Audit
+Optional SI/molar/temp/energy converter + LOD inequality + asymmetric uncertainty + EU-decimal disambiguator: `python /skills/weekly-skill/scripts/normalize_units.py /app/work/norm_spec.json --out /app/work/normalized.json`.
 Account for EVERY row: `raw_rows -> expanded_records -> accepted_representatives + duplicate_members + needs_review_rows`. State clearly which subset is safe for pooling and which conflicts/rows must be excluded. Then run:
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
 On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for conservation drift, dropped units/provenance, or unreviewed conflicts). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
