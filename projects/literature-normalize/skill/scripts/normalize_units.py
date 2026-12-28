@@ -23,14 +23,21 @@ UNIT_TABLE: dict[str, tuple[str, float]] = {
     "J": ("energy", 1.0), "kJ": ("energy", 1e3), "kcal": ("energy", 4184.0), "cal": ("energy", 4.184),
     # voltage -> V
     "µV": ("voltage", 1e-6), "mV": ("voltage", 1e-3), "V": ("voltage", 1.0), "kV": ("voltage", 1e3),
+    # power -> W (case-sensitive: mW vs MW = 1e9x!)
+    "µW": ("power", 1e-6), "uW": ("power", 1e-6), "mW": ("power", 1e-3), "W": ("power", 1.0), "kW": ("power", 1e3), "MW": ("power", 1e6),
     # time -> s
     "ns": ("time", 1e-9), "µs": ("time", 1e-6), "ms": ("time", 1e-3), "s": ("time", 1.0), "min": ("time", 60.0), "h": ("time", 3600.0),
 }
-CANON_UNIT = {"length": "m", "mass": "kg", "molar_conc": "mol/L", "energy": "J", "voltage": "V", "time": "s", "temperature": "K"}
+CANON_UNIT = {"length": "m", "mass": "kg", "molar_conc": "mol/L", "energy": "J", "voltage": "V", "power": "W", "time": "s", "temperature": "K"}
+CASE_SENSITIVE_TRAPS = {"MM": "suspicious 'MM' (megamolar?) — verify whether source meant 'mM' (millimolar)"}
 
 LOD_RE = re.compile(r"^\s*([<>≤≥]=?)\s*(.+)$")
 ASYM_RE = re.compile(r"^\s*([-−+]?\d+(?:[.,]\d+)?)\s*\+\s*(\d+(?:[.,]\d+)?)\s*/?\s*[-−]\s*(\d+(?:[.,]\d+)?)\s*$")
 SYM_PM_RE = re.compile(r"^\s*([-−+]?\d+(?:[.,]\d+)?)\s*(?:±|\+/-)\s*(\d+(?:[.,]\d+)?)\s*$")
+IQR_RE = re.compile(
+    r"^\s*([-−+]?\d+(?:[.,]\d+)?)\s*[\[(]\s*(?:IQR\s*[:=]?\s*)?([-−+]?\d+(?:[.,]\d+)?)\s*(?:,|–|—|to|-)\s*([-−+]?\d+(?:[.,]\d+)?)\s*[\])]\s*$",
+    re.I,
+)
 
 
 def parse_number(raw: str, decimal_style: str = "auto") -> tuple[float, str]:
@@ -48,12 +55,17 @@ def parse_number(raw: str, decimal_style: str = "auto") -> tuple[float, str]:
     return float(s), "plain"
 
 
-def convert_unit(value: float, from_unit: str, to_unit: str) -> float:
+def convert_unit(value: float, from_unit: str, to_unit: str, *, temperature_mode: str = "absolute") -> float:
     fu, tu = from_unit.strip().replace("μ", "µ"), to_unit.strip().replace("μ", "µ")
+    if fu in CASE_SENSITIVE_TRAPS:
+        raise ValueError(CASE_SENSITIVE_TRAPS[fu])
     if fu == tu:
         return value
-    # Temperature offsets handled explicitly
+    # Temperature offsets vs temperature deltas handled explicitly!
     if fu in {"°C", "C", "degC", "K", "°F", "F"} and tu in {"°C", "C", "degC", "K", "°F", "F"}:
+        if temperature_mode == "delta":
+            dk = value * 5.0 / 9.0 if fu in {"°F", "F"} else value
+            return dk * 9.0 / 5.0 if tu in {"°F", "F"} else dk
         k = value + 273.15 if fu in {"°C", "C", "degC"} else ((value - 32.0) * 5.0 / 9.0 + 273.15 if fu in {"°F", "F"} else value)
         return k - 273.15 if tu in {"°C", "C", "degC"} else ((k - 273.15) * 9.0 / 5.0 + 32.0 if tu in {"°F", "F"} else k)
     if fu not in UNIT_TABLE or tu not in UNIT_TABLE:
@@ -70,6 +82,7 @@ def normalize_record(rec: dict[str, Any]) -> dict[str, Any]:
     raw_unit = str(rec.get("unit") or "").strip()
     target_unit = str(rec.get("target_unit") or raw_unit).strip()
     dec_style = str(rec.get("decimal_style") or "auto")
+    temp_mode = str(rec.get("temperature_mode") or ("delta" if rec.get("is_delta") else "absolute")).lower()
     out: dict[str, Any] = {"id": rec.get("id"), "raw_value": raw_val, "raw_unit": raw_unit, "target_unit": target_unit}
 
     if raw_val.lower() in {"", "na", "n/a", "nan", "nd", "null", "-"}:
@@ -85,32 +98,34 @@ def normalize_record(rec: dict[str, Any]) -> dict[str, Any]:
 
     m_asym = ASYM_RE.match(body)
     m_sym = SYM_PM_RE.match(body)
+    m_iqr = IQR_RE.match(body)
     try:
         if m_asym:
             v, _ = parse_number(m_asym.group(1), dec_style)
             up, _ = parse_number(m_asym.group(2), dec_style)
             dn, _ = parse_number(m_asym.group(3), dec_style)
-            out["value"] = convert_unit(v, raw_unit, target_unit) if raw_unit else v
-            # Temperature deltas scale only by 9/5 or 5/9, not offset
-            if raw_unit.replace("°", "") in {"C", "degC", "K"} and target_unit.replace("°", "") in {"C", "degC", "K"}:
-                out["err_plus"], out["err_minus"] = up, dn
-            else:
-                out["err_plus"] = convert_unit(up, raw_unit, target_unit) if raw_unit else up
-                out["err_minus"] = convert_unit(dn, raw_unit, target_unit) if raw_unit else dn
+            out["value"] = convert_unit(v, raw_unit, target_unit, temperature_mode=temp_mode) if raw_unit else v
+            out["err_plus"] = convert_unit(up, raw_unit, target_unit, temperature_mode="delta") if raw_unit else up
+            out["err_minus"] = convert_unit(dn, raw_unit, target_unit, temperature_mode="delta") if raw_unit else dn
             out["status"] = "censored" if op else "normalized_asymmetric"
         elif m_sym:
             v, _ = parse_number(m_sym.group(1), dec_style)
             err, _ = parse_number(m_sym.group(2), dec_style)
-            out["value"] = convert_unit(v, raw_unit, target_unit) if raw_unit else v
-            if raw_unit.replace("°", "") in {"C", "degC", "K"} and target_unit.replace("°", "") in {"C", "degC", "K"}:
-                out["err_pm"] = err
-            else:
-                out["err_pm"] = convert_unit(err, raw_unit, target_unit) if raw_unit else err
+            out["value"] = convert_unit(v, raw_unit, target_unit, temperature_mode=temp_mode) if raw_unit else v
+            out["err_pm"] = convert_unit(err, raw_unit, target_unit, temperature_mode="delta") if raw_unit else err
             out["status"] = "censored" if op else "normalized_symmetric"
+        elif m_iqr:
+            v, _ = parse_number(m_iqr.group(1), dec_style)
+            q1, _ = parse_number(m_iqr.group(2), dec_style)
+            q3, _ = parse_number(m_iqr.group(3), dec_style)
+            out["value"] = convert_unit(v, raw_unit, target_unit, temperature_mode=temp_mode) if raw_unit else v
+            out["interval_low"] = convert_unit(q1, raw_unit, target_unit, temperature_mode=temp_mode) if raw_unit else q1
+            out["interval_high"] = convert_unit(q3, raw_unit, target_unit, temperature_mode=temp_mode) if raw_unit else q3
+            out["status"] = "censored" if op else "normalized_interval"
         else:
             v, fmt = parse_number(body, dec_style)
             out["parse_format"] = fmt
-            out["value"] = convert_unit(v, raw_unit, target_unit) if raw_unit else v
+            out["value"] = convert_unit(v, raw_unit, target_unit, temperature_mode=temp_mode) if raw_unit else v
             out["status"] = "censored" if op else "normalized"
     except Exception as exc:
         out["status"] = "needs_review"
