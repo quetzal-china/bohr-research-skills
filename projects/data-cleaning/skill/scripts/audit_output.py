@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract auditor for data-cleaning (stdlib-only)."""
+"""Warn-first direct-output contract and cleaning-reconciliation auditor for data-cleaning (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,9 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import diff_clean as dc  # noqa: E402
 
 TYPE_CHECK = {
     "string": lambda v: isinstance(v, str),
@@ -84,7 +87,16 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
                     _check_schema(output[k], spec, f"output.{k}", errors)
 
 
-def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> dict[str, Any]:
+def audit(
+    case_path: Path,
+    output_path: Path,
+    materials: Path | None = None,
+    raw_table: Path | None = None,
+    clean_table: Path | None = None,
+    ledger_path: Path | None = None,
+    key_cols: list[str] | None = None,
+) -> dict[str, Any]:
+    del materials
     errors: list[str] = []
     warnings: list[str] = []
     try:
@@ -104,14 +116,20 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         errors.append("unresolved placeholder detected in result.json")
 
     low = blob.lower()
-    checks = {
+    checks: dict[str, Any] = {
         "has_row_ledger_or_counts": any(t in low for t in ("ledger", "kept", "disposition", "row_count", "rows", "台账", "行数")),
         "has_missing_or_lod_signal": any(t in low for t in ("missing", "censor", "lod", "not_detected", "缺失", "检出限")),
         "has_rule_or_quality_signal": any(t in low for t in ("rule", "quality", "unit", "sha256", "规则", "质量")),
     }
-    for k, ok in checks.items():
+    for k, ok in list(checks.items()):
         if not ok:
             warnings.append(f"{k}: false (verify row conservation, missing/LOD handling, and rule provenance)")
+
+    if raw_table is not None and raw_table.is_file():
+        diff_rep = dc.diff_clean(raw_table, clean_table if (clean_table and clean_table.is_file()) else None, key_cols, ledger_path)
+        checks["diff_alerts"] = len(diff_rep["alerts"])
+        for al in diff_rep["alerts"]:
+            warnings.append(f"diff_clean: {al}")
 
     return {
         "status": "pass" if not errors else "fail",
@@ -128,8 +146,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--case", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--materials", type=Path, default=None)
+    parser.add_argument("--raw", type=Path, default=None)
+    parser.add_argument("--clean", type=Path, default=None)
+    parser.add_argument("--ledger", type=Path, default=None)
+    parser.add_argument("--key", type=str, default=None)
     args = parser.parse_args(argv)
-    report = audit(args.case, args.output, args.materials)
+    keys = [k.strip() for k in args.key.split(",") if k.strip()] if args.key else None
+    report = audit(args.case, args.output, args.materials, args.raw, args.clean, args.ledger, keys)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["status"] == "pass" else 1
 
