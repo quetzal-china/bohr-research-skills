@@ -22,3 +22,12 @@ python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inv
 python /skills/weekly-skill/story.py /skills/weekly-skill/facts.json /skills/weekly-skill/outline.json /app/work/plan.json
 python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --pptx /app/output/talk.pptx --pdf /app/output/talk.pdf --budget-seconds 300
 ```
+
+## Adversarial Edge-Case Checklist (Round-4 Hardening)
+
+| Adversarial Trap | Detection Cue (`audit_output.py`) | Required Handling |
+| --- | --- | --- |
+| **Missing core scientific talk pillar** | `missing_recommended_talk_sections` (`problem`/`method`/`results`/`limitations`/`takeaways`) | Ensure the deck covers motivation, method, key results, honest limitations, and concrete takeaways within the time budget. |
+| **Unreferenced key paper figures/tables** | `paper_figures_or_tables_not_referenced_in_deck` | Ground key quantitative slides in the paper's actual PDF/Markdown Figure/Table numbers and verify zero fabricated digits. |
+| **Overlapping shapes or unreadable font** | `overlapping_shape_pairs > 0` or `tiny_font_runs > 0` | Keep body text `>= 12–14 pt`, avoid overlapping non-background shapes, and visually inspect rendered PDF pages. |
+| **Pacing overrun / verbatim-copied notes** | `speaking pace > 3.2 w/s` or `duplicate_notes_slides > 0` | Write concise complementary speaker notes sized to ~2.0–2.5 words/sec matching each slide's allocated seconds. |

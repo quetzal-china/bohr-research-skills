@@ -18,3 +18,5 @@
 
 - **公开示例与本地测试**：`pytest -v -p no:cacheprovider tests` 全部通过，覆盖 BERT 表格行置换拦截、5 类跨口径混减拦截、时长预算拦截、无来源绕过拦截、改数自动重算（`85.1` → `3.3`）、备注与关系链接校验、陈旧导出哈希拒收、380 个单格与轴不一致对照，以及新增 `inspect_inputs.py` 和 `audit_output.py`（时长不符、`[[marker]]` 残留、缺备注预警、伪 PDF 拦截）。
 - **诚实边界**：以上为本地确定性测试验证，不含平台隐藏测试集成绩；真实 Base Agent vs Skill Agent 增益以 Harbor 评测为准。
+
+- **Round-4 对抗性加固验证（`tests/test_r4_hardening.py`）**：`audit_output.py`（严格 warn-first）新增论文 PDF 源码直读覆盖核验、核心汇报五支柱（问题/方法/结果/局限/要点）覆盖检查、非背景元素 2D 碰撞重叠与小字号（`<12pt`）可读性预警。

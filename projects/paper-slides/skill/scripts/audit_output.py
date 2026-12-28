@@ -117,17 +117,37 @@ def _collect_paper_coverage_targets(materials: Path) -> tuple[set[str], set[str]
     fig_refs: set[str] = set()
     nums: set[str] = set()
     for p in sorted(materials.rglob("*")):
-        if not p.is_file() or p.suffix.lower() not in {".md", ".txt", ".tex", ".json", ".csv"}:
+        if not p.is_file():
             continue
-        try:
-            txt = p.read_text(encoding="utf-8-sig", errors="ignore")
+        ext = p.suffix.lower()
+        txt = ""
+        if ext in {".md", ".txt", ".tex", ".json", ".csv"}:
+            try:
+                txt = p.read_text(encoding="utf-8-sig", errors="ignore")
+            except Exception:
+                continue
+        elif ext == ".pdf":
+            try:
+                import pymupdf  # type: ignore
+                with pymupdf.open(str(p)) as doc:
+                    txt = "\n".join(pg.get_text("text") for pg in doc)
+            except Exception:
+                continue
+        if txt:
             for m in FIG_TABLE_RE.finditer(txt):
                 kind = "Table" if m.group(0).lower().startswith("table") else "Fig"
                 fig_refs.add(f"{kind} {m.group(1)}")
             nums.update(n for n in NUM_TOKEN_RE.findall(txt) if len(n.strip("%")) >= 2)
-        except Exception:
-            continue
     return fig_refs, nums
+
+
+SECTION_PILLARS = {
+    "problem": re.compile(r"\b(?:problem|motivation|background|challenge|question|objective)\b|问题|背景|动机", re.I),
+    "method": re.compile(r"\b(?:method|approach|architecture|algorithm|model|design|pipeline)\b|方法|架构|模型|设计", re.I),
+    "results": re.compile(r"\b(?:result|experiment|evaluation|benchmark|finding|table|figure|performance)\b|结果|实验|评估|表现", re.I),
+    "limitations": re.compile(r"\b(?:limitation|threat|boundary|caveat|future\s+work|failure)\b|局限|边界|不足|展望", re.I),
+    "takeaways": re.compile(r"\b(?:takeaway|conclusion|summary|contribution|key\s+message)\b|结论|总结|要点|贡献", re.I),
+}
 
 
 def audit(
@@ -148,6 +168,8 @@ def audit(
         "dense_slides": 0,
         "high_bullet_slides": 0,
         "duplicate_notes_slides": 0,
+        "overlapping_shape_pairs": 0,
+        "tiny_font_runs": 0,
         "pdf_verified": False,
         "pdf_pages": 0,
     }
@@ -220,7 +242,12 @@ def audit(
                             metrics["high_bullet_slides"] += 1
                             warnings.append(f"{sname}: {len(non_empty_paras)} text lines/bullets — consider splitting to keep one claim per slide")
                         if cx_max > 0 and cy_max > 0:
+                            boxes: list[tuple[int, int, int, int]] = []
+                            slide_area = float(cx_max * cy_max)
                             for sp in root.findall(".//p:sp", NS):
+                                for rpr in sp.findall(".//a:rPr", NS):
+                                    if rpr.attrib.get("sz", "").isdigit() and int(rpr.attrib["sz"]) / 100.0 < 12.0:
+                                        metrics["tiny_font_runs"] += 1
                                 xfrm = sp.find(".//a:xfrm", NS)
                                 if xfrm is None:
                                     continue
@@ -229,6 +256,8 @@ def audit(
                                     continue
                                 x, y = int(off.attrib.get("x", 0)), int(off.attrib.get("y", 0))
                                 w, h = int(ext.attrib.get("cx", 0)), int(ext.attrib.get("cy", 0))
+                                if w > 0 and h > 0 and (w * h) < slide_area * 0.80:
+                                    boxes.append((x, y, x + w, y + h))
                                 if x < -cx_max * 0.01 or y < -cy_max * 0.01 or x + w > cx_max * 1.02 or y + h > cy_max * 1.02:
                                     metrics["off_canvas_shapes"] += 1
                                     warnings.append(f"{sname}: shape extends outside slide canvas")
@@ -236,6 +265,19 @@ def audit(
                                 if over:
                                     metrics["text_overflow_boxes"] += 1
                                     warnings.append(f"{sname}: estimated text-box vertical overflow (est/box={ratio:.2f}x)")
+                            for i in range(len(boxes)):
+                                ax1, ay1, ax2, ay2 = boxes[i]
+                                a_area = max(1, (ax2 - ax1) * (ay2 - ay1))
+                                for j in range(i + 1, len(boxes)):
+                                    bx1, by1, bx2, by2 = boxes[j]
+                                    ix, iy = min(ax2, bx2) - max(ax1, bx1), min(ay2, by2) - max(ay1, by1)
+                                    if ix > 0 and iy > 0:
+                                        b_area = max(1, (bx2 - bx1) * (by2 - by1))
+                                        if (ix * iy) / float(min(a_area, b_area)) > 0.25:
+                                            metrics["overlapping_shape_pairs"] += 1
+                                            warnings.append(f"{sname}: overlapping non-background shapes detected")
+                            if metrics["tiny_font_runs"] > 0:
+                                warnings.append(f"{sname}: tiny font (<12pt) detected — check legibility")
 
                     for nname in notes:
                         try:
@@ -252,6 +294,14 @@ def audit(
                             continue
             except Exception as exc:
                 errors.append(f"corrupt pptx archive {pptx_path}: {exc}")
+
+    # Required talk-section coverage check (soft-WARN)
+    full_blob = "\n".join(all_deck_texts) + "\n" + json.dumps(output, ensure_ascii=False)
+    sec_cov = {name: bool(rx.search(full_blob)) for name, rx in SECTION_PILLARS.items()}
+    metrics["section_coverage"] = sec_cov
+    missing_secs = [name for name, ok in sec_cov.items() if not ok]
+    if missing_secs:
+        warnings.append(f"missing_recommended_talk_sections: {missing_secs} — verify problem/method/results/limitations/takeaways coverage")
 
     # Paper-to-deck coverage audit (soft WARN)
     if materials and materials.is_dir():
