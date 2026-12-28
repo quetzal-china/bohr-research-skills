@@ -30,3 +30,5 @@
   - `inspect_vault_inputs.py` 在含字节别名、同名异字节、空目录、损坏/加密 PDF、非 UTF-8 与空文件的目录上准确盘点，且 `--list-only` 模式零内容读取；
   - `audit_output.py` 在合规结果上返回 `PASS`（退出码 0），在故障注入中确定性拦截（退出码 1）：缺失 `output_contract` 键、`case_id` 不符、未替换 `TODO` 占位符、篡改 SHA-256 及声称已恢复但磁盘缺失的文件。
 - **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：未在真实机构 ACL、多租户或官方案例上验证；不破解加密 PDF，亦不替代人工授权决策。
+
+- **Round-4 对抗性加固验证（`tests/test_r4_5_adversarial.py`）**：`scripts/verify_recovery.py` 新增大小写不敏感文件系统路径碰撞检测（`Report.txt` vs `report.txt`）、截断/缺 `%%EOF` 尾标损坏 PDF 探测及同 SHA-256 字节但元数据冲突重复项检测，并新增 `references/EDGE_CASE_PLAYBOOK.md`。
