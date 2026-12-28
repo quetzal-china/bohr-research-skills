@@ -25,8 +25,9 @@ description: Optimize experimental parameters over finite, source-backed feasibl
      ```
    - 审查被拒/禁用/缺失点、推荐点、Pareto 前沿与基线差异（以原单位给出精确差值）。若推荐依赖规划假设，在收紧预算或放宽响应误差区间下重跑同网格并报告决策翻转点；无可行解时明确回报无解并给出最小成本放宽/确认路径。
 3. **一步契约与界限自检（Direct-Output Auditor）**
-   - 写入最终 `/app/output/result.json` 后运行确定性审计，校验契约、严格 JSON、零占位符、参数上下限与预算天花板不越界；若退出码为 1，按 `fix_items` 一轮修复：
+   - 写入最终 `/app/output/result.json` 后运行确定性审计，校验契约、严格 JSON、零占位符、参数上下限、Pareto 安全裕度与预算敏感性；若退出码为 1，按 `fix_items` 一轮修复：
      ```sh
+     python /skills/weekly-skill/scripts/pareto_sensitivity.py --input /app/work/candidates.json --out /app/work/pareto.json
      python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json
      ```
 
