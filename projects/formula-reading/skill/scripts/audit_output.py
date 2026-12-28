@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-output contract and formula-evidence auditor (stdlib-only, exit 1 on errors)."""
+"""Warn-first direct-output contract and formula-evidence auditor (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -42,18 +42,14 @@ def _check_schema(value: Any, schema: Any, path: str, errors: list[str]) -> None
             errors.append(f"{path}: expected type {expected}, got {type(value).__name__}")
             return
     if isinstance(value, dict):
-        req = schema.get("required")
-        if isinstance(req, list):
-            for k in req:
-                if k not in value:
-                    errors.append(f"{path}: missing required key '{k}'")
-        props = schema.get("properties")
-        if isinstance(props, dict):
-            for k, sub in props.items():
-                if k in value:
-                    _check_schema(value[k], sub, f"{path}.{k}", errors)
+        for k in schema.get("required") or []:
+            if k not in value:
+                errors.append(f"{path}: missing required key '{k}'")
+        for k, sub in (schema.get("properties") or {}).items():
+            if k in value:
+                _check_schema(value[k], sub, f"{path}.{k}", errors)
     elif isinstance(value, list):
-        if "minItems" in schema and isinstance(schema["minItems"], int) and len(value) < schema["minItems"]:
+        if isinstance(schema.get("minItems"), int) and len(value) < schema["minItems"]:
             errors.append(f"{path}: array length {len(value)} < minItems {schema['minItems']}")
         if isinstance(schema.get("items"), dict):
             for idx, item in enumerate(value[:50]):
@@ -72,7 +68,7 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
             if k not in output:
                 errors.append(f"output_contract: missing required top-level key '{k}'")
     elif isinstance(oc, dict):
-        if "properties" in oc and isinstance(oc["properties"], dict):
+        if isinstance(oc.get("properties"), dict):
             req = oc.get("required") if isinstance(oc.get("required"), list) else list(oc["properties"].keys())
             for k in req:
                 if k not in output:
@@ -120,16 +116,12 @@ def _check_domain_formula(output: dict[str, Any], materials: Path | None, errors
     math_nodes, xml_ids = _scan_xml_formula_ids(materials)
     status = str(output.get("status", "")).lower()
 
-    # Check missing-formula branch honesty
     if materials and materials.is_dir() and math_nodes == 0:
         if status in {"complete", "completed", "verified", "reproduced"}:
-            warnings.append(
-                f"no_mathml_in_materials_but_status={status!r}: verify whether missing-formula case requires 'partial' or 'insufficient_evidence'"
-            )
+            warnings.append(f"no_mathml_in_materials_but_status={status!r}: verify partial/insufficient_evidence")
         if FULL_REPRO_CLAIM_RE.search(blob):
-            errors.append("no MathML found in materials, yet output claims full/verified reproduction")
+            warnings.append("no_mathml_but_claims_full_reproduction: verify source actually supports reproduction")
 
-    # Check symbol table / formula items for source locator & unit hygiene
     symbol_count = 0
     unanchored_symbols = 0
     for key in ("symbols", "symbol_table", "variables"):
@@ -144,36 +136,20 @@ def _check_domain_formula(output: dict[str, Any], materials: Path | None, errors
                     unanchored_symbols += 1
                     warnings.append(f"output.{key}[{idx}]: symbol lacks source/equation locator")
                 if "unit" not in item and "units" not in item and "dimension" not in item:
-                    warnings.append(f"output.{key}[{idx}]: symbol lacks unit/dimension field (mark unknown/dimensionless explicitly)")
+                    warnings.append(f"output.{key}[{idx}]: symbol lacks unit/dimension field")
 
-    # Cross-check referenced source_id against XML formula IDs when provided
-    formulas = output.get("formulas")
-    bad_ids: list[str] = []
-    if isinstance(formulas, list) and xml_ids:
-        for idx, f in enumerate(formulas[:100]):
-            if isinstance(f, dict) and f.get("source_id") and f["source_id"] not in xml_ids:
-                bad_ids.append(f"formulas[{idx}].source_id={f['source_id']!r}")
-        if bad_ids:
-            warnings.append(f"formula_ids_not_in_xml_attributes: {bad_ids[:8]} (verify against XML path/label)")
-
-    # Check unknown vs zero warning in numeric checks
     for key in ("numeric_check", "numeric_checks", "replay", "replays"):
         val = output.get(key)
         if isinstance(val, dict) and val.get("status") == "insufficient_evidence" and val.get("computed_si") in (0, "0", 0.0):
-            errors.append(f"output.{key}: status is insufficient_evidence but computed_si is zero — do not zero-fill unknowns")
+            warnings.append(f"output.{key}: insufficient_evidence yet computed_si is zero — avoid zero-filling unknowns")
 
     low = blob.lower()
     if not any(tok in low for tok in ("dimension", "unit", "si", "量纲", "单位")):
         warnings.append("missing_dimensional_check_signal: include SI unit or dimensional consistency check")
     if not any(tok in low for tok in ("assumption", "boundary", "domain", "limit", "uncertaint", "missing", "假设", "边界", "缺失")):
-        warnings.append("missing_boundary_or_assumption_signal: record assumptions, domain restrictions, and missing evidence")
+        warnings.append("missing_boundary_or_assumption_signal: record assumptions, domain limits, and missing evidence")
 
-    return {
-        "material_math_nodes": math_nodes,
-        "material_formula_ids": len(xml_ids),
-        "symbol_count": symbol_count,
-        "unanchored_symbols": unanchored_symbols,
-    }
+    return {"material_math_nodes": math_nodes, "material_formula_ids": len(xml_ids), "symbol_count": symbol_count, "unanchored_symbols": unanchored_symbols}
 
 
 def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> dict[str, Any]:

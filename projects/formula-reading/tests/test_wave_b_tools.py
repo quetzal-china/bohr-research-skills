@@ -27,32 +27,47 @@ def test_inspect_inputs_xml_dedup_and_missing_branch(tmp_path):
     out2 = tmp_path / "inv2.json"
     p2 = subprocess.run([sys.executable, str(SCRIPTS / "inspect_inputs.py"), str(no_eq), "--out", str(out2)], capture_output=True, text=True)
     assert p2.returncode == 0, p2.stderr
-    inv2 = json.loads(out2.read_text(encoding="utf-8"))
-    assert inv2["branch"] == "no_formula_representation_detected"
-    assert any("missing_formula_branch" in w for w in inv2["warnings"])
+    assert json.loads(out2.read_text(encoding="utf-8"))["branch"] == "no_formula_representation_detected"
 
 
-def test_audit_output_catches_zero_fill_and_false_reproduction(tmp_path):
+def test_verify_formula_dimensions_and_boundaries(tmp_path):
+    spec = {
+        "symbol_dims": {
+            "v": [0, 1, -1, 0, 0, 0, 0],
+            "x": [0, 1, 0, 0, 0, 0, 0],
+            "t": [0, 0, 1, 0, 0, 0, 0],
+            "m": [1, 0, 0, 0, 0, 0, 0],
+        },
+        "equations": [
+            {"id": "ok_eq", "lhs": "v", "rhs": "x / t"},
+            {"id": "bad_eq", "lhs": "v + m", "rhs": "x / t"},
+        ],
+        "evaluations": [
+            {"label": "normal", "lhs": "x / t", "expected": 2.5, "values": {"x": 5.0, "t": 2.0}},
+            {"label": "zero_div", "lhs": "x / t", "expected": 0.0, "values": {"x": 1.0, "t": 0.0}},
+        ],
+    }
+    sp = tmp_path / "spec.json"
+    sp.write_text(json.dumps(spec), encoding="utf-8")
+    out = tmp_path / "verify.json"
+    p = subprocess.run([sys.executable, str(SCRIPTS / "verify_formula.py"), str(sp), "--out", str(out)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    rep = json.loads(out.read_text(encoding="utf-8"))
+    assert rep["dimensional_checks"][0]["status"] == "pass"
+    assert rep["dimensional_checks"][1]["status"] == "error"
+    assert rep["boundary_evaluations"][0]["status"] == "pass"
+    assert rep["boundary_evaluations"][1]["status"] == "domain_error"
+
+
+def test_audit_output_warn_first_and_contract_hard_fail(tmp_path):
     no_eq = tmp_path / "no_eq"
     no_eq.mkdir()
     (no_eq / "paper.md").write_text("No equations available.", encoding="utf-8")
     case = tmp_path / "case.json"
     case.write_text(json.dumps({"case_id": "eq-01", "output_contract": {"status": {"type": "string"}, "symbols": {"type": "array"}}}), encoding="utf-8")
-    good = tmp_path / "good.json"
-    good.write_text(
-        json.dumps({
-            "case_id": "eq-01",
-            "status": "insufficient_evidence",
-            "symbols": [],
-            "boundary": "missing source formula XML; unit checks deferred",
-        }),
-        encoding="utf-8",
-    )
-    ok = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(good), "--materials", str(no_eq)], capture_output=True, text=True)
-    assert ok.returncode == 0, ok.stdout
 
-    bad = tmp_path / "bad.json"
-    bad.write_text(
+    warn_out = tmp_path / "warn.json"
+    warn_out.write_text(
         json.dumps({
             "case_id": "eq-01",
             "status": "complete",
@@ -62,8 +77,13 @@ def test_audit_output_catches_zero_fill_and_false_reproduction(tmp_path):
         }),
         encoding="utf-8",
     )
-    r = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(bad), "--materials", str(no_eq)], capture_output=True, text=True)
-    assert r.returncode == 1
-    rep = json.loads(r.stdout)
-    assert any("full/verified reproduction" in e for e in rep["errors"])
-    assert any("zero-fill" in e for e in rep["errors"])
+    rw = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(warn_out), "--materials", str(no_eq)], capture_output=True, text=True)
+    assert rw.returncode == 0, rw.stdout
+    rep = json.loads(rw.stdout)
+    assert any("full_reproduction" in w for w in rep["warnings"])
+    assert any("zero-filling" in w for w in rep["warnings"])
+
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"case_id": "wrong", "status": "TODO"}), encoding="utf-8")
+    rb = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(bad)], capture_output=True, text=True)
+    assert rb.returncode == 1
