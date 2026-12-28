@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract auditor for analysis-pipeline (stdlib-only)."""
+"""Warn-first direct-output contract and DAG/sample-flow auditor for analysis-pipeline (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,9 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import verify_pipeline as vp  # noqa: E402
 
 TYPE_CHECK = {
     "string": lambda v: isinstance(v, str),
@@ -85,6 +88,7 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
 
 
 def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> dict[str, Any]:
+    del materials
     errors: list[str] = []
     warnings: list[str] = []
     try:
@@ -104,14 +108,22 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         errors.append("unresolved placeholder detected in result.json")
 
     low = blob.lower()
-    checks = {
+    checks: dict[str, Any] = {
         "has_unit_or_denominator": any(t in low for t in ("unit", "denominator", "n=", "sample", "分母", "单位")),
         "has_hash_or_repro_trace": any(t in low for t in ("sha256", "hash", "command", "version", "哈希", "复跑")),
         "has_crosscheck_or_limit": any(t in low for t in ("check", "sensitiv", "limit", "missing", "复核", "局限")),
     }
-    for k, ok in checks.items():
+    for k, ok in list(checks.items()):
         if not ok:
             warnings.append(f"{k}: false (verify provenance hashes, analysis unit, and independent cross-check)")
+
+    if isinstance(output, dict) and (output.get("steps") or output.get("pipeline_steps")):
+        dag_rep = vp.verify_pipeline(output, base_dir=output_path.parent)
+        checks["dag_acyclic"] = dag_rep["dag_acyclic"]
+        checks["steps_checked"] = dag_rep["steps_checked"]
+        checks["sample_flow_checks"] = dag_rep["sample_flow_checks"]
+        for w in dag_rep["warnings"]:
+            warnings.append(f"pipeline_lineage: {w}")
 
     return {
         "status": "pass" if not errors else "fail",
