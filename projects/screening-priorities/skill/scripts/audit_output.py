@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Direct-output contract and screening-priority auditor (stdlib-only).
+"""Direct-output contract and screening-priority auditor (stdlib-only, Lesson #13 warn-first).
 
 Hard-FAIL (exit 1) ONLY on provable contract errors (invalid strict JSON, case_id mismatch,
 missing required output_contract keys/types/enums, unresolved placeholders).
-Soft-WARN (exit 0) on conservation math, rationale/evidence gaps, or tier-overlap heuristics.
+Soft-WARN (exit 0) on conservation math, rationale/evidence gaps, false-exclusion risk,
+non-monotonic ranks, or tier-overlap heuristics.
 """
 
 from __future__ import annotations
@@ -26,6 +27,16 @@ TYPE_CHECK = {
 }
 EVIDENCE_KEYS = ("reason", "rationale", "evidence", "snippet", "quote", "criteria", "explanation", "justification", "why")
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
+MISSING_ONLY_RE = re.compile(
+    r"\b(?:missing\s+abstract|no\s+abstract|paywall|abstract\s+unavailable|no\s+full\s*text|insufficient\s+info)\b|"
+    r"(?:缺摘要|无摘要|无法获取全文|信息不足)",
+    re.IGNORECASE,
+)
+COUNTER_EVIDENCE_RE = re.compile(
+    r"\b(?:wrong|out\s+of\s+scope|different\s+domain|not\s+about|survey|review|editorial|retracted|duplicate|off[- ]topic|oppose)\b|"
+    r"(?:不相关|综述|重复|撤稿|反证|超出范围|非目标)",
+    re.IGNORECASE,
+)
 
 
 def load_strict_json(path: Path) -> Any:
@@ -115,7 +126,13 @@ def _extract_id(item: Any) -> str | None:
 
 
 def _check_domain_screening(output: dict[str, Any], errors: list[str], warnings: list[str]) -> dict[str, Any]:
-    metrics: dict[str, Any] = {"placeholders": 0, "items_with_rationale": 0, "items_without_rationale": 0}
+    metrics: dict[str, Any] = {
+        "placeholders": 0,
+        "items_with_rationale": 0,
+        "items_without_rationale": 0,
+        "false_exclusion_risks": 0,
+        "rank_order_issues": 0,
+    }
     for path, text in _walk_strings(output):
         if PLACEHOLDER_RE.search(text):
             metrics["placeholders"] += 1
@@ -125,6 +142,7 @@ def _check_domain_screening(output: dict[str, Any], errors: list[str], warnings:
         items = output.get(key)
         if not isinstance(items, list):
             continue
+        prev_rank: int | None = None
         for idx, item in enumerate(items[:200]):
             if not isinstance(item, dict):
                 continue
@@ -133,6 +151,21 @@ def _check_domain_screening(output: dict[str, Any], errors: list[str], warnings:
             else:
                 metrics["items_without_rationale"] += 1
                 warnings.append(f"output.{key}[{idx}]: candidate decision lacks explicit rationale/evidence field")
+
+            # Check rank monotonicity when explicit integer ranks exist
+            rk = item.get("rank")
+            if key in ("ranked", "shortlist", "priority_queue") and isinstance(rk, int) and not isinstance(rk, bool):
+                if prev_rank is not None and rk < prev_rank:
+                    metrics["rank_order_issues"] += 1
+                    warnings.append(f"output.{key}[{idx}]: non-monotonic rank {rk} after {prev_rank}")
+                prev_rank = rk
+
+            # Soft-check recall-rescue: hard-excluded purely due to missing info without counter-evidence
+            if key == "excluded" or str(item.get("decision") or item.get("tier") or "").lower() == "excluded":
+                rtxt = " ".join(str(item.get(ek, "")) for ek in EVIDENCE_KEYS if item.get(ek))
+                if rtxt and MISSING_ONLY_RE.search(rtxt) and not COUNTER_EVIDENCE_RE.search(rtxt):
+                    metrics["false_exclusion_risks"] += 1
+                    warnings.append(f"false_exclusion_missing_info: output.{key}[{idx}] excluded without counter-evidence — move to borderline/needs_review")
 
     # Soft-check overlap between mutually exclusive included vs excluded lists
     inc_ids = {i for i in (_extract_id(x) for x in (output.get("included") or [])) if i}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-input screening pool & candidate anomaly inspector (stdlib-only)."""
+"""Direct-input screening pool, version/duplicate & dual-reviewer disagreement inspector (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,9 @@ from typing import Any
 
 DOI_RE = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Za-z0-9]+\b")
 VERSION_RE = re.compile(r"\b(preprint|arxiv|v\d+|erratum|corrigendum|retract\w*|extended\s+version|workshop)\b", re.IGNORECASE)
+ACCESS_GAP_RE = re.compile(r"\b(paywall|restricted|no\s+full\s*text|abstract\s+only|unavailable|truncated|missing\s+abstract)\b", re.IGNORECASE)
 REVIEWER_NAME_RE = re.compile(r"(?:review|screen|adjudicat|disagree|label|annot|vote|judge|protocol)", re.IGNORECASE)
+REVIEWER_COL_RE = re.compile(r"^(?:reviewer|annotator|screener|rater|judge|r)[-_ ]?(?:[12ab]|one|two)(?:[_ -]?(?:vote|decision|label|score))?$", re.IGNORECASE)
 
 
 def _norm_title(title: str) -> str:
@@ -44,10 +46,16 @@ def _analyze_records(records: list[dict[str, Any]], source_rel: str) -> dict[str
     id_counts: dict[str, int] = defaultdict(int)
     doi_map: dict[str, list[str]] = defaultdict(list)
     title_map: dict[str, list[str]] = defaultdict(list)
+    prefix_map: dict[str, list[tuple[str, str]]] = defaultdict(list)
     missing_abstract = 0
     missing_year = 0
     missing_doi = 0
     version_hits: list[str] = []
+    access_gap_hits: list[str] = []
+    reviewer_disagreements: list[dict[str, Any]] = []
+
+    sample_keys = list(records[0].keys()) if records else []
+    rev_cols = [k for k in sample_keys if REVIEWER_COL_RE.match(str(k).strip())]
 
     for idx, rec in enumerate(records):
         rid = _get_field(rec, ("id", "record_id", "candidate_id", "paper_id", "doc_id", "uid")) or f"row_{idx + 1}"
@@ -68,24 +76,45 @@ def _analyze_records(records: list[dict[str, Any]], source_rel: str) -> dict[str
         nt = _norm_title(title)
         if nt:
             title_map[nt].append(rid)
+            tokens = nt.split()
+            if len(tokens) >= 5:
+                prefix_map[" ".join(tokens[:5])].append((rid, nt))
         if not abstract:
             missing_abstract += 1
         if not year:
             missing_year += 1
-        if VERSION_RE.search(f"{title} {abstract} {rec.get('venue', '')} {rec.get('source', '')}"):
+        blob = f"{title} {abstract} {rec.get('venue', '')} {rec.get('source', '')} {rec.get('access', '')} {rec.get('notes', '')}"
+        if VERSION_RE.search(blob):
             version_hits.append(rid)
+        if ACCESS_GAP_RE.search(blob):
+            access_gap_hits.append(rid)
+
+        if len(rev_cols) >= 2:
+            votes = {c: str(rec.get(c)).strip().lower() for c in rev_cols if rec.get(c) not in (None, "")}
+            if len(set(votes.values())) > 1:
+                reviewer_disagreements.append({"id": rid, "votes": votes})
+
+    near_dup_titles: list[dict[str, Any]] = []
+    for pref, entries in prefix_map.items():
+        distinct_titles = {t for _, t in entries}
+        if len(distinct_titles) > 1:
+            near_dup_titles.append({"prefix": pref, "ids": [r for r, _ in entries][:8]})
 
     return {
         "source": source_rel,
         "record_count": len(records),
-        "sample_fields": list(records[0].keys())[:25] if records else [],
+        "sample_fields": sample_keys[:25],
         "duplicate_ids": {k: v for k, v in id_counts.items() if v > 1},
         "duplicate_dois": {k: v for k, v in doi_map.items() if len(v) > 1},
         "duplicate_normalized_titles": {k[:80]: v for k, v in title_map.items() if len(v) > 1},
+        "near_duplicate_title_groups": near_dup_titles[:20],
         "missing_abstract_count": missing_abstract,
         "missing_year_count": missing_year,
         "missing_doi_count": missing_doi,
         "version_or_retraction_cue_ids": version_hits[:30],
+        "access_gap_cue_ids": access_gap_hits[:30],
+        "reviewer_columns": rev_cols,
+        "reviewer_disagreements": reviewer_disagreements[:30],
     }
 
 
@@ -146,6 +175,7 @@ def inspect_directory(input_dir: Path) -> dict[str, Any]:
         "input_dir": str(input_dir),
         "total_candidate_pools": len(candidate_pools),
         "total_raw_candidates": sum(p["record_count"] for p in candidate_pools),
+        "total_reviewer_disagreements": sum(len(p["reviewer_disagreements"]) for p in candidate_pools),
         "budget_k_hints": budget_k_hints,
         "reviewer_or_protocol_files": reviewer_or_protocol_files,
         "candidate_pools": candidate_pools,
