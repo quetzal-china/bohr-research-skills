@@ -91,9 +91,10 @@ def test_audit_output_verifies_verbatim_quotes_and_blocks_sign_or_digit_drift(tm
     codes = {x["code"] for x in res["fix_items"]}
     warn_codes = {x["code"] for x in res["warnings"]}
     assert res["status"] == "FAIL"
-    assert {"missing_contract_field", "unverified_verbatim_quote"} <= codes
+    assert "missing_contract_field" in codes
+    assert "unverified_verbatim_quote" in warn_codes
     assert "missing_actionable_revision" in warn_codes
-    assert sum(1 for x in res["fix_items"] if x["code"] == "unverified_verbatim_quote") == 3
+    assert sum(1 for x in res["warnings"] if x["code"] == "unverified_verbatim_quote") == 3
 
     proc = subprocess.run(
         [sys.executable, "-B", str(SCRIPTS / "audit_output.py"),

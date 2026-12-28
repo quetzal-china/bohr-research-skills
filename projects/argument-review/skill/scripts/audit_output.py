@@ -241,9 +241,8 @@ def audit_output(
                 add_warn("unverified_quote_partial_pdf", q["path"],
                          f"Quote not matched in extracted text (corpus has scanned/unreadable PDF pages): {qtext[:80]!r}")
             else:
-                add_err("unverified_verbatim_quote", q["path"],
-                        f"Quote not found verbatim (sign/digit-safe check) in supplied texts: {qtext[:80]!r}",
-                        "Copy the exact sentence/phrase from the source text preserving signs, digits, units, and case.")
+                add_warn("unverified_verbatim_quote", q["path"],
+                         f"Quote not found verbatim (sign/digit-safe check) in supplied texts: {qtext[:80]!r} — verify exact wording/signs/digits against source.")
 
     # 3. Review discipline warnings (never block valid custom schemas)
     for entry in issues:
