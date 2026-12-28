@@ -35,6 +35,69 @@ def _normal_two_sided_p(z: float) -> float:
     return 2.0 * 0.5 * math.erfc(abs(z) / math.sqrt(2.0))
 
 
+def sample_skewness(vals: list[float]) -> float | None:
+    """Fisher-Pearson adjusted sample skewness (None if n < 3 or zero variance)."""
+    n = len(vals)
+    if n < 3:
+        return None
+    m = statistics.fmean(vals)
+    s = statistics.stdev(vals)
+    if s == 0:
+        return 0.0
+    m3 = sum(((x - m) / s) ** 3 for x in vals)
+    return (n / ((n - 1) * (n - 2))) * m3
+
+
+def check_simpsons_paradox(
+    rows: list[dict[str, str]],
+    group_col: str,
+    value_col: str,
+    stratum_col: str,
+    group_a: str | None = None,
+    group_b: str | None = None,
+) -> dict[str, Any]:
+    """Detect whether the pooled difference (A - B) reverses sign vs within-stratum differences."""
+    pooled: dict[str, list[float]] = {}
+    strata: dict[str, dict[str, list[float]]] = {}
+    for r in rows:
+        g = (r.get(group_col) or "").strip()
+        s = (r.get(stratum_col) or "").strip()
+        raw = (r.get(value_col) or "").strip().replace("\u2212", "-")
+        if not g or not s:
+            continue
+        try:
+            v = float(raw)
+        except ValueError:
+            continue
+        pooled.setdefault(g, []).append(v)
+        strata.setdefault(s, {}).setdefault(g, []).append(v)
+    groups = sorted(pooled.keys())
+    if len(groups) < 2:
+        return {"checked": False, "reason": "fewer than 2 groups"}
+    ga = group_a or groups[0]
+    gb = group_b or groups[1]
+    if ga not in pooled or gb not in pooled:
+        return {"checked": False, "reason": f"groups {ga!r}/{gb!r} missing"}
+    pooled_diff = statistics.fmean(pooled[ga]) - statistics.fmean(pooled[gb])
+    stratum_diffs: dict[str, float] = {}
+    for st_name, gmap in sorted(strata.items()):
+        if gmap.get(ga) and gmap.get(gb):
+            stratum_diffs[st_name] = round(statistics.fmean(gmap[ga]) - statistics.fmean(gmap[gb]), 6)
+    reversed_strata = [
+        st_name for st_name, d in stratum_diffs.items()
+        if (pooled_diff > 0 and d < 0) or (pooled_diff < 0 and d > 0)
+    ]
+    unanimous_reversal = bool(stratum_diffs) and len(reversed_strata) == len(stratum_diffs)
+    return {
+        "checked": True,
+        "contrast": f"{ga} - {gb}",
+        "pooled_diff": round(pooled_diff, 6),
+        "stratum_diffs": stratum_diffs,
+        "reversed_strata": reversed_strata,
+        "simpsons_paradox_alert": unanimous_reversal,
+    }
+
+
 def summarize_group(vals: list[float]) -> dict[str, Any]:
     n = len(vals)
     if n == 0:
@@ -72,6 +135,16 @@ def compare_two_groups(a: list[float], b: list[float], label_a: str = "A", label
     cohens_d = (diff / math.sqrt(sp2)) if sp2 > 0 else None
     j_corr = 1.0 - (3.0 / (4.0 * (na + nb - 2) - 1.0)) if (na + nb) > 2 else 1.0
     hedges_g = (cohens_d * j_corr) if cohens_d is not None else None
+    hedges_g_ci95 = None
+    if hedges_g is not None:
+        se_g = math.sqrt((na + nb) / (na * nb) + (hedges_g ** 2) / (2.0 * (na + nb)))
+        hedges_g_ci95 = [round(hedges_g - 1.96 * se_g, 6), round(hedges_g + 1.96 * se_g, 6)]
+    skew_a = sample_skewness(a)
+    skew_b = sample_skewness(b)
+    small_n_skewed = (min(na, nb) < 15) and (
+        (skew_a is not None and abs(skew_a) > 1.0) or (skew_b is not None and abs(skew_b) > 1.0)
+    )
+    recommended_test = "mann_whitney_u_or_permutation" if small_n_skewed else "welch_t_test"
 
     p_welch = None
     ci95 = None
@@ -102,26 +175,57 @@ def compare_two_groups(a: list[float], b: list[float], label_a: str = "A", label
         "p_mann_whitney": round(mw_p, 6) if mw_p is not None else None,
         "cohens_d": round(cohens_d, 6) if cohens_d is not None else None,
         "hedges_g": round(hedges_g, 6) if hedges_g is not None else None,
+        "hedges_g_ci95": hedges_g_ci95,
+        "skewness": {label_a: round(skew_a, 4) if skew_a is not None else None, label_b: round(skew_b, 4) if skew_b is not None else None},
+        "small_n_nonnormal_warning": small_n_skewed,
+        "recommended_test": recommended_test,
     })
     return out
 
 
-def analyze_csv(csv_path: Path, group_col: str, value_col: str) -> dict[str, Any]:
+def analyze_csv(
+    csv_path: Path,
+    group_col: str,
+    value_col: str,
+    unit_col: str | None = None,
+    stratum_col: str | None = None,
+) -> dict[str, Any]:
     groups: dict[str, list[float]] = {}
+    unit_groups: dict[str, set[str]] = {}
+    raw_rows: list[dict[str, str]] = []
     missing = 0
     with csv_path.open("r", encoding="utf-8-sig", errors="replace", newline="") as f:
         for row in csv.DictReader(f):
+            raw_rows.append(row)
             g = (row.get(group_col) or "").strip()
             raw = (row.get(value_col) or "").strip().replace("\u2212", "-")
             if not g or raw.lower() in {"", "na", "n/a", "nan", "null", "none", "nd"}:
                 missing += 1
                 continue
             try:
-                groups.setdefault(g, []).append(float(raw))
+                val = float(raw)
             except ValueError:
                 missing += 1
+                continue
+            groups.setdefault(g, []).append(val)
+            if unit_col:
+                uid = (row.get(unit_col) or "").strip()
+                if uid:
+                    unit_groups.setdefault(uid, set()).add(g)
     keys = sorted(groups.keys())
+    warnings: list[str] = []
     res: dict[str, Any] = {"missing_or_invalid_rows": missing, "groups": {k: summarize_group(groups[k]) for k in keys}}
+    if unit_col:
+        cross_group_units = sorted(uid for uid, gs in unit_groups.items() if len(gs) > 1)
+        repeated_detected = bool(cross_group_units)
+        res["paired_design_check"] = {
+            "unit_col": unit_col,
+            "cross_group_unit_count": len(cross_group_units),
+            "paired_design_detected": repeated_detected,
+            "sample_ids": cross_group_units[:5],
+        }
+        if repeated_detected:
+            warnings.append(f"paired_design_detected: {len(cross_group_units)} unit ID(s) appear in multiple groups; do not treat as independent samples")
     if len(keys) >= 2:
         pairs = []
         raw_ps = []
@@ -131,10 +235,20 @@ def analyze_csv(csv_path: Path, group_col: str, value_col: str) -> dict[str, Any
                 cmp["pair"] = f"{keys[i]} vs {keys[j]}"
                 pairs.append(cmp)
                 raw_ps.append(cmp.get("p_welch") if cmp.get("p_welch") is not None else 1.0)
+                if cmp.get("small_n_nonnormal_warning"):
+                    warnings.append(f"non_normal_small_n({cmp['pair']}): consider nonparametric/permutation sensitivity check")
         adj = bh_fdr(raw_ps)
         for cmp, q in zip(pairs, adj):
             cmp["p_bh_fdr"] = q
+        if len(pairs) > 1:
+            warnings.append(f"multiple_comparisons_warning: {len(pairs)} pairwise tests; report BH-FDR/Holm/Tukey adjusted p-values")
         res["pairwise"] = pairs
+    if stratum_col:
+        sp = check_simpsons_paradox(raw_rows, group_col, value_col, stratum_col)
+        res["simpsons_paradox_check"] = sp
+        if sp.get("simpsons_paradox_alert"):
+            warnings.append(f"simpsons_paradox_alert: pooled effect ({sp['pooled_diff']}) reverses sign vs all strata {sp['stratum_diffs']}")
+    res["warnings"] = warnings
     return res
 
 
@@ -143,6 +257,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("input_path", type=Path, help="CSV file or JSON with {'a': [...], 'b': [...]} / {'pvals': [...]}")
     parser.add_argument("--group-col", default="group")
     parser.add_argument("--value-col", default="value")
+    parser.add_argument("--unit-col", default=None, help="Optional unit/subject ID column to detect paired designs")
+    parser.add_argument("--stratum-col", default=None, help="Optional stratification column to detect Simpson's paradox")
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
     try:
@@ -155,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
                 if "pvals" in spec:
                     report["bh_fdr"] = bh_fdr([float(x) for x in spec["pvals"]])
         else:
-            report = analyze_csv(args.input_path, args.group_col, args.value_col)
+            report = analyze_csv(args.input_path, args.group_col, args.value_col, args.unit_col, args.stratum_col)
     except Exception as exc:
         print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False, indent=2), file=sys.stderr)
         return 1

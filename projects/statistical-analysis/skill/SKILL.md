@@ -12,9 +12,9 @@ description: Reproducible statistical analysis of CSV tables and read-only SQLit
 3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, then overwrite with verified calculations. Never rely on summaries or domain priors in place of reading actual tables.
 
 ## 1. Units, Data Hygiene & Read-Only DB Reconciliation
-- **Lock design before testing**: Fix analysis unit, repeated/clustered structure, stratification/blocks, exposure denominator, units, contrast direction (`B - A`), primary endpoint, sidedness, confidence level, and multiplicity family. Execute the specified protocol first; keep sensitivity checks separate — never choose tests by significance.
-- **Provenance & missingness**: Keep original IDs and row numbers. Never deduplicate by numeric value (distinct units can share identical readings). Distinguish duplicate imports, technical replicates (aggregate per unit first), independent units, and longitudinal follow-ups. Report per-metric flow: `raw -> valid -> deduplicated -> excluded/missing` (complete-case vs available-case). Never coerce missing codes (`NA`/`NULL`/blank) to `0`; verify legitimate zeros separately.
-- **SQLite is strictly read-only**: Inspect schema, keys, exact SQL, and row counts before/after joins (catch silent fan-out or dropped rows). When both CSV and SQLite exist, reconcile row counts and key values explicitly — never silently pick one.
+- **Lock design before testing**: Fix analysis unit, repeated/clustered structure, blocks, denominator, units, contrast direction (`B - A`), primary endpoint, sidedness, CI level, and multiplicity family. Execute the protocol first; never choose tests by significance.
+- **Provenance & missingness**: Keep IDs and row numbers; never deduplicate by numeric value. Separate duplicate imports, technical replicates (aggregate per unit first), independent units, and longitudinal follow-ups. Report `raw -> valid -> deduplicated -> excluded/missing`. Never coerce `NA`/`NULL`/blank to `0`.
+- **SQLite is strictly read-only**: Check schema, keys, SQL, and pre/post join row counts (catch fan-out or drops). Reconcile explicitly when both CSV and SQLite exist.
 
 ## 2. Method Selection & Estimation Decision Tree
 Report per-group `n`, mean, sample SD (`ddof=1`), median, Q1/Q3, min/max (or counts + explicit denominators for categorical outcomes):
@@ -32,4 +32,4 @@ Report per-group `n`, mean, sample SD (`ddof=1`), median, Q1/Q3, min/max (or cou
 ## 4. Independent Recomputation & Warn-First Audit
 Deterministic recomputation (Welch t/df, Cohen's d, Hedges' g, 95% CI, BH-FDR, optional SciPy exact p/Mann-Whitney): `python /skills/weekly-skill/scripts/verify_stats.py /input/data.csv --group-col group --value-col value --out /app/work/stats_check.json`.
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
-On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for invalid p/CI bounds, missing `n`/CI/effect, or omitted multiplicity/assumption notes). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for invalid p/CI bounds, missing `n`/CI/effect, or omitted multiplicity/assumption notes). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) and [EDGE_CASE_PLAYBOOK.md](references/EDGE_CASE_PLAYBOOK.md).
