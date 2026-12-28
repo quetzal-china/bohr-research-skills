@@ -30,3 +30,5 @@
   - `inspect_evidence_inputs.py` 准确区分全文算法论文、仅摘要节选、加密/损坏 PDF 与重复 DOI；
   - `audit_output.py` 在合规评价报告上返回 `PASS`（退出码 0），在负面故障注入测试中确定性拦截（退出码 1）：缺失 `output_contract` 字段、`case_id` 不符、非法 `NaN` 与 `TBD`/`TODO` 占位符，同时对无定位判断输出结构化 `warnings`。
 - **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：离线脚本核对定位存在性与门控路径，无法替代领域专家对深层方法学语义的最终判断。
+
+- **Round-4 对抗性加固验证（`tests/test_r4_5_adversarial.py`）**：`scripts/calibrate_quality.py` 新增致命缺陷（无对照/数据泄漏/终点切换）天花板降级校验、利益冲突/资助偏倚（`coi_bias_flags`）追踪及按可见性与关键缺口校准的不确定度分级（`narrow`/`moderate`/`wide`），并新增 `references/EDGE_CASE_PLAYBOOK.md`。

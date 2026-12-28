@@ -13,6 +13,7 @@ from typing import Any
 CRITICAL_DIMS = {"design", "sampling", "sample_size", "measurement", "statistics", "bias", "blinding", "allocation", "leakage"}
 HIGH_RATINGS = {"high", "strong", "supported", "a", "pass_high"}
 DEFECT_RATINGS = {"observed", "high_risk", "fatal", "critical_flaw", "fail", "flawed"}
+CEILING_FLAW_KEYWORDS = ("no_control", "leakage", "endpoint_switch", "post_hoc_endpoint", "p_hack", "unblinded_subjective")
 
 
 def _extract_studies(obj: Any) -> list[dict[str, Any]]:
@@ -34,6 +35,8 @@ def calibrate(data: Any) -> dict[str, Any]:
     dim_counts: dict[str, Counter[str]] = {}
     downgrade_violations: list[dict[str, Any]] = []
     abstract_only_penalties: list[str] = []
+    coi_bias_flags: list[dict[str, Any]] = []
+    uncertainty_bands: dict[str, str] = {}
 
     for idx, st in enumerate(studies):
         sid = str(st.get("id") or st.get("study_id") or st.get("paper_id") or st.get("title") or f"study_{idx + 1}")
@@ -74,10 +77,17 @@ def calibrate(data: Any) -> dict[str, Any]:
 
         crit_defects = [dk for dk, val, crit in dims_list if crit and val in DEFECT_RATINGS]
         crit_unknowns = [dk for dk, val, crit in dims_list if crit and val in {"unknown", "unclear", "unreported", "missing"}]
+        # Also detect explicit fatal/ceiling flaws (no control arm, data leakage, post-hoc endpoint switching)
+        raw_flaws = st.get("critical_flaws") or st.get("fatal_flaws") or []
+        if isinstance(raw_flaws, list):
+            for fl in raw_flaws:
+                fls = str(fl).strip().lower()
+                if fls and fls not in crit_defects:
+                    crit_defects.append(fls)
         for dk, val, _ in dims_list:
             dim_counts.setdefault(dk, Counter())[val] += 1
 
-        # 1. Critical-flaw downgrade gating check
+        # 1. Critical-flaw ceiling downgrade gating check
         if crit_defects and overall in HIGH_RATINGS:
             downgrade_violations.append({"study": sid, "overall": overall, "critical_defects": crit_defects, "reason": "critical_flaw_must_downgrade"})
             warnings.append(f"{sid}: overall rating '{overall}' violates critical-flaw downgrade gate (critical defects: {crit_defects})")
@@ -90,6 +100,20 @@ def calibrate(data: Any) -> dict[str, Any]:
             abstract_only_penalties.append(sid)
             warnings.append(f"{sid}: abstract-only study given hard defect(s) {crit_defects} — verify defect is explicit in abstract, not missing full-text")
 
+        # 3. Conflict-of-interest / funding bias tracking
+        coi = str(st.get("coi") or st.get("funding_bias") or st.get("conflict_of_interest") or "").strip().lower()
+        if coi in {"undisclosed", "missing", "industry_unmitigated", "sponsor_controlled", "high"}:
+            coi_bias_flags.append({"study": sid, "coi": coi})
+            warnings.append(f"{sid}: conflict-of-interest/funding bias flag '{coi}' — disclose in bias domain")
+
+        # 4. Calibrated uncertainty band
+        if vis_norm in {"abstract_only_pending", "unreadable_or_missing"} or len(crit_unknowns) >= 2:
+            uncertainty_bands[sid] = "wide"
+        elif crit_defects or crit_unknowns or coi_bias_flags and coi_bias_flags[-1]["study"] == sid:
+            uncertainty_bands[sid] = "moderate"
+        else:
+            uncertainty_bands[sid] = "narrow"
+
     return {
         "status": "ok" if not warnings else "warn",
         "summary": {
@@ -98,9 +122,12 @@ def calibrate(data: Any) -> dict[str, Any]:
             "overall_rating_breakdown": dict(overall_counts),
             "downgrade_violations": len(downgrade_violations),
             "abstract_only_hard_defect_warnings": len(abstract_only_penalties),
+            "coi_bias_flags": len(coi_bias_flags),
         },
         "dimension_summary": {k: dict(v) for k, v in dim_counts.items()},
         "downgrade_violations": downgrade_violations,
+        "coi_bias_flags": coi_bias_flags,
+        "uncertainty_bands": uncertainty_bands,
         "warnings": warnings,
     }
 
