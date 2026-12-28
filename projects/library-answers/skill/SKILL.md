@@ -29,4 +29,4 @@ description: Cross-document research knowledge-base QA with version lineage, ACL
 ## 4. Grounding Check & Warn-First Audit
 Optional claim-to-authorized-doc attribution check: `python /skills/weekly-skill/scripts/verify_grounding.py /app/work/grounding.json --out /app/work/grounded.json` (separates `supported`, `cross_doc_conflict`, `acl_restricted`, `missing_evidence`).
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
-On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for unlocated claims, restricted leaks, or version gaps). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+On exit code `1`, fix every item in `errors` and re-run until `0` (review `warnings` for unlocated claims, restricted leaks, or version gaps). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) and [EDGE_CASE_PLAYBOOK.md](references/EDGE_CASE_PLAYBOOK.md).

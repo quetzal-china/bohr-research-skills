@@ -69,6 +69,11 @@ def verify_grounding(claims: list[dict[str, Any]], documents: list[dict[str, Any
             status = "missing_evidence"
 
         counts[status] += 1
+        advisories: list[str] = []
+        if status == "acl_restricted" and c.get("answer_contains_value", True):
+            advisories.append("possible_acl_leak: withhold restricted snippet/value from public answer")
+        if status == "missing_evidence" and not c.get("abstained"):
+            advisories.append("should_abstain: no authorized evidence matched — mark insufficient_evidence")
         results.append({
             "id": cid,
             "status": status,
@@ -76,9 +81,11 @@ def verify_grounding(claims: list[dict[str, Any]], documents: list[dict[str, Any
             "restricted_hits": sorted(set(restricted_hits)),
             "quote_checked": bool(quote),
             "numeric_tokens_checked": sorted(nums)[:10],
+            "advisories": advisories,
         })
 
-    return {"claim_count": len(claims), "summary": counts, "results": results}
+    acl_leaks = sum(1 for r in results if any("acl_leak" in a for a in r["advisories"]))
+    return {"claim_count": len(claims), "summary": counts, "potential_acl_leaks": acl_leaks, "results": results}
 
 
 def main(argv: list[str] | None = None) -> int:
