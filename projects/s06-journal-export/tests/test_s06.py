@@ -507,3 +507,107 @@ def test_preflight_honesty_on_non_compliant_files(tmp_path: Path) -> None:
     assert pf_bad_eps["checks"]["fonts"]["pass"] is False
     assert pf_bad_eps["checks"]["min_line_width_pt"]["pass"] is False
     assert pf_bad_eps["all_pass"] is False
+
+
+EXTERNAL_LEGEND_PCOLORMESH_SRC = r"""\
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+def make_figure():
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.8))
+    x = np.linspace(0, 10, 60)
+    for idx, name in enumerate([
+        'Control Baseline Series A',
+        'High Temperature Annealed B',
+        'Surface Passivated Sample C',
+        'Composite Core-Shell D',
+    ]):
+        ax1.plot(x, np.sin(x + idx * 0.6) + idx * 0.4, lw=0.3, alpha=0.65, label=name)
+    ax1.set_xlabel('Reaction time (min)')
+    ax1.set_ylabel(r'Normalized signal ($\Delta I / I_0$)')
+    ax1.grid(True, lw=0.25, alpha=0.5)
+    ax1.legend(loc='upper center', bbox_to_anchor=(0.5, -0.22), ncol=4, fontsize=9, framealpha=0.75)
+
+    gx, gy = np.meshgrid(np.linspace(0, 1, 25), np.linspace(0, 1, 25))
+    gz = np.sin(3 * gx) * np.cos(3 * gy)
+    mesh = ax2.pcolormesh(gx, gy, gz, cmap='coolwarm', shading='auto', alpha=0.8)
+    cbar = fig.colorbar(mesh, ax=ax2, fraction=0.04, pad=0.04, label='Phase (rad)')
+    cbar.outline.set_linewidth(0.25)
+    ax2.set_xlabel('Position X (mm)')
+    ax2.set_ylabel('Position Y (mm)')
+    fig.suptitle('Wide Multi-Column External Legend and Pcolormesh with Narrow Colorbar')
+    fig.tight_layout()
+    return fig
+"""
+
+
+@pytest.mark.parametrize(
+    ("fmt", "fonts"),
+    [
+        ("PDF", "embed"),
+        ("PDF", "outline"),
+        ("EPS", "embed"),
+        ("EPS", "outline"),
+        ("TIFF", None),
+    ],
+)
+def test_external_multicolumn_legend_and_pcolormesh_single_column(
+    tmp_path: Path, fmt: str, fonts: str | None
+) -> None:
+    ext = {"PDF": "pdf", "EPS": "eps", "TIFF": "tif"}[fmt]
+    req = {
+        "journal": "Single-Column Stress Journal",
+        "file_name": f"ext_leg_{fmt.lower()}_{fonts or 'none'}.{ext}",
+        "format": fmt,
+        "width_mm": 85,
+        "max_height_mm": 220,
+        "dpi": 600 if fmt == "TIFF" else 300,
+        "color_mode": "RGB" if fmt == "TIFF" else None,
+        "compression": "LZW" if fmt == "TIFF" else None,
+        "transparency_allowed": False,
+        "fonts": fonts,
+        "min_line_width_pt": 0.5 if fmt in ("PDF", "EPS") else None,
+        "max_file_size_mb": 15,
+    }
+    req_p, scr_p, out_d = _write_case(tmp_path, f"extleg_{fmt}_{fonts}", req, EXTERNAL_LEGEND_PCOLORMESH_SRC)
+    art, _, pf = ea.export_artwork(req_p, scr_p, out_d)
+    assert pf["all_pass"] is True, json.dumps(pf, indent=2)
+    assert abs(pf["checks"]["width_mm"]["measured"] - 85.0) <= 0.5
+    assert pf["checks"]["height_mm"]["measured"] <= 220.0
+    if fmt == "PDF" and fonts == "embed":
+        doc = pymupdf.open(str(art))
+        txt = doc[0].get_text("text")
+        assert "Reaction time" in txt
+        assert "Control Baseline" in txt
+        doc.close()
+    elif fmt == "PDF" and fonts == "outline":
+        doc = pymupdf.open(str(art))
+        assert doc[0].get_fonts(full=True) == []
+        assert doc[0].get_text("text").strip() == ""
+        doc.close()
+
+
+def test_eps_large_bitmap_ps3_compression_fallback(tmp_path: Path) -> None:
+    """High-DPI heatmap in EPS exceeding tight max_file_size_mb triggers PS3 Flate/ASCII85 compression."""
+    req = {
+        "journal": "Compact EPS Journal",
+        "file_name": "compact_heatmap.eps",
+        "format": "EPS",
+        "width_mm": 170,
+        "max_height_mm": 220,
+        "dpi": 300,
+        "color_mode": None,
+        "compression": None,
+        "transparency_allowed": False,
+        "fonts": "embed",
+        "min_line_width_pt": 0.5,
+        "max_file_size_mb": 1.0,
+    }
+    req_p, scr_p, out_d = _write_case(tmp_path, "eps_compact", req, HEATMAP_RASTER_SRC)
+    art, _, pf = ea.export_artwork(req_p, scr_p, out_d)
+    assert pf["all_pass"] is True, json.dumps(pf, indent=2)
+    assert pf["checks"]["file_size_mb"]["measured"] <= 1.0
+    assert pf["checks"]["dpi"]["measured"] >= 300.0
+    eps_txt = art.read_bytes().decode("latin-1")
+    assert "/FlateDecode filter" in eps_txt

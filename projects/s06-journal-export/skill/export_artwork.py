@@ -16,6 +16,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import importlib.util
+import inspect
 import json
 import math
 import os
@@ -51,8 +52,17 @@ from matplotlib.path import Path as MplPath
 from matplotlib.textpath import TextToPath
 from matplotlib.transforms import Affine2D
 from PIL import Image
-from pypdf import PdfReader
-from pypdf.generic import ContentStream, DictionaryObject, IndirectObject
+
+try:
+    from pypdf import PdfReader
+    from pypdf.generic import ContentStream, DictionaryObject, IndirectObject
+    _HAS_PYPDF = True
+except ImportError:  # pragma: no cover
+    PdfReader = None  # type: ignore[assignment]
+    ContentStream = None  # type: ignore[assignment]
+    DictionaryObject = None  # type: ignore[assignment]
+    IndirectObject = None  # type: ignore[assignment]
+    _HAS_PYPDF = False
 
 try:
     import pymupdf  # PyMuPDF >= 1.24
@@ -64,6 +74,7 @@ PT_PER_INCH = 72.0
 BYTES_PER_MB = 1024 * 1024
 
 _TEXT2PATH = TextToPath()
+_T2P_PARAMS = set(inspect.signature(_TEXT2PATH.get_text_path).parameters)
 
 
 # ---------------------------------------------------------------------------
@@ -255,7 +266,7 @@ def _rebuild_legend_with_ncols(
     new_ncols: int,
 ) -> matplotlib.legend.Legend | None:
     """Recreate an axes/figure legend with fewer columns, preserving handles, labels, and styling."""
-    handles = list(getattr(leg, "legend_handles", []) or [])
+    handles = list(getattr(leg, "legend_handles", None) or getattr(leg, "legendHandles", None) or [])
     labels = [t.get_text() for t in leg.get_texts()]
     if not handles or len(handles) != len(labels):
         return None
@@ -288,9 +299,14 @@ def _rebuild_legend_with_ncols(
         if title_fs is not None:
             kwargs["title_fontsize"] = title_fs
     if bbox is not None:
-        kwargs["bbox_to_anchor"] = bbox
-        if bbox_transform is not None:
-            kwargs["bbox_transform"] = bbox_transform
+        if hasattr(bbox, "_bbox") and hasattr(bbox, "_transform"):
+            # Unwrap TransformedBbox so Legend.__init__ never double-transforms display coordinates
+            kwargs["bbox_to_anchor"] = bbox._bbox.frozen()
+            kwargs["bbox_transform"] = bbox._transform
+        else:
+            kwargs["bbox_to_anchor"] = bbox
+            if bbox_transform is not None:
+                kwargs["bbox_transform"] = bbox_transform
 
     fc = frame.get_facecolor() if frame is not None else None
     ec = frame.get_edgecolor() if frame is not None else None
@@ -385,6 +401,31 @@ def _reflow_overflowing_legends_and_texts(
             changed = True
             fig.canvas.draw()
             renderer = fig.canvas.get_renderer()
+
+        # If an external axes legend still sticks out past the left/right figure edges, nudge its x-anchor inward
+        if isinstance(parent, matplotlib.axes.Axes):
+            bta = getattr(leg, "_bbox_to_anchor", None)
+            inner_bb = getattr(bta, "_bbox", None)
+            if inner_bb is not None and hasattr(inner_bb, "x0"):
+                try:
+                    lbb = leg.get_window_extent(renderer=renderer)
+                    abb = parent.get_window_extent(renderer=renderer)
+                    if abb.width > 5.0 and lbb.width / dpi <= max_w_in + 0.02:
+                        dx_px = 0.0
+                        if lbb.x0 < pad_in * dpi:
+                            dx_px = pad_in * dpi - lbb.x0
+                        elif lbb.x1 > (target_w_in - pad_in) * dpi:
+                            dx_px = (target_w_in - pad_in) * dpi - lbb.x1
+                        if abs(dx_px) > 1.5:
+                            dx_ax = dx_px / abb.width
+                            arr = inner_bb.get_points().copy()
+                            arr[:, 0] += dx_ax
+                            inner_bb.set_points(arr)
+                            changed = True
+                            fig.canvas.draw()
+                            renderer = fig.canvas.get_renderer()
+                except Exception:
+                    pass
 
     # 2. Shrink or wrap individual titles/labels wider than the entire figure (or taller than height)
     fig.canvas.draw()
@@ -558,8 +599,11 @@ def fit_figure_to_target(
 
         # Iterative tight-bbox containment loop: guarantees zero clipping inside exact canvas
         max_expanded_h = (
-            min(max_h_in, target_h_in * 1.40) if max_h_in is not None else target_h_in * 1.40
+            min(max_h_in, target_h_in * 1.85) if max_h_in is not None else target_h_in * 1.85
         )
+
+        best_over = float("inf")
+        best_state: tuple[float, list[Any]] | None = None
 
         for iteration in range(14):
             tb = _measure_tight_bbox_in(fig)
@@ -570,6 +614,18 @@ def fit_figure_to_target(
             over_r = max(0.0, tb.x1 - (target_w_in - pad_in))
             over_b = max(0.0, pad_in - tb.y0)
             over_t = max(0.0, tb.y1 - (target_h_in - pad_in))
+            tot_over = over_l + over_r + over_b + over_t
+
+            vis_axes_now = [ax for ax in fig.axes if ax.get_visible()]
+            if tot_over < best_over and all(
+                0.0 <= ax.get_position(original=False).x0
+                and ax.get_position(original=False).x1 <= 1.0
+                and 0.0 <= ax.get_position(original=False).y0
+                and ax.get_position(original=False).y1 <= 1.0
+                for ax in vis_axes_now
+            ):
+                best_over = tot_over
+                best_state = (target_h_in, [ax.get_position(original=False).frozen() for ax in vis_axes_now])
 
             if max(over_l, over_r, over_b, over_t) <= 0.002:
                 break
@@ -602,7 +658,7 @@ def fit_figure_to_target(
             cur_w = max(ax_x1 - ax_x0, 1e-3)
             cur_h = max(ax_y1 - ax_y0, 1e-3)
 
-            damp = 1.05 if iteration < 5 else 0.90
+            damp = 0.95 if iteration < 5 else 0.80
             new_x0 = ax_x0 + over_l * damp
             new_x1 = ax_x1 - over_r * damp
             new_y0 = ax_y0 + over_b * damp
@@ -633,19 +689,28 @@ def fit_figure_to_target(
             )
             if need_font_shrink:
                 _scale_figure_typography(fig, 0.88, min_pt=4.5)
-                min_w = 0.38 * target_w_in
-                min_h = 0.38 * target_h_in
-                if new_x1 - new_x0 < min_w:
-                    mid = 0.5 * (new_x0 + new_x1)
-                    new_x0 = max(pad_in, mid - 0.5 * min_w)
-                    new_x1 = min(target_w_in - pad_in, mid + 0.5 * min_w)
-                if new_y1 - new_y0 < min_h:
-                    mid = 0.5 * (new_y0 + new_y1)
-                    new_y0 = max(pad_in, mid - 0.5 * min_h)
-                    new_y1 = min(target_h_in - pad_in, mid + 0.5 * min_h)
 
-            new_w = max(new_x1 - new_x0, 0.25 * target_w_in)
-            new_h = max(new_y1 - new_y0, 0.25 * target_h_in)
+            # Strictly bound the target axes union box inside [pad_in, target - pad_in]
+            # so axes can NEVER invert or drift outside the figure canvas.
+            min_w = 0.30 * target_w_in
+            min_h = 0.30 * target_h_in
+            avail_x0, avail_x1 = pad_in, target_w_in - pad_in
+            avail_y0, avail_y1 = pad_in, target_h_in - pad_in
+
+            new_x0 = max(avail_x0, min(new_x0, avail_x1 - min_w))
+            new_x1 = min(avail_x1, max(new_x1, avail_x0 + min_w))
+            if new_x1 - new_x0 < min_w:
+                mid = max(avail_x0 + 0.5 * min_w, min(avail_x1 - 0.5 * min_w, 0.5 * (new_x0 + new_x1)))
+                new_x0, new_x1 = mid - 0.5 * min_w, mid + 0.5 * min_w
+
+            new_y0 = max(avail_y0, min(new_y0, avail_y1 - min_h))
+            new_y1 = min(avail_y1, max(new_y1, avail_y0 + min_h))
+            if new_y1 - new_y0 < min_h:
+                mid = max(avail_y0 + 0.5 * min_h, min(avail_y1 - 0.5 * min_h, 0.5 * (new_y0 + new_y1)))
+                new_y0, new_y1 = mid - 0.5 * min_h, mid + 0.5 * min_h
+
+            new_w = max(new_x1 - new_x0, min_w)
+            new_h = max(new_y1 - new_y0, min_h)
             sx = new_w / cur_w
             sy = new_h / cur_h
 
@@ -664,7 +729,28 @@ def fit_figure_to_target(
                 ny0 = (new_y0 + (by0_in - ax_y0) * sy) / target_h_in
                 nw = (bw_in * sx) / target_w_in
                 nh = (bh_in * sy) / target_h_in
-                ax.set_position([nx0, ny0, max(nw, 0.01), max(nh, 0.01)])
+                nx0 = max(0.01, min(nx0, 0.98))
+                ny0 = max(0.01, min(ny0, 0.98))
+                nw = max(0.01, min(nw, 0.99 - nx0))
+                nh = max(0.01, min(nh, 0.99 - ny0))
+                ax.set_position([nx0, ny0, nw, nh])
+
+        # Restore best in-bounds layout if the final step had larger overflow
+        tb_end = _measure_tight_bbox_in(fig)
+        if tb_end is not None and best_state is not None:
+            end_over = (
+                max(0.0, pad_in - tb_end.x0)
+                + max(0.0, tb_end.x1 - (target_w_in - pad_in))
+                + max(0.0, pad_in - tb_end.y0)
+                + max(0.0, tb_end.y1 - (target_h_in - pad_in))
+            )
+            if end_over > best_over + 1e-3:
+                best_h, best_boxes = best_state
+                fig.set_size_inches(target_w_in, best_h, forward=True)
+                vis_axes_end = [ax for ax in fig.axes if ax.get_visible()]
+                if len(vis_axes_end) == len(best_boxes):
+                    for ax, bb_saved in zip(vis_axes_end, best_boxes):
+                        ax.set_position(bb_saved)
 
         # Freeze final layout so savefig never re-runs constrained/tight layout and undoes positioning
         try:
@@ -1076,11 +1162,12 @@ def _vector_export_hooks(
             return
         fontsize = prop.get_size_in_points()
         scale = fontsize / _TEXT2PATH.FONT_SCALE
-        features = mtext.get_fontfeatures() if mtext is not None else None
-        language = mtext.get_language() if mtext is not None else None
-        verts, codes = _TEXT2PATH.get_text_path(
-            prop, s, ismath=ismath, features=features, language=language
-        )
+        t2p_kwargs: dict[str, Any] = {"ismath": ismath}
+        if "features" in _T2P_PARAMS and mtext is not None and hasattr(mtext, "get_fontfeatures"):
+            t2p_kwargs["features"] = mtext.get_fontfeatures()
+        if "language" in _T2P_PARAMS and mtext is not None and hasattr(mtext, "get_language"):
+            t2p_kwargs["language"] = mtext.get_language()
+        verts, codes = _TEXT2PATH.get_text_path(prop, s, **t2p_kwargs)
         if len(verts) == 0:
             return
         path = MplPath(verts, codes)
@@ -1220,15 +1307,19 @@ def _vector_export_hooks(
         self, gc, master_transform, paths, all_transforms,
         offsets, offset_trans, facecolors, edgecolors,
         linewidths, linestyles, antialiaseds, urls,
-        offset_position, *, hatchcolors=None,
+        offset_position, **kwargs,
     ):
         fcs, ecs, lws = _sanitize_pc_arrays(facecolors, edgecolors, linewidths)
+        if no_transparency and "hatchcolors" in kwargs and kwargs["hatchcolors"] is not None:
+            hcs = np.asarray(kwargs["hatchcolors"], dtype=float)
+            if hcs.size:
+                kwargs["hatchcolors"] = _composite_rgba_array_on_white(hcs)
         snap, _ = _sanitize_gc_and_fill(gc, None, no_transparency, min_lw)
         try:
             return orig_pdf_draw_pc(
                 self, gc, master_transform, paths, all_transforms,
                 offsets, offset_trans, fcs, ecs, lws, linestyles,
-                antialiaseds, urls, offset_position, hatchcolors=hatchcolors,
+                antialiaseds, urls, offset_position, **kwargs,
             )
         finally:
             _restore_gc(gc, snap)
@@ -1283,15 +1374,19 @@ def _vector_export_hooks(
         self, gc, master_transform, paths, all_transforms,
         offsets, offset_trans, facecolors, edgecolors,
         linewidths, linestyles, antialiaseds, urls,
-        offset_position, *, hatchcolors=None,
+        offset_position, **kwargs,
     ):
         fcs, ecs, lws = _sanitize_pc_arrays(facecolors, edgecolors, linewidths)
+        if no_transparency and "hatchcolors" in kwargs and kwargs["hatchcolors"] is not None:
+            hcs = np.asarray(kwargs["hatchcolors"], dtype=float)
+            if hcs.size:
+                kwargs["hatchcolors"] = _composite_rgba_array_on_white(hcs)
         snap, _ = _sanitize_gc_and_fill(gc, None, no_transparency, min_lw)
         try:
             return orig_ps_draw_pc(
                 self, gc, master_transform, paths, all_transforms,
                 offsets, offset_trans, fcs, ecs, lws, linestyles,
-                antialiaseds, urls, offset_position, hatchcolors=hatchcolors,
+                antialiaseds, urls, offset_position, **kwargs,
             )
         finally:
             _restore_gc(gc, snap)
@@ -1477,7 +1572,7 @@ def _export_vector(fig: matplotlib.figure.Figure, out_path: Path, req: dict[str,
             if isinstance(cur, (int, float)) and cur < min_lw_f:
                 rc_overrides[key] = min_lw_f
 
-    def _do_save(compress_eps_img: bool) -> None:
+    def _do_save(compress_eps_img: bool, target_dpi: int) -> None:
         with matplotlib.rc_context(rc_overrides):
             with _vector_export_hooks(
                 outline_text=outline_text,
@@ -1490,7 +1585,7 @@ def _export_vector(fig: matplotlib.figure.Figure, out_path: Path, req: dict[str,
                     fig.savefig(
                         out_path,
                         format=fmt.lower(),
-                        dpi=save_dpi,
+                        dpi=target_dpi,
                         bbox_inches=None,
                         pad_inches=0.0,
                         facecolor="white",
@@ -1498,12 +1593,25 @@ def _export_vector(fig: matplotlib.figure.Figure, out_path: Path, req: dict[str,
                         transparent=False,
                     )
 
-    _do_save(compress_eps_img=False)
+    compress_flag = False
+    _do_save(compress_eps_img=compress_flag, target_dpi=save_dpi)
+
+    # Guard against narrow colorbar/bitmap integer truncation dipping below req_dpi
+    if req_dpi is not None:
+        probe = _inspect_pdf(out_path, req) if fmt == "PDF" else _inspect_eps(out_path, req)
+        dpi_entry = probe.get("dpi")
+        if dpi_entry and not dpi_entry.get("pass") and dpi_entry.get("measured"):
+            measured = float(dpi_entry["measured"])
+            if measured > 0.0:
+                boosted = min(2400, int(math.ceil(save_dpi * (float(req_dpi) / measured) * 1.10)) + 15)
+                if boosted > save_dpi:
+                    save_dpi = boosted
+                    _do_save(compress_eps_img=compress_flag, target_dpi=save_dpi)
 
     # If EPS contains large uncompressed hex bitmaps exceeding max_file_size_mb, re-export with
     # PostScript Level 3 lossless Flate + ASCII85 image compression.
     if fmt == "EPS" and max_mb is not None and out_path.stat().st_size / BYTES_PER_MB > float(max_mb):
-        _do_save(compress_eps_img=True)
+        _do_save(compress_eps_img=True, target_dpi=save_dpi)
 
 
 # ---------------------------------------------------------------------------
@@ -1829,6 +1937,46 @@ def _inspect_pdf_deep_objects(reader: PdfReader) -> dict[str, Any]:
     }
 
 
+def _inspect_pdf_deep_objects_pymupdf(file_path: Path) -> dict[str, Any]:
+    """Fallback deep PDF object scanner using PyMuPDF when pypdf is unavailable."""
+    fonts_info: list[dict[str, Any]] = []
+    transparency_issues: list[str] = []
+    doc = pymupdf.open(str(file_path))
+    try:
+        page = doc[0]
+        for f in page.get_fonts(full=True):
+            xref, ext, ftype, basefont = f[0], f[1], f[2], f[3]
+            embedded = (ftype.lower() == "type3") or (ext not in ("", "n/a"))
+            if not embedded and xref > 0:
+                obj_txt = doc.xref_object(xref, compressed=False)
+                embedded = any(k in obj_txt for k in ("/FontFile", "/FontFile2", "/FontFile3"))
+            fonts_info.append({
+                "subtype": str(ftype),
+                "basefont": str(basefont),
+                "embedded": embedded,
+            })
+        for xref in range(1, doc.xref_length()):
+            try:
+                obj_txt = doc.xref_object(xref, compressed=False)
+            except Exception:
+                continue
+            for m in re.finditer(r"/(ca|CA)\s+([0-9]*\.?[0-9]+)", obj_txt):
+                val = float(m.group(2))
+                if val < 1.0 - 1e-4:
+                    transparency_issues.append(f"xref {xref} /{m.group(1)}={val:.3g}")
+            if "/SMask" in obj_txt and "/SMask /None" not in obj_txt:
+                transparency_issues.append(f"xref {xref} /SMask")
+            if "/S /Transparency" in obj_txt:
+                transparency_issues.append(f"xref {xref} /Group /Transparency")
+    finally:
+        doc.close()
+    return {
+        "fonts": fonts_info,
+        "transparency_issues": transparency_issues,
+        "stroked_widths_pt": [],
+    }
+
+
 def _inspect_pdf(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
     checks: dict[str, Any] = {}
     actual_fmt = _detect_actual_format(file_path)
@@ -1874,8 +2022,11 @@ def _inspect_pdf(file_path: Path, req: dict[str, Any]) -> dict[str, Any]:
     finally:
         doc.close()
 
-    reader = PdfReader(str(file_path))
-    deep = _inspect_pdf_deep_objects(reader)
+    if _HAS_PYPDF:
+        reader = PdfReader(str(file_path))
+        deep = _inspect_pdf_deep_objects(reader)
+    else:
+        deep = _inspect_pdf_deep_objects_pymupdf(file_path)
     has_vector_drawings = len(drawings) > 0
 
     fonts_req = req.get("fonts")
@@ -2255,26 +2406,30 @@ def run_preflight(file_path: str | Path, req: dict[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 def _load_figure_from_script(script_path: Path) -> matplotlib.figure.Figure:
-    script_dir = str(script_path.parent.resolve())
+    script_abs = Path(script_path).resolve()
+    script_dir = str(script_abs.parent)
     prev_cwd = os.getcwd()
     inserted = False
+    mod_name = "_user_plot_module"
     if script_dir not in sys.path:
         sys.path.insert(0, script_dir)
         inserted = True
     try:
         os.chdir(script_dir)
-        spec = importlib.util.spec_from_file_location("_user_plot_module", str(script_path))
+        spec = importlib.util.spec_from_file_location(mod_name, str(script_abs))
         if spec is None or spec.loader is None:
-            raise RuntimeError(f"Cannot load plotting script: {script_path}")
+            raise RuntimeError(f"Cannot load plotting script: {script_abs}")
         mod = importlib.util.module_from_spec(spec)
+        sys.modules[mod_name] = mod
         spec.loader.exec_module(mod)
         if not hasattr(mod, "make_figure") or not callable(mod.make_figure):
-            raise RuntimeError(f"Plotting script {script_path} must define a callable make_figure()")
+            raise RuntimeError(f"Plotting script {script_abs} must define a callable make_figure()")
         fig = mod.make_figure()
         if not isinstance(fig, matplotlib.figure.Figure):
             raise TypeError(f"make_figure() must return a matplotlib.figure.Figure, got {type(fig).__name__}")
         return fig
     finally:
+        sys.modules.pop(mod_name, None)
         os.chdir(prev_cwd)
         if inserted and script_dir in sys.path:
             sys.path.remove(script_dir)
