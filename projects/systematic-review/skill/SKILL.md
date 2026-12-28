@@ -33,4 +33,4 @@ description: Execute a reproducible PRISMA-2020 systematic review with direct co
 - **四类论断严格分离**：`supported`（有原文锚点直接支撑）、`inference`（有界合理推断）、`conflict`（须同可比分组且 `>= 2` 项独立原始研究；条件不同归为异质性而非伪冲突）、`uncertain`（证据不足或待复核）。在 `uncertainty` 分列 `coverage`、`bias`、`gaps`。
 - **绝对红线**：不以领域标签补造数据；不把拟定检索方案 (`prospective`) 写成已完成检索 (`observed`)；不宣称本地快照代表全球文献完备性；不把转载旧表或同研究多报告重复计为独立研究；检索为空或材料缺失时如实标 `empty` / `missing_material`。
 
-完整失败模式核对表、PRISMA 守恒方程、可比性门控决策表与合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) 与 [references/templates.md](references/templates.md)。
+完整失败模式核对表、PRISMA 守恒方程、可比性门控决策表与合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) 与 [references/templates.md](references/templates.md)。可选 PRISMA 流程守恒与 RoB/GRADE 一致性检查：`python /skills/weekly-skill/scripts/verify_prisma.py /app/work/prisma.json --out /app/work/prisma_check.json`。
