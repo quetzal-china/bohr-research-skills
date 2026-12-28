@@ -1,2 +1,2 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/data-cleaning
+https://github.com/quetzal-china/bohr-research-skills/tree/4c3ae4eb12456ba8efc874617e971e0a61d24c7a/projects/data-cleaning
 SKILL.md
