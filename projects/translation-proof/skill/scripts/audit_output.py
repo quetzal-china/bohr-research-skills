@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-output contract and translation-fidelity auditor (stdlib-only, exit 1 on errors)."""
+"""Direct-output contract, bilingual glossary consistency & numeric/operator/ref fidelity auditor (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -21,13 +21,17 @@ TYPE_CHECK = {
 }
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
 BOUND_RE = re.compile(r"([<>≤≥]=?)\s*(\d+(?:\.\d+)?\s*%?)")
-UNIT_NUM_RE = re.compile(r"(\d+(?:\.\d+)?(?:e[-+]?\d+)?)\s*(μm|µm|um|mm|cm|nm|mV|V|ppm|ppb|%)", re.IGNORECASE)
+UNIT_NUM_RE = re.compile(r"(\d+(?:\.\d+)?(?:e[-+]?\d+)?)\s*(μm|µm|um|mm|cm|nm|mV|V|ppm|ppb|%|mg|mL|kPa|MPa|K|°C)", re.IGNORECASE)
+PM_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:±|\+/-)\s*(\d+(?:\.\d+)?)")
+PVAL_RE = re.compile(r"\bp\s*([=<>≤≥]=?)\s*(0?\.\d+(?:e[-+]?\d+)?|\d+(?:\.\d+)?e-\d+)", re.IGNORECASE)
+INTERVAL_RE = re.compile(r"\[\s*([-+]?\d+(?:\.\d+)?)\s*[,，]\s*([-+]?\d+(?:\.\d+)?)\s*\]")
+XREF_RE = re.compile(r"\b(?:Fig(?:ure)?\.?|Table|Eq(?:uation)?\.?)\s*\(?(\d+[A-Za-z]?)\)?", re.IGNORECASE)
+CITE_NUM_RE = re.compile(r"\[(\d+(?:\s*[-–,]\s*\d+)*)\]")
 
 
 def load_strict_json(path: Path) -> Any:
     def reject_const(token: str) -> Any:
         raise ValueError(f"Non-standard JSON constant not allowed: {token}")
-
     return json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_const)
 
 
@@ -90,16 +94,56 @@ def _norm_unit(u: str) -> str:
     return u.replace("µ", "μ").replace("um", "μm").lower()
 
 
-def _check_domain_translation(output: dict[str, Any], errors: list[str], warnings: list[str]) -> dict[str, Any]:
+def _extract_glossary_pairs(output: dict[str, Any], materials: Path | None) -> list[tuple[str, str]]:
+    pairs: list[tuple[str, str]] = []
+    def _ingest(obj: Any) -> None:
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if isinstance(v, str) and len(k.strip()) >= 2 and v.strip():
+                    pairs.append((k.strip(), v.strip()))
+        elif isinstance(obj, list):
+            for item in obj:
+                if not isinstance(item, dict):
+                    continue
+                src = str(item.get("source") or item.get("en") or item.get("term") or item.get("src") or "").strip()
+                tgt = str(item.get("target") or item.get("zh") or item.get("translation") or item.get("canonical_target") or "").strip()
+                if len(src) >= 2 and tgt:
+                    pairs.append((src, tgt))
+
+    _ingest(output.get("glossary") or output.get("terminology") or output.get("terms"))
+    if materials and materials.is_dir():
+        for p in sorted(materials.rglob("*")):
+            if p.is_file() and "glossary" in p.name.lower() and p.suffix.lower() == ".json":
+                try:
+                    _ingest(json.loads(p.read_text(encoding="utf-8-sig")))
+                except Exception:
+                    continue
+    # Deduplicate preserving order
+    seen: set[tuple[str, str]] = set()
+    uniq: list[tuple[str, str]] = []
+    for pair in pairs:
+        key = (pair[0].lower(), pair[1])
+        if key not in seen:
+            seen.add(key)
+            uniq.append(pair)
+    return uniq
+
+
+def _check_domain_translation(output: dict[str, Any], materials: Path | None, errors: list[str], warnings: list[str]) -> dict[str, Any]:
     blob = json.dumps(output, ensure_ascii=False)
     if PLACEHOLDER_RE.search(blob):
         errors.append("unresolved placeholder detected in output JSON")
 
+    glossary_pairs = _extract_glossary_pairs(output, materials)
     segs = output.get("segments") or output.get("pairs") or output.get("translations")
     dup_ids: list[str] = []
     unit_mismatches = 0
     bound_flips = 0
     empty_targets = 0
+    glossary_drifts = 0
+    pm_or_ci_mismatches = 0
+    xref_mismatches = 0
+
     if isinstance(segs, list):
         seen: set[str] = set()
         for idx, s in enumerate(segs):
@@ -117,12 +161,15 @@ def _check_domain_translation(output: dict[str, Any], errors: list[str], warning
                 empty_targets += 1
                 warnings.append(f"segment[{idx}] ({sid}): empty translation for non-empty source")
             if src and tgt:
+                # 1. Unit + number check
                 src_u = {(n, _norm_unit(u)) for n, u in UNIT_NUM_RE.findall(src)}
                 tgt_u = {(n, _norm_unit(u)) for n, u in UNIT_NUM_RE.findall(tgt)}
                 missing_u = sorted(src_u - tgt_u)
                 if missing_u:
                     unit_mismatches += len(missing_u)
                     warnings.append(f"segment[{idx}] ({sid}): source number+unit not matched verbatim in target: {missing_u[:5]}")
+
+                # 2. Inequality bound flip check
                 src_b = {(op, val.replace(" ", "")) for op, val in BOUND_RE.findall(src)}
                 tgt_b = {(op, val.replace(" ", "")) for op, val in BOUND_RE.findall(tgt)}
                 for op, val in src_b:
@@ -130,6 +177,47 @@ def _check_domain_translation(output: dict[str, Any], errors: list[str], warning
                     if opp and (opp, val) in tgt_b and (op, val) not in tgt_b:
                         bound_flips += 1
                         errors.append(f"segment[{idx}] ({sid}): inequality bound flipped ({op}{val} -> {opp}{val})")
+
+                # 3. Plus-minus (±), p-value, and interval order [a, b] fidelity (soft WARN)
+                src_pm = set(PM_RE.findall(src))
+                tgt_pm = set(PM_RE.findall(tgt))
+                if src_pm - tgt_pm:
+                    pm_or_ci_mismatches += len(src_pm - tgt_pm)
+                    warnings.append(f"segment[{idx}] ({sid}): ± uncertainty mismatch: missing {sorted(src_pm - tgt_pm)[:3]}")
+
+                src_pv = {(op, val.lower()) for op, val in PVAL_RE.findall(src)}
+                tgt_pv = {(op, val.lower()) for op, val in PVAL_RE.findall(tgt)}
+                if src_pv - tgt_pv:
+                    pm_or_ci_mismatches += len(src_pv - tgt_pv)
+                    warnings.append(f"segment[{idx}] ({sid}): p-value expression mismatch: missing {sorted(src_pv - tgt_pv)[:3]}")
+
+                src_iv = set(INTERVAL_RE.findall(src))
+                tgt_iv = set(INTERVAL_RE.findall(tgt))
+                for lo, hi in src_iv:
+                    if (lo, hi) not in tgt_iv and (hi, lo) in tgt_iv:
+                        pm_or_ci_mismatches += 1
+                        warnings.append(f"segment[{idx}] ({sid}): interval endpoints swapped ([{lo}, {hi}] -> [{hi}, {lo}])")
+
+                # 4. Figure / Table / Equation / numeric citation cross-reference continuity (soft WARN)
+                src_xref_nums = set(XREF_RE.findall(src))
+                if src_xref_nums:
+                    for num in sorted(src_xref_nums):
+                        if not re.search(rf"(?<!\d){re.escape(num)}(?!\d)", tgt):
+                            xref_mismatches += 1
+                            warnings.append(f"segment[{idx}] ({sid}): figure/table/equation number '{num}' missing from target")
+                src_cites = set(CITE_NUM_RE.findall(src))
+                tgt_cites = set(CITE_NUM_RE.findall(tgt))
+                if src_cites - tgt_cites:
+                    xref_mismatches += len(src_cites - tgt_cites)
+                    warnings.append(f"segment[{idx}] ({sid}): bracket citation(s) missing from target: {sorted(src_cites - tgt_cites)[:4]}")
+
+                # 5. Bilingual glossary consistency & terminology drift detector (soft WARN)
+                for g_src, g_tgt in glossary_pairs:
+                    pat = rf"(?<![A-Za-z0-9]){re.escape(g_src)}(?![A-Za-z0-9])"
+                    if re.search(pat, src, flags=re.IGNORECASE) and g_tgt not in tgt:
+                        glossary_drifts += 1
+                        warnings.append(f"segment[{idx}] ({sid}): glossary_drift for {g_src!r} — expected locked term {g_tgt!r}")
+
         if dup_ids:
             errors.append(f"duplicate segment IDs in output: {sorted(set(dup_ids))[:10]}")
 
@@ -141,10 +229,14 @@ def _check_domain_translation(output: dict[str, Any], errors: list[str], warning
 
     return {
         "segment_count": len(segs) if isinstance(segs, list) else 0,
+        "glossary_terms_checked": len(glossary_pairs),
+        "glossary_drift_count": glossary_drifts,
         "duplicate_ids": len(dup_ids),
         "empty_targets": empty_targets,
         "unit_mismatches": unit_mismatches,
         "bound_flips": bound_flips,
+        "pm_or_ci_mismatches": pm_or_ci_mismatches,
+        "xref_mismatches": xref_mismatches,
     }
 
 
@@ -163,7 +255,7 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         return {"status": "fail", "errors": [f"invalid strict JSON in {output_path}: {exc}"], "warnings": [], "metrics": {}}
 
     check_contract(case, output, errors)
-    metrics = _check_domain_translation(output, errors, warnings) if isinstance(output, dict) else {}
+    metrics = _check_domain_translation(output, materials, errors, warnings) if isinstance(output, dict) else {}
     return {
         "status": "pass" if not errors else "fail",
         "case_id": case.get("case_id"),

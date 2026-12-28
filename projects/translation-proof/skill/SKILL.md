@@ -26,4 +26,4 @@ description: Translate a specified research paper or passage into traceable bili
 Optional alignment & numeric/scope checker: `python /skills/weekly-skill/align.py input.json draft.json /app/work/aligned` (see [METHOD.md](METHOD.md)).
 Before finishing, run:
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
-On exit code `1`, fix contract drift, placeholders, dropped/duplicate segment IDs, mismatched numbers/units/inequalities, or missing terminology/review signals and re-run until `0`. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+On exit code `1`, fix contract drift, placeholders, duplicate segment IDs, or flipped inequalities (`<` vs `>`); review `warnings` for bilingual glossary drift, missing number+unit/`±`/`p`-value/swapped-interval `[a, b]` fidelity, or dropped Fig/Table/Eq/citation refs. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).

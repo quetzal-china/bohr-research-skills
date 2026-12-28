@@ -57,3 +57,31 @@ def test_audit_output_catches_bound_flip_dup_ids_and_unit_mismatch(tmp_path):
     assert any("inequality bound flipped" in e for e in rep["errors"])
     assert any("duplicate segment IDs" in e for e in rep["errors"])
     assert any("number+unit" in w for w in rep["warnings"])
+
+
+def test_r3_glossary_drift_pm_pvalue_swapped_interval_and_xref(tmp_path):
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({"case_id": "tr-r3", "output_contract": {"status": {"type": "string"}, "segments": {"type": "array"}}}), encoding="utf-8")
+    out = tmp_path / "out.json"
+    out.write_text(
+        json.dumps({
+            "case_id": "tr-r3",
+            "status": "ok",
+            "glossary": [{"en": "flux", "zh": "通量"}],
+            "segments": [{
+                "id": "s1",
+                "source": "The flux was 12.4 ± 0.8 (p = 0.003, CI [10, 15], Fig. 2 [7]).",
+                "zh": "该流量为 12.4 ± 0.9（p = 0.03，区间 [15, 10]，图 3 [8]）。",
+                "locator": "p.2",
+            }],
+        }),
+        encoding="utf-8",
+    )
+    r = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(out)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
+    rep = json.loads(r.stdout)
+    assert rep["metrics"]["glossary_drift_count"] == 1
+    assert rep["metrics"]["pm_or_ci_mismatches"] >= 3
+    assert rep["metrics"]["xref_mismatches"] >= 2
+    assert any("glossary_drift" in w for w in rep["warnings"])
+    assert any("interval endpoints swapped" in w for w in rep["warnings"])
