@@ -62,7 +62,31 @@ def test_r4_audit_output_warns_uncalibrated_high_severity_exit_zero(tmp_path):
         }),
         encoding="utf-8",
     )
-    proc = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(out)], capture_output=True, text=True)
+    proc = subprocess.run([sys.executable, "-B", str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(out)], capture_output=True, text=True)
     assert proc.returncode == 0, proc.stdout
     rep = json.loads(proc.stdout)
     assert any(w["code"] == "uncalibrated_high_severity" for w in rep["warnings"])
+
+
+def test_champ_inspect_manuscript_does_not_false_flag_subgroup_n_and_audit_blocks_placeholder(tmp_path):
+    mat = tmp_path / "materials"
+    mat.mkdir()
+    (mat / "clean.md").write_text(
+        "# Abstract\nWe enrolled total n = 120 patients in a randomized trial.\n"
+        "# Methods\nIn the control group (n = 60 patients) and treated arm (n = 60 patients), subgroup analysis (n = 30) was pre-registered.\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "inspect.json"
+    proc = subprocess.run([sys.executable, "-B", str(SCRIPTS / "inspect_manuscript.py"), "--materials", str(mat), "--out", str(out)], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    rep = json.loads(out.read_text(encoding="utf-8"))
+    assert rep["documents"][0]["structure"]["internal_numeric_discrepancies"] == []
+
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({"case_id": "ar-champ", "output_contract": {"status": "string"}}), encoding="utf-8")
+    res_p = tmp_path / "result.json"
+    res_p.write_text(json.dumps({"case_id": "ar-champ", "status": "ok", "notes": "TBD verify Table 2"}), encoding="utf-8")
+    proc2 = subprocess.run([sys.executable, "-B", str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(res_p)], capture_output=True, text=True)
+    assert proc2.returncode == 1
+    rep2 = json.loads(proc2.stdout)
+    assert any(e["code"] == "literal_placeholder" for e in rep2["fix_items"])

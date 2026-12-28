@@ -37,7 +37,8 @@ CONTROL_BASE_RE = re.compile(
     r"|(?:阴性对照|对照组|基线|安慰剂|消融|随机)",
     re.I,
 )
-SAMPLE_N_RE = re.compile(r"\b(?:total\s+)?[nN]\s*=\s*(\d{2,6})\b")
+SAMPLE_N_RE = re.compile(r"\b(?:total|overall|entire\s+cohort|full\s+cohort)\b[^.\n]{0,40}\b[nN]\s*=\s*(\d{2,6})\b|\b[nN]\s*=\s*(\d{2,6})\b[^.\n]{0,25}\b(?:in\s+total|total\s+patients|total\s+samples|overall\s+cohort)\b", re.I)
+SUBGROUP_EXCLUDE_RE = re.compile(r"\b(?:subgroup|subset|arm|control\s+group|placebo|treated|excluded|dropout|lost\s+to\s+follow)\b", re.I)
 NUM_STAT_RE = re.compile(r"(?:[−\-+]?\d+(?:[.,]\d+)?(?:\s*%|\s*±\s*\d+(?:\.\d+)?)|p\s*[<=>]\s*0?\.\d+|n\s*=\s*\d+|95%\s*CI)", re.I)
 TEXT_EXTS = {".txt", ".md", ".markdown", ".rst", ".tex", ".html", ".htm", ".xml", ".json", ".jsonl", ".csv", ".tsv"}
 
@@ -113,17 +114,19 @@ def _analyze_text(text: str) -> dict:
             subgroup_lines.append({"line": idx, "snippet": s[:140]})
         if CONTROL_BASE_RE.search(s) and len(control_lines) < 20:
             control_lines.append({"line": idx, "snippet": s[:140]})
-        if re.search(r"\b(?:total|overall|all|cohort|patients|samples)\b", s, re.I):
-            for m in SAMPLE_N_RE.finditer(s):
-                total_n_mentions.append({"line": idx, "n": int(m.group(1)), "snippet": s[:120]})
+        for m in SAMPLE_N_RE.finditer(s):
+            if not SUBGROUP_EXCLUDE_RE.search(m.group(0)):
+                n_val = int(m.group(1) or m.group(2))
+                total_n_mentions.append({"line": idx, "n": n_val, "snippet": s[:120]})
 
-    # Detect internal total-N numeric discrepancies across lines
+    # Detect explicit total/overall cohort N discrepancies (never trigger on subgroup/arm counts)
     internal_discrepancies: list[dict] = []
     distinct_total_ns = sorted({m["n"] for m in total_n_mentions})
     if len(distinct_total_ns) >= 2:
         internal_discrepancies.append({
             "kind": "conflicting_total_sample_size_n",
             "values": distinct_total_ns[:8],
+            "verify_note": "Verify same population, study version, and inclusion stage before reporting as contradiction.",
             "mentions": total_n_mentions[:6],
         })
 

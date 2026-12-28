@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -20,6 +21,7 @@ TYPE_MAP = {
 }
 QUOTE_KEYS = {"quote", "verbatim", "claim_quote", "evidence_quote", "excerpt", "source_quote", "original_quote"}
 TEXT_EXTS = {".txt", ".md", ".markdown", ".rst", ".tex", ".html", ".htm", ".xml", ".json", ".jsonl", ".csv", ".tsv"}
+PLACEHOLDER_RE = re.compile(r"(?:^|\b)(?:TODO|TBD|FIXME|PLACEHOLDER|XXX)(?:\b|$)|<\s*(?:fill|insert|todo)\b", re.I)
 
 
 def _strict_loads(text: str):
@@ -209,7 +211,20 @@ def audit_output(
                             f"Field '{name}'={val!r} not in {spec['enum']}.",
                             f"Choose one of {spec['enum']}.")
 
-    # 2. Verbatim quote verification using anchor.locate() (sign & digit-boundary safe!)
+    # 2. Placeholder scan (hard-FAIL) + verbatim quote verification (soft-WARN)
+    def _scan_placeholders(obj, path: str):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                _scan_placeholders(v, f"{path}.{k}")
+        elif isinstance(obj, list):
+            for idx, it in enumerate(obj):
+                _scan_placeholders(it, f"{path}[{idx}]")
+        elif isinstance(obj, str) and PLACEHOLDER_RE.search(obj):
+            add_err("literal_placeholder", path, f"Unresolved placeholder text detected: {obj[:60]!r}",
+                    "Replace placeholder with verified evidence or explicit pending/unchecked status.")
+
+    _scan_placeholders(result, "$")
+
     corpus, has_unreadable_pdf = _load_corpus_texts([d for d in (materials_dir, extracted_dir) if d is not None])
     quotes: list[dict] = []
     issues: list[dict] = []
