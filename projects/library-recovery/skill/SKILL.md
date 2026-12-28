@@ -30,6 +30,7 @@ description: 在授权目录落地科研资料库，按内容哈希与版本管�
 3. **一步契约与哈希自检（Direct-Output Auditor）**
    - 写入最终 `/app/output/result.json` 后运行确定性审计，校验契约、严格 JSON、零占位符、声称 SHA-256 与实际字节一致及交付文件真实存在；若退出码为 1，按 `fix_items` 一轮修复：
      ```sh
+     python /skills/weekly-skill/scripts/verify_recovery.py --source /input/materials --delivered /app/output --plan /app/output/result.json
      python /skills/weekly-skill/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input/materials [--delivered /app/output]
      ```
 
