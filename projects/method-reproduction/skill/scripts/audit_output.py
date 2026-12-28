@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract auditor for method-reproduction (stdlib-only)."""
+"""Warn-first direct-output contract & quantitative reproduction-delta auditor for method-reproduction."""
 
 from __future__ import annotations
 
@@ -20,12 +20,12 @@ TYPE_CHECK = {
     "null": lambda v: v is None,
 }
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
+DRIFT_CAUSE_TOKENS = ("seed", "hyperparam", "param", "version", "library", "env", "preprocess", "split", "bug", "underspecified", "种子", "参数", "版本", "环境", "预处理")
 
 
 def load_strict_json(path: Path) -> Any:
     def reject_const(token: str) -> Any:
         raise ValueError(f"Non-standard JSON constant not allowed: {token}")
-
     return json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_const)
 
 
@@ -84,7 +84,82 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
                     _check_schema(output[k], spec, f"output.{k}", errors)
 
 
+def _walk_dicts(obj: Any, path: str = "output"):
+    if isinstance(obj, dict):
+        yield path, obj
+        for k, v in obj.items():
+            yield from _walk_dicts(v, f"{path}.{k}")
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _walk_dicts(v, f"{path}[{i}]")
+
+
+def _num(val: Any) -> float | None:
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        return float(val)
+    return None
+
+
+def _audit_reproduction_deltas(output: dict[str, Any], warnings: list[str]) -> dict[str, Any]:
+    checked = 0
+    outside_tol = 0
+    arithmetic_mismatches = 0
+    unattributed_drifts = 0
+    computed_deltas: list[dict[str, Any]] = []
+
+    for path, d in _walk_dicts(output):
+        rep = _num(d.get("reported") if "reported" in d else d.get("paper_value") if "paper_value" in d else d.get("expected"))
+        obs = _num(d.get("reproduced") if "reproduced" in d else d.get("observed") if "observed" in d else d.get("actual"))
+        if rep is None or obs is None:
+            continue
+        checked += 1
+        abs_err = abs(obs - rep)
+        rel_err = abs_err / max(abs(rep), 1e-12)
+        atol = _num(d.get("atol") if "atol" in d else d.get("tolerance"))
+        rtol = _num(d.get("rtol") if "rtol" in d else d.get("rel_tolerance"))
+
+        # Check claimed abs_error / delta arithmetic consistency
+        claimed_delta = _num(d.get("abs_error") if "abs_error" in d else d.get("abs_diff"))
+        if claimed_delta is not None and abs(abs(claimed_delta) - abs_err) > max(1e-4, 0.02 * abs_err):
+            arithmetic_mismatches += 1
+            warnings.append(f"{path}: claimed abs_error={claimed_delta} disagrees with |{obs}-{rep}|={abs_err:.6g}")
+
+        # Tolerance classification check
+        within: bool | None = None
+        if atol is not None or rtol is not None:
+            tol_bound = (atol or 0.0) + (rtol or 0.0) * abs(rep)
+            within = abs_err <= tol_bound + 1e-12
+            claimed_pass = d.get("within_tolerance") if "within_tolerance" in d else d.get("pass")
+            if isinstance(claimed_pass, bool) and claimed_pass != within:
+                arithmetic_mismatches += 1
+                warnings.append(f"{path}: claimed within_tolerance={claimed_pass} conflicts with computed {within} (abs_err={abs_err:.6g}, bound={tol_bound:.6g})")
+            if not within:
+                outside_tol += 1
+                node_low = json.dumps(d, ensure_ascii=False).lower()
+                if not any(tok in node_low for tok in DRIFT_CAUSE_TOKENS):
+                    unattributed_drifts += 1
+                    warnings.append(f"{path}: out-of-tolerance delta ({abs_err:.6g}) lacks seed/hyperparam/env/preprocessing drift attribution")
+
+        computed_deltas.append({
+            "path": path,
+            "reported": rep,
+            "reproduced": obs,
+            "abs_error": round(abs_err, 6),
+            "rel_error": round(rel_err, 6),
+            "within_tolerance": within,
+        })
+
+    return {
+        "deltas_checked": checked,
+        "outside_tolerance_count": outside_tol,
+        "delta_arithmetic_mismatches": arithmetic_mismatches,
+        "unattributed_drifts": unattributed_drifts,
+        "computed_deltas": computed_deltas[:20],
+    }
+
+
 def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> dict[str, Any]:
+    _ = materials
     errors: list[str] = []
     warnings: list[str] = []
     try:
@@ -104,7 +179,7 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         errors.append("unresolved placeholder detected in result.json")
 
     low = blob.lower()
-    checks = {
+    checks: dict[str, Any] = {
         "has_environment_snapshot": any(t in low for t in ("python", "version", "env", "runtime", "环境", "版本")),
         "has_parameter_provenance": any(t in low for t in ("param", "seed", "default", "参数", "种子")),
         "has_tolerance_or_delta": any(t in low for t in ("tolerance", "delta", "diff", "error", "容差", "偏差", "差异")),
@@ -114,13 +189,14 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         if not ok:
             warnings.append(f"{k}: false (verify runtime snapshot, tolerances, and discrepancy attribution)")
 
+    delta_metrics = _audit_reproduction_deltas(output, warnings) if isinstance(output, dict) else {}
     return {
         "status": "pass" if not errors else "fail",
         "case_id": case.get("case_id"),
         "output": str(output_path),
         "errors": errors,
         "warnings": warnings,
-        "metrics": checks,
+        "metrics": {**checks, **delta_metrics},
     }
 
 
