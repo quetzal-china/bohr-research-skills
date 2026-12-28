@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-output contract, LaTeX source/log & PDF auditor (stdlib-only, exit 1 on errors)."""
+"""Direct-output contract, LaTeX math/env/CJK preflight, multi-pass log & PDF auditor (stdlib-first)."""
 
 from __future__ import annotations
 
@@ -25,16 +25,20 @@ REF_RE = re.compile(r"\\(?:eq|page|auto|c|C)?ref\{([^}]+)\}")
 CITE_RE = re.compile(r"\\(?:cite|citep|citet|parencite|textcite)(?:\[[^\]]*\])*\{([^}]+)\}")
 BIB_KEY_RE = re.compile(r"@\w+\s*\{\s*([^,\s]+)\s*,")
 BIBITEM_RE = re.compile(r"\\bibitem(?:\[[^\]]*\])?\{([^}]+)\}")
+ENV_RE = re.compile(r"\\(begin|end)\{([^}]+)\}")
+CJK_PKG_RE = re.compile(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*(?:xeCJK|ctex|fontspec|unicode-math)[^}]*\}")
+CJK_CHAR_RE = re.compile(r"[\u4e00-\u9fff]")
 OVERFULL_RE = re.compile(r"Overfull \\[hv]box \([^\)]+\)")
 LOG_ERR_RE = re.compile(r"^! .*|LaTeX Error:.*|Emergency stop\.|Undefined control sequence\.", re.MULTILINE)
 UNDEF_REF_LOG_RE = re.compile(r"Reference `([^']+)' on page \d+ undefined|Citation `([^']+)' on page \d+ undefined")
-RERUN_LOG_RE = re.compile(r"Rerun to get (?:cross-references|citations|the outlines) right|Label\(s\) may have changed", re.IGNORECASE)
+RERUN_LOG_RE = re.compile(r"Rerun to get (?:cross-references|citations|the outlines) right|Label\(s\) may have changed|Please \(re\)run Biber", re.IGNORECASE)
+MISSING_FILE_LOG_RE = re.compile(r"File `([^']+)' not found|Unable to load picture or PDF file '([^']+)'")
+FONT_WARN_LOG_RE = re.compile(r"Font shape `[^']+' undefined|Missing character: There is no .* in font")
 
 
 def load_strict_json(path: Path) -> Any:
     def reject_const(token: str) -> Any:
         raise ValueError(f"Non-standard JSON constant not allowed: {token}")
-
     return json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_const)
 
 
@@ -93,6 +97,57 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
                     _check_schema(output[k], spec, f"output.{k}", errors)
 
 
+def _check_math_and_env_balance(clean_tex: str, rel_name: str, warnings: list[str]) -> int:
+    issues = 0
+    # Strip verbatim/lstlisting blocks before checking delimiters
+    scrubbed = re.sub(r"\\begin\{(verbatim|lstlisting|minted)\}.*?\\end\{\1\}", "", clean_tex, flags=re.S)
+    # 1. Environment stack balance
+    stack: list[str] = []
+    for kind, env in ENV_RE.findall(scrubbed):
+        if kind == "begin":
+            stack.append(env)
+        else:
+            if not stack:
+                issues += 1
+                warnings.append(f"{rel_name}: unmatched \\end{{{env}}} without \\begin")
+            elif stack[-1] != env:
+                issues += 1
+                warnings.append(f"{rel_name}: mismatched environment \\begin{{{stack[-1]}}} closed by \\end{{{env}}}")
+                if env in stack:
+                    while stack and stack[-1] != env:
+                        stack.pop()
+                    if stack:
+                        stack.pop()
+            else:
+                stack.pop()
+    for unclosed in stack[:4]:
+        issues += 1
+        warnings.append(f"{rel_name}: unclosed environment \\begin{{{unclosed}}}")
+
+    # 2. Math delimiter balance: \[ vs \], \( vs \), $$ pairs, single unescaped $ pairs
+    no_esc = scrubbed.replace(r"\$", "  ")
+    n_disp_open = len(re.findall(r"(?<!\\)\\\[", no_esc))
+    n_disp_close = len(re.findall(r"(?<!\\)\\\]", no_esc))
+    if n_disp_open != n_disp_close:
+        issues += 1
+        warnings.append(f"{rel_name}: unbalanced display math delimiters \\[ ({n_disp_open}) vs \\] ({n_disp_close})")
+    n_in_open = len(re.findall(r"(?<!\\)\\\(", no_esc))
+    n_in_close = len(re.findall(r"(?<!\\)\\\)", no_esc))
+    if n_in_open != n_in_close:
+        issues += 1
+        warnings.append(f"{rel_name}: unbalanced inline math delimiters \\( ({n_in_open}) vs \\) ({n_in_close})")
+    no_dd = re.sub(r"\$\$", "", no_esc)
+    dd_count = len(re.findall(r"\$\$", no_esc))
+    if dd_count % 2 != 0:
+        issues += 1
+        warnings.append(f"{rel_name}: odd number of $$ math delimiters ({dd_count})")
+    single_dollar = no_dd.count("$")
+    if single_dollar % 2 != 0:
+        issues += 1
+        warnings.append(f"{rel_name}: odd number of unescaped $ inline math delimiters ({single_dollar})")
+    return issues
+
+
 def audit_tex_dir(tex_dir: Path, errors: list[str], warnings: list[str]) -> dict[str, Any]:
     if not tex_dir.is_dir():
         errors.append(f"tex-dir missing: {tex_dir}")
@@ -101,14 +156,19 @@ def audit_tex_dir(tex_dir: Path, errors: list[str], warnings: list[str]) -> dict
     refs: list[str] = []
     cites: list[str] = []
     bib_keys: list[str] = []
+    math_env_issues = 0
+    needs_xelatex = False
     tex_files = sorted(tex_dir.rglob("*.tex"))
     bib_files = sorted(tex_dir.rglob("*.bib"))
     for p in tex_files:
+        rel = str(p.relative_to(tex_dir))
         txt = p.read_text(encoding="utf-8", errors="replace")
-        # Strip line comments cleanly (ignoring escaped \%)
         clean = "\n".join(re.sub(r"(?<!\\)%.*$", "", line) for line in txt.splitlines())
         if PLACEHOLDER_RE.search(clean):
-            errors.append(f"{p.relative_to(tex_dir)}: unresolved placeholder found in TeX source")
+            errors.append(f"{rel}: unresolved placeholder found in TeX source")
+        if CJK_PKG_RE.search(clean) or CJK_CHAR_RE.search(clean):
+            needs_xelatex = True
+        math_env_issues += _check_math_and_env_balance(clean, rel, warnings)
         labels.extend(LABEL_RE.findall(clean))
         refs.extend(REF_RE.findall(clean))
         cites.extend(k.strip() for grp in CITE_RE.findall(clean) for k in grp.split(",") if k.strip())
@@ -127,13 +187,15 @@ def audit_tex_dir(tex_dir: Path, errors: list[str], warnings: list[str]) -> dict
     return {
         "tex_files": len(tex_files),
         "bib_files": len(bib_files),
+        "recommended_engine": "xelatex" if needs_xelatex else "pdflatex",
+        "math_env_issues": math_env_issues,
         "undefined_refs": len(missing_refs),
         "undefined_cites": len(missing_cites),
         "duplicate_labels": len(dup_labels),
     }
 
 
-def audit_log(log_path: Path, errors: list[str], warnings: list[str]) -> dict[str, Any]:
+def audit_log(log_path: Path, recommended_engine: str | None, errors: list[str], warnings: list[str]) -> dict[str, Any]:
     if not log_path.exists():
         errors.append(f"compile log missing: {log_path}")
         return {}
@@ -141,16 +203,40 @@ def audit_log(log_path: Path, errors: list[str], warnings: list[str]) -> dict[st
     fatal = [m.group(0).strip() for m in LOG_ERR_RE.finditer(txt)]
     undefs = [m.group(1) or m.group(2) for m in UNDEF_REF_LOG_RE.finditer(txt)]
     overfull = OVERFULL_RE.findall(txt)
+    missing_files = [m.group(1) or m.group(2) for m in MISSING_FILE_LOG_RE.finditer(txt)]
+    font_warns = FONT_WARN_LOG_RE.findall(txt)
     needs_rerun = bool(RERUN_LOG_RE.search(txt))
+
+    # Detect actual TeX engine banner and flag CJK/fontspec mismatch
+    used_engine = "unknown"
+    if "This is XeTeX" in txt:
+        used_engine = "xelatex"
+    elif "This is Lua" in txt:
+        used_engine = "lualatex"
+    elif "This is pdfTeX" in txt:
+        used_engine = "pdflatex"
+    if recommended_engine == "xelatex" and used_engine == "pdflatex":
+        warnings.append("engine_mismatch: TeX source uses CJK/fontspec but log shows pdfTeX — recompile with xelatex/lualatex")
+
     if fatal:
         errors.append(f"fatal LaTeX log error(s): {fatal[:6]}")
     if undefs:
         errors.append(f"log reports undefined reference/citation(s): {sorted(set(undefs))[:8]}")
+    if missing_files:
+        warnings.append(f"missing_assets_in_log: {sorted(set(missing_files))[:6]}")
+    if font_warns:
+        warnings.append(f"font_warnings_in_log: {len(font_warns)} warning(s)")
     if needs_rerun:
-        warnings.append("log_requests_rerun: run an extra TeX pass so refs/citations converge")
+        warnings.append("log_requests_rerun: run an extra TeX/BibTeX/Biber pass so refs/citations converge")
     if overfull:
         warnings.append(f"overfull_boxes: {len(overfull)} overfull box warning(s) — check table/margin clipping ({overfull[:3]})")
-    return {"log_errors": len(fatal), "log_undefs": len(undefs), "overfull_boxes": len(overfull), "needs_rerun": needs_rerun}
+    return {
+        "used_engine": used_engine,
+        "log_errors": len(fatal),
+        "log_undefs": len(undefs),
+        "overfull_boxes": len(overfull),
+        "needs_rerun": needs_rerun,
+    }
 
 
 def audit(case_path: Path, output_path: Path, tex_dir: Path | None = None, log_path: Path | None = None, pdf_path: Path | None = None) -> dict[str, Any]:
@@ -175,7 +261,7 @@ def audit(case_path: Path, output_path: Path, tex_dir: Path | None = None, log_p
     if tex_dir is not None:
         metrics.update(audit_tex_dir(tex_dir, errors, warnings))
     if log_path is not None:
-        metrics.update(audit_log(log_path, errors, warnings))
+        metrics.update(audit_log(log_path, metrics.get("recommended_engine"), errors, warnings))
     if pdf_path is not None:
         if not pdf_path.exists():
             errors.append(f"compiled PDF missing: {pdf_path}")
@@ -187,6 +273,18 @@ def audit(case_path: Path, output_path: Path, tex_dir: Path | None = None, log_p
                 metrics["pdf_verified"] = False
             else:
                 metrics["pdf_verified"] = True
+                try:
+                    import pymupdf  # type: ignore
+                    doc = pymupdf.open(str(pdf_path))
+                    try:
+                        metrics["pdf_pages"] = len(doc)
+                        pdf_txt = "\n".join(pg.get_text("text") for pg in doc)
+                        if "??" in pdf_txt:
+                            warnings.append("pdf_contains_question_marks: unresolved '??' reference/citation rendered in PDF text")
+                    finally:
+                        doc.close()
+                except Exception:
+                    pass
 
     return {
         "status": "pass" if not errors else "fail",

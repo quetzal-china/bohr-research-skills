@@ -69,3 +69,32 @@ def test_audit_output_checks_tex_log_and_comments(tmp_path):
     assert any("fatal LaTeX log" in e for e in rep["errors"])
     assert any("overfull_boxes" in w for w in rep["warnings"])
     assert any("log_requests_rerun" in w for w in rep["warnings"])
+
+
+def test_r3_math_env_balance_and_cjk_engine_mismatch(tmp_path):
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({"case_id": "lx-r3", "output_contract": {"status": {"type": "string"}}}), encoding="utf-8")
+    res = tmp_path / "result.json"
+    res.write_text(json.dumps({"case_id": "lx-r3", "status": "ok"}), encoding="utf-8")
+    tdir = tmp_path / "tex"
+    tdir.mkdir()
+    (tdir / "main.tex").write_text(
+        "\\documentclass{article}\n\\usepackage{xeCJK}\n\\begin{document}\n"
+        "中文内容 $x + y\n\\begin{equation}\nE=mc^2\n\\end{align}\n\\end{document}\n",
+        encoding="utf-8",
+    )
+    log_p = tmp_path / "main.log"
+    log_p.write_text("This is pdfTeX, Version 3.14159265\nOutput written on main.pdf (1 page).\n", encoding="utf-8")
+
+    r = subprocess.run(
+        [sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(res), "--tex-dir", str(tdir), "--log", str(log_p)],
+        capture_output=True, text=True,
+    )
+    assert r.returncode == 0, r.stdout
+    rep = json.loads(r.stdout)
+    assert rep["metrics"]["recommended_engine"] == "xelatex"
+    assert rep["metrics"]["used_engine"] == "pdflatex"
+    assert rep["metrics"]["math_env_issues"] >= 2
+    assert any("engine_mismatch" in w for w in rep["warnings"])
+    assert any("mismatched environment" in w for w in rep["warnings"])
+    assert any("unescaped $" in w for w in rep["warnings"])
