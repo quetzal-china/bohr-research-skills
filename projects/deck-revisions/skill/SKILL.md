@@ -32,4 +32,4 @@ description: Create or surgically revise editable PowerPoint (.pptx) academic pr
 Optional surgical XML editor: `python /skills/weekly-skill/revise.py scan <in.pptx>` / `edit <in.pptx> <plan.json> <out_dir>` (see [METHOD.md](METHOD.md)).
 Before finishing, run:
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input --pptx /app/output/<deck.pptx> [--pdf /app/output/<preview.pdf>]`
-On exit code `1`, fix contract drift, placeholders, missing `.pptx`/preview gaps, XML text overflow/empty-slide risks, or stale hashes and re-run until `0`. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+On exit code `1`, fix contract drift, placeholders, or missing/broken `.pptx`/`.pdf`; also review `warnings` for EMU text-box overflow, chart/table numeric drift vs `--materials`, duplicate slide-copied notes, or missing change-log provenance. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).

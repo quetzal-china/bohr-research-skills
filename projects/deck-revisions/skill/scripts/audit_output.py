@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Direct-output contract, PPTX geometry/overflow, and render auditor (stdlib-only)."""
+"""Direct-output contract, PPTX EMU overflow, chart/table fidelity, notes & PDF auditor (stdlib-only)."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -22,16 +23,18 @@ TYPE_CHECK = {
     "null": lambda v: v is None,
 }
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
+NUM_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])[-+]?\d+(?:\.\d+)?%?(?![A-Za-z0-9_])")
 NS = {
     "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
     "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+    "c": "http://schemas.openxmlformats.org/drawingml/2006/chart",
 }
+EMU_PER_PT = 12700.0
 
 
 def load_strict_json(path: Path) -> Any:
     def reject_const(token: str) -> Any:
         raise ValueError(f"Non-standard JSON constant not allowed: {token}")
-
     return json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_const)
 
 
@@ -90,8 +93,61 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
                     _check_schema(output[k], spec, f"output.{k}", errors)
 
 
-def audit_pptx(pptx_path: Path, errors: list[str], warnings: list[str]) -> dict[str, Any]:
-    metrics: dict[str, Any] = {"slides": 0, "off_canvas_shapes": 0, "dense_slides": 0, "placeholder_slides": 0}
+def _estimate_shape_text_overflow(sp: ET.Element, box_w_emu: int, box_h_emu: int) -> tuple[bool, float]:
+    """Estimate whether paragraphs in <p:sp> overflow box height (EMU geometry heuristic)."""
+    if box_w_emu <= 0 or box_h_emu <= 0:
+        return False, 0.0
+    box_w_pt = max(box_w_emu / EMU_PER_PT, 12.0)
+    box_h_pt = max(box_h_emu / EMU_PER_PT, 8.0)
+    paras = sp.findall(".//a:p", NS)
+    if not paras:
+        return False, 0.0
+    total_h_pt = 0.0
+    for p in paras:
+        runs = p.findall("a:r", NS)
+        p_text = "".join((r.findtext("a:t", default="", namespaces=NS) or "") for r in runs)
+        if not p_text.strip():
+            continue
+        sizes = []
+        for r in runs:
+            rpr = r.find("a:rPr", NS)
+            if rpr is not None and rpr.attrib.get("sz", "").isdigit():
+                sizes.append(int(rpr.attrib["sz"]) / 100.0)
+        fs_pt = max(sizes) if sizes else 18.0
+        # Account for CJK full-width vs Latin half-width glyphs
+        eff_width_pt = sum((fs_pt * 1.02 if ord(ch) > 127 else fs_pt * 0.54) for ch in p_text)
+        lines = max(1, math.ceil(eff_width_pt / max(box_w_pt - 8.0, fs_pt)))
+        total_h_pt += lines * fs_pt * 1.28 + 3.0
+    ratio = total_h_pt / box_h_pt
+    return ratio > 1.25, round(ratio, 2)
+
+
+def _collect_material_numbers(materials: Path) -> set[str]:
+    nums: set[str] = set()
+    for p in sorted(materials.rglob("*")):
+        if not p.is_file() or p.suffix.lower() not in {".csv", ".tsv", ".json", ".jsonl", ".md", ".txt", ".tex"}:
+            continue
+        try:
+            txt = p.read_text(encoding="utf-8-sig", errors="ignore")
+            nums.update(NUM_TOKEN_RE.findall(txt))
+        except Exception:
+            continue
+    return nums
+
+
+def audit_pptx(pptx_path: Path, materials: Path | None, errors: list[str], warnings: list[str]) -> dict[str, Any]:
+    metrics: dict[str, Any] = {
+        "slides": 0,
+        "notes_slides": 0,
+        "charts": 0,
+        "tables": 0,
+        "off_canvas_shapes": 0,
+        "text_overflow_boxes": 0,
+        "dense_slides": 0,
+        "placeholder_slides": 0,
+        "duplicate_notes_slides": 0,
+        "unmatched_table_chart_numbers": 0,
+    }
     if not pptx_path.exists():
         errors.append(f"pptx file missing: {pptx_path}")
         return metrics
@@ -100,6 +156,10 @@ def audit_pptx(pptx_path: Path, errors: list[str], warnings: list[str]) -> dict[
     except Exception as exc:
         errors.append(f"corrupt pptx archive {pptx_path}: {exc}")
         return metrics
+
+    source_nums = _collect_material_numbers(materials) if (materials and materials.is_dir()) else set()
+    deck_table_chart_nums: set[str] = set()
+
     with zf:
         names = set(zf.namelist())
         if "ppt/presentation.xml" not in names:
@@ -110,20 +170,34 @@ def audit_pptx(pptx_path: Path, errors: list[str], warnings: list[str]) -> dict[
         cx_max = int(sz.attrib.get("cx", 0)) if sz is not None else 0
         cy_max = int(sz.attrib.get("cy", 0)) if sz is not None else 0
         slides = sorted(n for n in names if n.startswith("ppt/slides/slide") and n.endswith(".xml"))
+        notes = sorted(n for n in names if n.startswith("ppt/notesSlides/notesSlide") and n.endswith(".xml"))
+        charts = sorted(n for n in names if n.startswith("ppt/charts/chart") and n.endswith(".xml"))
         metrics["slides"] = len(slides)
+        metrics["notes_slides"] = len(notes)
+        metrics["charts"] = len(charts)
         if not slides:
             errors.append(f"{pptx_path}: contains zero slides")
+
+        slide_texts: dict[str, str] = {}
         for sname in slides:
             root = ET.fromstring(zf.read(sname))
             texts = [el.text for el in root.iter() if el.tag.endswith("}t") and el.text]
             joined = " ".join(texts)
+            slide_texts[sname] = joined
             if PLACEHOLDER_RE.search(joined):
                 metrics["placeholder_slides"] += 1
                 errors.append(f"{sname}: unresolved placeholder text found")
             if len(joined) > 1200:
                 metrics["dense_slides"] += 1
                 warnings.append(f"{sname}: high text density ({len(joined)} chars) — check visual overflow/clutter")
-            # Check explicit shape bounds against slide canvas (1% tolerance)
+
+            # Extract embedded table numeric cells
+            tbls = root.findall(".//a:tbl", NS)
+            metrics["tables"] += len(tbls)
+            for tbl in tbls:
+                t_txt = " ".join(el.text for el in tbl.iter() if el.tag.endswith("}t") and el.text)
+                deck_table_chart_nums.update(n for n in NUM_TOKEN_RE.findall(t_txt) if len(n.strip("-%")) >= 2)
+
             if cx_max > 0 and cy_max > 0:
                 for sp in root.findall(".//p:sp", NS):
                     xfrm = sp.find(".//a:xfrm", NS)
@@ -141,10 +215,50 @@ def audit_pptx(pptx_path: Path, errors: list[str], warnings: list[str]) -> dict[
                     if x < -cx_max * 0.01 or y < -cy_max * 0.01 or x + w > cx_max * 1.02 or y + h > cy_max * 1.02:
                         metrics["off_canvas_shapes"] += 1
                         warnings.append(f"{sname}: shape extends outside slide canvas ({x}+{w}>{cx_max} or {y}+{h}>{cy_max})")
+                    over, ratio = _estimate_shape_text_overflow(sp, w, h)
+                    if over:
+                        metrics["text_overflow_boxes"] += 1
+                        warnings.append(f"{sname}: estimated text-box vertical overflow (est/box={ratio:.2f}x) — shorten bullets or expand box")
+
+        # Extract embedded chart numeric values
+        for cname in charts:
+            try:
+                croot = ET.fromstring(zf.read(cname))
+                for val_el in croot.findall(".//c:v", NS):
+                    if val_el.text and NUM_TOKEN_RE.fullmatch(val_el.text.strip()):
+                        tok = val_el.text.strip()
+                        if len(tok.strip("-%")) >= 2:
+                            deck_table_chart_nums.add(tok)
+            except Exception:
+                continue
+
+        # Audit speaker notes completeness & slide-copy duplication
+        if slides and len(notes) < len(slides):
+            warnings.append(f"notes_coverage_partial: {len(notes)} notes slide(s) for {len(slides)} slide(s)")
+        for nname in notes:
+            try:
+                nroot = ET.fromstring(zf.read(nname))
+                ntxt = " ".join(el.text for el in nroot.iter() if el.tag.endswith("}t") and el.text).strip()
+                m_idx = re.search(r"notesSlide(\d+)\.xml$", nname)
+                if m_idx:
+                    s_key = f"ppt/slides/slide{m_idx.group(1)}.xml"
+                    stxt = slide_texts.get(s_key, "").strip()
+                    if len(stxt) >= 40 and stxt.lower() in ntxt.lower():
+                        metrics["duplicate_notes_slides"] += 1
+                        warnings.append(f"{nname}: speaker notes duplicate slide text verbatim instead of complementing it")
+            except Exception:
+                continue
+
+    if source_nums and deck_table_chart_nums:
+        unmatched = sorted(n for n in deck_table_chart_nums if n not in source_nums and n.rstrip("%") not in source_nums)
+        metrics["unmatched_table_chart_numbers"] = len(unmatched)
+        if unmatched:
+            warnings.append(f"unmatched_table_or_chart_numbers: {unmatched[:8]} not found verbatim in source materials (verify rounding/unit conversion)")
+
     return metrics
 
 
-def audit_pdf(pdf_path: Path | None, output: dict[str, Any], errors: list[str], warnings: list[str]) -> bool:
+def audit_pdf(pdf_path: Path | None, expected_slides: int, errors: list[str], warnings: list[str]) -> bool:
     if pdf_path is None:
         return False
     if not pdf_path.exists():
@@ -154,10 +268,29 @@ def audit_pdf(pdf_path: Path | None, output: dict[str, Any], errors: list[str], 
     if not raw.startswith(b"%PDF-") or len(raw) < 200:
         errors.append(f"invalid or truncated PDF preview: {pdf_path}")
         return False
+    try:
+        import pymupdf  # type: ignore
+        doc = pymupdf.open(str(pdf_path))
+        try:
+            if expected_slides > 0 and len(doc) != expected_slides:
+                warnings.append(f"pdf_page_count_mismatch: PDF has {len(doc)} page(s) vs PPTX {expected_slides} slide(s)")
+            blank = [i + 1 for i, pg in enumerate(doc) if len(pg.get_text("text").strip()) < 3 and not pg.get_images()]
+            if blank:
+                warnings.append(f"pdf_blank_pages_detected: page(s) {blank[:6]}")
+        finally:
+            doc.close()
+    except Exception:
+        pass
     return True
 
 
-def audit(case_path: Path, output_path: Path, pptx_path: Path | None = None, pdf_path: Path | None = None) -> dict[str, Any]:
+def audit(
+    case_path: Path,
+    output_path: Path,
+    pptx_path: Path | None = None,
+    pdf_path: Path | None = None,
+    materials: Path | None = None,
+) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
     try:
@@ -172,11 +305,15 @@ def audit(case_path: Path, output_path: Path, pptx_path: Path | None = None, pdf
         return {"status": "fail", "errors": [f"invalid strict JSON in {output_path}: {exc}"], "warnings": [], "metrics": {}}
 
     check_contract(case, output, errors)
-    if PLACEHOLDER_RE.search(json.dumps(output, ensure_ascii=False)):
+    blob = json.dumps(output, ensure_ascii=False)
+    if PLACEHOLDER_RE.search(blob):
         errors.append("unresolved placeholder detected in result.json")
 
-    pptx_metrics = audit_pptx(pptx_path, errors, warnings) if pptx_path else {}
-    pdf_ok = audit_pdf(pdf_path, output, errors, warnings)
+    if not any(tok in blob.lower() for tok in ("change", "edit", "diff", "revision", "sha256", "locator", "变更", "修改")):
+        warnings.append("no_change_log_or_provenance_signal: include slide revision diff, target slot, and source locator")
+
+    pptx_metrics = audit_pptx(pptx_path, materials, errors, warnings) if pptx_path else {}
+    pdf_ok = audit_pdf(pdf_path, int(pptx_metrics.get("slides", 0)), errors, warnings)
     if pptx_path and pdf_path is None and str(output.get("status", "")).lower() in {"ok", "success", "complete", "completed"}:
         warnings.append("no_pdf_preview_audited: render PDF/PNG previews or note renderer unavailability as partial")
 
@@ -196,8 +333,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--pptx", type=Path, default=None)
     parser.add_argument("--pdf", type=Path, default=None)
+    parser.add_argument("--materials", type=Path, default=None)
     args = parser.parse_args(argv)
-    report = audit(args.case, args.output, args.pptx, args.pdf)
+    report = audit(args.case, args.output, args.pptx, args.pdf, args.materials)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["status"] == "pass" else 1
 
