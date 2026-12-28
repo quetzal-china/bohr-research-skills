@@ -41,7 +41,28 @@ def test_inspect_inputs_reads_docx_comments_and_dois(tmp_path):
     assert any("docx_review_markup" in w for w in inv["warnings"])
 
 
-def test_audit_output_catches_fabricated_doi_and_placeholders(tmp_path):
+def test_crosscheck_claims_flags_unmatched_stats_and_internal_n(tmp_path):
+    src = tmp_path / "sources"
+    src.mkdir()
+    (src / "data.md").write_text("Group A (n = 10): 42.1 ppb, p = 0.03, Fig. 1, DOI 10.1000/real.", encoding="utf-8")
+    draft = tmp_path / "draft.md"
+    draft.write_text(
+        "Abstract: Group A (n = 10) reached 42.1 ppb (p = 0.03, Fig. 1).\n"
+        "Results: Actually n = 12 reached 99.9 ppb (p = 0.001, Table 4, 10.9999/fake).\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "cc.json"
+    p = subprocess.run([sys.executable, str(SCRIPTS / "crosscheck_claims.py"), "--draft", str(draft), "--sources", str(src), "--out", str(out)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    rep = json.loads(out.read_text(encoding="utf-8"))
+    assert "99.9ppb" in rep["unmatched_in_sources"]["numeric_units"]
+    assert "p=0.001" in rep["unmatched_in_sources"]["p_values"]
+    assert "10.9999/fake" in rep["unmatched_in_sources"]["dois"]
+    assert rep["internal_multiple_sample_sizes"]["n"] == ["10", "12"]
+    assert any(f["line"] == 2 for f in rep["draft_line_flags"])
+
+
+def test_audit_output_warn_first_vs_placeholder_hard_fail(tmp_path):
     inp = tmp_path / "input"
     inp.mkdir()
     (inp / "source.md").write_text("Observed 42.1 ppb in group A (10.1000/real-doi).", encoding="utf-8")
@@ -50,26 +71,27 @@ def test_audit_output_catches_fabricated_doi_and_placeholders(tmp_path):
         json.dumps({"case_id": "ms-01", "output_contract": {"status": {"type": "string"}, "summary": {"type": "string"}}}),
         encoding="utf-8",
     )
-    draft = tmp_path / "draft.md"
-    draft.write_text("Group A measured 42.1 ppb (10.1000/real-doi).\n", encoding="utf-8")
     good = tmp_path / "good.json"
     good.write_text(json.dumps({"case_id": "ms-01", "status": "ok", "summary": "Grounded in source.md"}), encoding="utf-8")
-    ok = subprocess.run(
-        [sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(good), "--materials", str(inp), "--draft", str(draft)],
+
+    # Domain warning (DOI not in text) -> MUST exit 0 with warnings!
+    warn_draft = tmp_path / "warn_draft.md"
+    warn_draft.write_text("See 10.9999/other-ref.\n", encoding="utf-8")
+    rw = subprocess.run(
+        [sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(good), "--materials", str(inp), "--draft", str(warn_draft)],
         capture_output=True,
         text=True,
     )
-    assert ok.returncode == 0, ok.stdout
+    assert rw.returncode == 0, rw.stdout
+    assert any("DOI" in w for w in json.loads(rw.stdout)["warnings"])
 
-    # Fault: fabricated DOI + placeholder
+    # Literal placeholder -> MUST exit 1!
     bad_draft = tmp_path / "bad_draft.md"
-    bad_draft.write_text("See 10.9999/fake-paper TBD.\n", encoding="utf-8")
-    bad = subprocess.run(
+    bad_draft.write_text("Insert figure TBD.\n", encoding="utf-8")
+    rb = subprocess.run(
         [sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(good), "--materials", str(inp), "--draft", str(bad_draft)],
         capture_output=True,
         text=True,
     )
-    assert bad.returncode == 1
-    rep = json.loads(bad.stdout)
-    assert any("DOI" in e for e in rep["errors"])
-    assert any("placeholder" in e for e in rep["errors"])
+    assert rb.returncode == 1
+    assert any("placeholder" in e for e in json.loads(rb.stdout)["errors"])

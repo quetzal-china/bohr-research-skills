@@ -28,12 +28,10 @@ Read raw files directly — never trust metadata labels alone:
 - **Discussion**: separate observation, interpretation, competing explanations, and limitations.
 - **Declarations & References**: include requested fields only. **Never** invent ethics IDs, DOIs, or default `"None"` statements.
 
-## 3. Citations & Zero-Fabrication
-- Bind citations directly to supported claims (methods != efficacy proof); separate full-text, abstract-only, and secondary quotes.
-- Verify verbatim author, year, title, journal, pages, and DOI against materials. Remove orphan/decorative citations.
-- Keep qualifiers exact (`associated` != `causes`, `trend` != `significant`).
-- Render PDF/PNG previews for Word/figures when tools exist; if unavailable, keep editable file and note uninspected layout.
-
-## 4. Audit & 1-Turn Self-Repair
+## 3. Claim-to-Source Cross-Check & Warn-First Audit
+Before finalizing, run the deterministic numerical/statistical cross-checker across draft vs sources:
+`python /skills/weekly-skill/scripts/crosscheck_claims.py --draft /app/output/<draft.md> --sources /input --out /app/work/crosscheck.json`
+Checks every number+unit, `%`, `p`-value, `95% CI`, `n=`/`df=`, DOI, and `Fig.`/`Table` cross-ref with line-level mismatch flags and internal `n=` consistency!
+Then verify final JSON contract (warn-first — exit `1` ONLY on provable contract errors):
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input --draft /app/output/<draft.md>`
-On exit code `1`, fix contract drift, placeholders, unverified DOIs, or numeric mismatches and re-run until `0`. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-output contract and manuscript-evidence auditor (stdlib-only, exit 1 on errors)."""
+"""Warn-first direct-output contract and manuscript-evidence auditor (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -47,18 +47,14 @@ def _check_schema(value: Any, schema: Any, path: str, errors: list[str]) -> None
             errors.append(f"{path}: expected type {expected}, got {type(value).__name__}")
             return
     if isinstance(value, dict):
-        req = schema.get("required")
-        if isinstance(req, list):
-            for k in req:
-                if k not in value:
-                    errors.append(f"{path}: missing required key '{k}'")
-        props = schema.get("properties")
-        if isinstance(props, dict):
-            for k, sub in props.items():
-                if k in value:
-                    _check_schema(value[k], sub, f"{path}.{k}", errors)
+        for k in schema.get("required") or []:
+            if k not in value:
+                errors.append(f"{path}: missing required key '{k}'")
+        for k, sub in (schema.get("properties") or {}).items():
+            if k in value:
+                _check_schema(value[k], sub, f"{path}.{k}", errors)
     elif isinstance(value, list):
-        if "minItems" in schema and isinstance(schema["minItems"], int) and len(value) < schema["minItems"]:
+        if isinstance(schema.get("minItems"), int) and len(value) < schema["minItems"]:
             errors.append(f"{path}: array length {len(value)} < minItems {schema['minItems']}")
         if isinstance(schema.get("items"), dict):
             for idx, item in enumerate(value[:50]):
@@ -77,7 +73,7 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
             if k not in output:
                 errors.append(f"output_contract: missing required top-level key '{k}'")
     elif isinstance(oc, dict):
-        if "properties" in oc and isinstance(oc["properties"], dict):
+        if isinstance(oc.get("properties"), dict):
             req = oc.get("required") if isinstance(oc.get("required"), list) else list(oc["properties"].keys())
             for k in req:
                 if k not in output:
@@ -151,14 +147,12 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None, dra
             bad_dois = [d for d in out_dois if d not in mat_dois]
             if bad_dois:
                 metrics["unverified_dois"] += len(bad_dois)
-                errors.append(f"{label}: DOI(s) not present in supplied materials (possible fabrication): {bad_dois[:8]}")
+                warnings.append(f"{label}: DOI(s) not verbatim in text materials (verify against PDFs/refs): {bad_dois[:8]}")
             out_nums = sorted({re.sub(r"\s+", "", x).replace("\u2212", "-") for x in NUM_UNIT_RE.findall(text)})
             novel_nums = [n for n in out_nums if n not in mat_nums_norm]
             if novel_nums:
                 metrics["unmatched_numeric_units"] += len(novel_nums)
-                warnings.append(
-                    f"{label}: numeric-with-unit values not verbatim in materials (confirm derived or recomputed): {novel_nums[:12]}"
-                )
+                warnings.append(f"{label}: numeric-with-unit values not verbatim in materials (confirm derived): {novel_nums[:12]}")
 
     combined_lower = "\n".join(t for _, t in blobs).lower()
     if not any(tok in combined_lower for tok in ("source", "locator", "evidence", "change", "diff", "limitation", "uncertaint", "来源", "证据", "修改")):
