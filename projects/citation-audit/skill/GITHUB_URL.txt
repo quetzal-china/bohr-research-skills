@@ -1,1 +1,1 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/citation-audit
+https://github.com/quetzal-china/bohr-research-skills/tree/4a50051de534fa094f2340d6787a4a6173547d17/projects/citation-audit
