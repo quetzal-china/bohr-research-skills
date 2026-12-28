@@ -5,8 +5,16 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / "skill"
 REQUIRED = {
-    "SKILL.md", "SUBMISSION.md", "GITHUB_URL.txt", "slide_adapter.py",
-    "requirements.txt", "plan-example.json", "source-example.txt",
+    "SKILL.md",
+    "SUBMISSION.md",
+    "GITHUB_URL.txt",
+    "slide_adapter.py",
+    "requirements.txt",
+    "plan-example.json",
+    "source-example.txt",
+    "scripts/inspect_inputs.py",
+    "scripts/audit_output.py",
+    "references/RUBRIC_AND_CHECKLIST.md",
 }
 
 
@@ -20,7 +28,7 @@ def main():
     for path in files:
         raw = path.read_bytes()
         assert b"\x00" not in raw and len(raw) <= 500_000
-        contents[path.name] = raw.decode("utf-8")
+        contents[path.relative_to(SKILL).as_posix()] = raw.decode("utf-8")
     assert sum(path.stat().st_size for path in files) <= 2_000_000
     assert re.match(r"---\nname: [a-z0-9-]+\ndescription: .+\n---\n", contents["SKILL.md"])
     public_url, entrypoint = contents["GITHUB_URL.txt"].splitlines()
