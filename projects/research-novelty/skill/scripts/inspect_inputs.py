@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-input inspector for bounded research-novelty cases (stdlib-only)."""
+"""Direct-input inspector & reproducible Prior-Art Matrix builder for research-novelty."""
 
 from __future__ import annotations
 
@@ -12,6 +12,12 @@ from pathlib import Path
 from typing import Any
 
 DOI_RE = re.compile(r"\b10\.\d{4,9}/[^\s\"'<>),;]+", re.IGNORECASE)
+YEAR_RE = re.compile(r"\b(19\d{2}|20[0-2]\d)\b")
+METHOD_RE = re.compile(r"\b(?:transformer|GNN|diffusion|CNN|RNN|LSTM|BERT|LLM|DFT|MD|Monte Carlo|Bayesian|random forest|XGBoost|ablation|baseline|active learning|fine-tun\w+|zero-shot|few-shot|graph neural|benchmark)\b", re.IGNORECASE)
+METRIC_RE = re.compile(r"\b(?:MAE|RMSE|R\^?2|F1|AUROC|AUC|accuracy|precision|recall|BLEU|ROUGE|mAP|top-\d+|latency|throughput|loss|perplexity|p\s*[<=>]\s*0?\.\d+)\b", re.IGNORECASE)
+LIMIT_RE = re.compile(r"\b(?:limitation|however|fails?|only tested|small sample|does not generalize|unexplored|future work|bias|overhead|missing|cannot)\b", re.IGNORECASE)
+GAP_RE = re.compile(r"\b(?:gap|novel|first|lack(?:s|ing)?|open question|rarely|insufficient|understudied|not yet)\b", re.IGNORECASE)
+DATASET_RE = re.compile(r"\b(?:dataset|corpus|cohort|benchmark|CIFAR|ImageNet|MNIST|PDB|QM9|Materials Project|PubMed|arXiv|UCI|SQuAD|GLUE|PMLB)\b", re.IGNORECASE)
 
 
 def _sha256_16(path: Path) -> str:
@@ -26,6 +32,27 @@ def _norm_doi(doi: str) -> str:
     return doi.lower().rstrip(".,;:)]}>")
 
 
+def _extract_matrix_row(source_id: str, record_id: str, text: str, doi: str | None = None) -> dict[str, Any]:
+    years = sorted({int(y) for y in YEAR_RE.findall(text) if 1980 <= int(y) <= 2027})
+    methods = sorted({m.group(0).lower() for m in METHOD_RE.finditer(text)})[:12]
+    datasets = sorted({m.group(0) for m in DATASET_RE.finditer(text)})[:10]
+    metrics = sorted({m.group(0) for m in METRIC_RE.finditer(text)})[:10]
+    lim_sents = [s.strip()[:140] for s in re.split(r"(?<=[.!?。\n])", text) if LIMIT_RE.search(s)][:2]
+    gap_sents = [s.strip()[:140] for s in re.split(r"(?<=[.!?。\n])", text) if GAP_RE.search(s)][:2]
+    return {
+        "source_id": source_id,
+        "record_id": record_id,
+        "canonical_doi": _norm_doi(doi) if doi else None,
+        "years_seen": years[-4:],
+        "methods": methods,
+        "datasets": datasets,
+        "metrics": metrics,
+        "limitation_cues": lim_sents,
+        "gap_cues": gap_sents,
+        "chars": len(text),
+    }
+
+
 def inspect_dir(root: Path) -> dict[str, Any]:
     if not root.exists():
         raise FileNotFoundError(f"Input path does not exist: {root}")
@@ -36,6 +63,7 @@ def inspect_dir(root: Path) -> dict[str, Any]:
     case_summary: dict[str, Any] | None = None
     record_count = 0
     unique_works: set[str] = set()
+    matrix_seed: list[dict[str, Any]] = []
 
     items = [root] if root.is_file() else sorted(p for p in root.rglob("*") if p.is_file())
     base = root.parent if root.is_file() else root
@@ -73,24 +101,30 @@ def inspect_dir(root: Path) -> dict[str, Any]:
                                     sorted(oc.keys()) if isinstance(oc, dict) else list(oc) if isinstance(oc, list) else type(oc).__name__
                                 ),
                             }
-                        # Probe records/sources lists for dedup insight (e.g. 9 sources / 10 records)
                         for key in ("records", "sources", "papers", "literature"):
                             arr = obj.get(key)
                             if isinstance(arr, list) and arr and isinstance(arr[0], dict):
                                 record_count += len(arr)
                                 detail[f"{key}_count"] = len(arr)
                                 seen_ids: dict[str, int] = {}
-                                for item in arr:
-                                    cid = item.get("canonical_work") or item.get("doi") or item.get("work_id") or item.get("id")
-                                    if cid:
-                                        norm = _norm_doi(str(cid))
-                                        unique_works.add(norm)
-                                        seen_ids[norm] = seen_ids.get(norm, 0) + 1
+                                for idx, item in enumerate(arr):
+                                    rid = str(item.get("id") or item.get("record_id") or f"{rel}[{idx}]")
+                                    cid = item.get("canonical_work") or item.get("doi") or item.get("work_id") or rid
+                                    norm = _norm_doi(str(cid))
+                                    unique_works.add(norm)
+                                    seen_ids[norm] = seen_ids.get(norm, 0) + 1
+                                    txt = " ".join(
+                                        str(item.get(f, "")) for f in ("title", "abstract", "text", "summary", "content", "limitations") if item.get(f)
+                                    )
+                                    if txt.strip():
+                                        matrix_seed.append(_extract_matrix_row(rel, rid, txt, item.get("doi") or item.get("canonical_work")))
                                 dups = {k: v for k, v in seen_ids.items() if v > 1}
                                 if dups:
                                     warnings.append(f"duplicate_records_in_{rel}: canonical work(s) appear multiple times: {dups}")
                 except Exception as exc:
                     detail["json_error"] = str(exc)
+            elif p.name not in {"task.md"}:
+                matrix_seed.append(_extract_matrix_row(rel, rel, raw, dois[0] if dois else None))
         files_out.append(detail)
 
     exact_dups = {h: fs for h, fs in hash_to_files.items() if len(fs) > 1}
@@ -106,8 +140,10 @@ def inspect_dir(root: Path) -> dict[str, Any]:
             "total_files": len(files_out),
             "detected_record_count": record_count,
             "detected_unique_works": len(unique_works),
+            "prior_art_matrix_rows": len(matrix_seed),
             "unique_dois": sorted(all_dois.keys()),
         },
+        "prior_art_matrix_seed": matrix_seed[:40],
         "case": case_summary,
         "warnings": warnings,
         "files": files_out,

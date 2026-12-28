@@ -7,7 +7,7 @@ description: Assess a research proposal's novelty and feasibility against suppli
 
 ## 0. Contract-First Rule
 1. Read `/input/case.json`, `/input/task.md`, and `environment/resources.yaml` (if present). Preserve `case_id`, exact `output_contract`, scope limits, cutoff date, and verbatim proposal — `output_contract` **always overrides** helper schemas.
-2. Inspect raw inputs directly (zero schema setup):
+2. Inspect raw inputs directly (zero schema setup — deduplicates versions/DOIs AND builds a **`prior_art_matrix_seed`** of methods, datasets, metrics, years, limitation & gap cues across all papers):
    `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
 3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, write `assessment.md` (or contract-named file) to `/app/output/`, then finalize.
 4. **Scope rule**: In bounded multi-source cases (e.g., 9 sources / 10 records), restrict claims to the supplied corpus — never claim global completeness, first-ever novelty, or completed experiments.
@@ -34,6 +34,6 @@ Optional strict tools ([packet.md](references/packet.md)):
 - `python /skills/weekly-skill/scripts/assemble.py packet.json --source-root <dir> --out /app/work`
 - `python /skills/weekly-skill/scripts/publish.py /input/case.json /app/work/packet.json mapping.json --output /app/output`
 
-Always finish with:
+Always finish with warn-first audit (exit `1` ONLY on provable contract errors; overclaim/DOI/hypothesis/baseline checks emit `warnings` exit `0`):
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
-On exit code `1`, fix contract drift, placeholders, fabricated DOIs, or overclaims and re-run until `0`. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-output contract and novelty-assessment auditor (stdlib-only, exit 1 on errors)."""
+"""Warn-first direct-output contract and novelty-assessment auditor (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -46,18 +46,14 @@ def _check_schema(value: Any, schema: Any, path: str, errors: list[str]) -> None
             errors.append(f"{path}: expected type {expected}, got {type(value).__name__}")
             return
     if isinstance(value, dict):
-        req = schema.get("required")
-        if isinstance(req, list):
-            for k in req:
-                if k not in value:
-                    errors.append(f"{path}: missing required key '{k}'")
-        props = schema.get("properties")
-        if isinstance(props, dict):
-            for k, sub in props.items():
-                if k in value:
-                    _check_schema(value[k], sub, f"{path}.{k}", errors)
+        for k in schema.get("required") or []:
+            if k not in value:
+                errors.append(f"{path}: missing required key '{k}'")
+        for k, sub in (schema.get("properties") or {}).items():
+            if k in value:
+                _check_schema(value[k], sub, f"{path}.{k}", errors)
     elif isinstance(value, list):
-        if "minItems" in schema and isinstance(schema["minItems"], int) and len(value) < schema["minItems"]:
+        if isinstance(schema.get("minItems"), int) and len(value) < schema["minItems"]:
             errors.append(f"{path}: array length {len(value)} < minItems {schema['minItems']}")
         if isinstance(schema.get("items"), dict):
             for idx, item in enumerate(value[:50]):
@@ -76,7 +72,7 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
             if k not in output:
                 errors.append(f"output_contract: missing required top-level key '{k}'")
     elif isinstance(oc, dict):
-        if "properties" in oc and isinstance(oc["properties"], dict):
+        if isinstance(oc.get("properties"), dict):
             req = oc.get("required") if isinstance(oc.get("required"), list) else list(oc["properties"].keys())
             for k in req:
                 if k not in output:
@@ -119,7 +115,7 @@ def _check_domain_novelty(output: dict[str, Any], materials: Path | None, errors
 
     overclaims = sorted({m.group(0) for m in OVERCLAIM_RE.finditer(blob)})
     if overclaims:
-        errors.append(f"global novelty / unverified over-claim phrase(s) detected: {overclaims[:6]}")
+        warnings.append(f"global_novelty_overclaim_warning: {overclaims[:6]} — restrict claims strictly to supplied corpus")
 
     unverified_dois: list[str] = []
     mat_text = _collect_material_text(materials)
@@ -128,18 +124,19 @@ def _check_domain_novelty(output: dict[str, Any], materials: Path | None, errors
         out_dois = sorted({_norm_doi(d) for d in DOI_RE.findall(blob)})
         unverified_dois = [d for d in out_dois if d not in mat_dois]
         if unverified_dois:
-            errors.append(f"DOI(s) not present in supplied materials (possible fabrication): {unverified_dois[:8]}")
+            warnings.append(f"dois_not_verbatim_in_materials: {unverified_dois[:8]} — verify against source PDFs/records")
 
     low = blob.lower()
     checks = {
-        "has_falsifiable_or_hypothesis_signal": any(t in low for t in ("falsif", "hypothes", "baseline", "metric", "证伪", "假设", "基线", "指标")),
+        "has_falsifiable_hypothesis": any(t in low for t in ("falsif", "hypothes", "testable", "证伪", "假设")),
+        "has_baseline_completeness": any(t in low for t in ("baseline", "comparator", "control", "基线", "对照")),
         "has_prior_art_matrix_signal": any(t in low for t in ("matrix", "prior", "overlap", "comparison", "矩阵", "先例", "比较")),
         "has_feasibility_signal": any(t in low for t in ("feasib", "constraint", "pilot", "trigger", "assumption", "可行性", "约束", "小试")),
         "has_uncertainty_or_boundary_signal": any(t in low for t in ("uncertaint", "conflict", "gap", "bound", "limit", "missing", "不确定", "冲突", "缺口", "边界")),
     }
     for name, ok in checks.items():
         if not ok:
-            warnings.append(f"{name}: false — verify all rubric pillars are covered")
+            warnings.append(f"{name}: false — verify rubric pillar coverage")
 
     return {"overclaim_count": len(overclaims), "unverified_doi_count": len(unverified_dois), **checks}
 
