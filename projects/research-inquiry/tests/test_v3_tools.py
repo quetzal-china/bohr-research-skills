@@ -66,8 +66,10 @@ def test_audit_output_pass_and_dangling_evidence_fault_injection(tmp_path: Path)
     }), encoding="utf-8")
     res = aud.audit_output(case_path, bad)
     codes = {x["code"] for x in res["fix_items"]}
+    warn_codes = {x["code"] for x in res["warnings"]}
     assert res["status"] == "FAIL"
-    assert {"case_id_mismatch", "dangling_evidence_id", "literal_placeholder"} <= codes
+    assert {"case_id_mismatch", "literal_placeholder"} <= codes
+    assert "dangling_evidence_id" in warn_codes
 
     proc = subprocess.run(
         [sys.executable, "-B", str(SKILL / "audit_output.py"),

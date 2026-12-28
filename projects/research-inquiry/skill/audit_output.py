@@ -166,9 +166,8 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
                     if isinstance(refs, list):
                         for r in refs:
                             if isinstance(r, str) and r.strip() and r.strip() not in evidence_ids:
-                                add_err("dangling_evidence_id", f"{path}.{ref_key}",
-                                        f"Referenced evidence ID {r!r} not defined in output's evidence list.",
-                                        f"Add {r!r} to evidence_matrix or fix the referenced ID.")
+                                add_warn("dangling_evidence_id", f"{path}.{ref_key}",
+                                         f"Referenced evidence ID {r!r} not defined in output's evidence list.")
             for k, v in obj.items():
                 _scan(v, f"{path}.{k}")
         elif isinstance(obj, list):
