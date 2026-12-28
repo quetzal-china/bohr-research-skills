@@ -23,6 +23,22 @@ def _norm(val: Any) -> str:
 def compare_studies(rows: list[dict[str, Any]]) -> dict[str, Any]:
     pairs: list[dict[str, Any]] = []
     counts = {"comparable_consistent": 0, "potential_genuine_contradiction": 0, "incomparable_condition_mismatch": 0, "insufficient_metadata": 0}
+    cell_warnings: list[str] = []
+    unanchored_rows: list[str] = []
+    ambiguous_zeros: list[str] = []
+
+    for idx, r in enumerate(rows):
+        rid = str(r.get("id") or r.get("source_document_id") or f"row_{idx}")
+        if not (r.get("source_document_id") or r.get("locator") or r.get("quote")):
+            unanchored_rows.append(rid)
+        val = r.get("value")
+        if val in (0, 0.0, "0", "0.0") and not r.get("value_status") and not r.get("unit"):
+            ambiguous_zeros.append(rid)
+
+    if unanchored_rows:
+        cell_warnings.append(f"missing_cell_provenance: {len(unanchored_rows)} row(s) lack source_document_id/locator/quote")
+    if ambiguous_zeros:
+        cell_warnings.append(f"ambiguous_zero_vs_missing: {ambiguous_zeros[:10]} — confirm literal reported zero vs unreported cell")
 
     for i in range(len(rows)):
         for j in range(i + 1, len(rows)):
@@ -65,6 +81,9 @@ def compare_studies(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "study_rows": len(rows),
         "pair_count": len(pairs),
         "summary": counts,
+        "unanchored_rows": unanchored_rows[:30],
+        "ambiguous_zero_rows": ambiguous_zeros[:20],
+        "warnings": cell_warnings,
         "pairs": pairs,
     }
 
