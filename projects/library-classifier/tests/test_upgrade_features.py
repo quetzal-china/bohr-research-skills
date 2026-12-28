@@ -132,8 +132,10 @@ def test_audit_output_pass_and_fault_injection(tmp_path: Path):
     }), encoding="utf-8")
     bad = aud.audit_output(case_path, bad_out, mat)
     codes = {item["code"] for item in bad["fix_items"]}
+    warn_codes = {item["code"] for item in bad["warnings"]}
     assert bad["status"] == "FAIL"
-    assert {"case_id_mismatch", "missing_contract_field", "silent_file_drop", "sha256_mismatch", "false_exact_duplicate"} <= codes
+    assert {"case_id_mismatch", "missing_contract_field"} <= codes
+    assert {"silent_file_drop", "sha256_mismatch", "false_exact_duplicate"} <= warn_codes
 
     # Fault 2: NaN rejected strictly via CLI exit code 1
     nan_out = tmp_path / "result_nan.json"

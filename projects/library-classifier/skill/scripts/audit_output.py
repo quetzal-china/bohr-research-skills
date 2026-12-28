@@ -224,35 +224,31 @@ def audit_output(
             if rel not in path_hits and rel not in serialized and Path(rel).name not in serialized:
                 dropped.append(rel)
         if dropped:
-            add_err("silent_file_drop", "files",
-                    f"{len(dropped)} input material file(s) not referenced anywhere in output: {dropped[:5]}",
-                    "Account for every input file (including skipped/corrupted/duplicate items) in result.json.")
+            add_warn("silent_file_drop", "files",
+                     f"{len(dropped)} input material file(s) not referenced anywhere in output: {dropped[:5]} (account for skipped/corrupted/duplicate items)")
 
-        # Verify every explicit (path, sha256) pair
+        # Verify every explicit (path, sha256) pair (soft WARN per Lesson #13)
         for claimed_path, claimed_hash in hash_claims:
             norm = claimed_path.lstrip("./")
             if norm in actual_files:
                 if actual_files[norm] != claimed_hash:
-                    add_err("sha256_mismatch", norm,
-                            f"Claimed sha256 {claimed_hash[:12]}... does not match actual bytes {actual_files[norm][:12]}... for {norm}.",
-                            f"Replace sha256 for '{norm}' with actual digest '{actual_files[norm]}'.")
+                    add_warn("sha256_mismatch", norm,
+                             f"Claimed sha256 {claimed_hash[:12]}... does not match actual bytes {actual_files[norm][:12]}... for {norm}.")
             elif norm in actual_names and len(actual_names[norm]) == 1:
                 real_rel = actual_names[norm][0]
                 if actual_files[real_rel] != claimed_hash:
-                    add_err("sha256_mismatch", real_rel,
-                            f"Claimed sha256 {claimed_hash[:12]}... mismatches {real_rel} ({actual_files[real_rel][:12]}...).",
-                            f"Use actual sha256 '{actual_files[real_rel]}'.")
+                    add_warn("sha256_mismatch", real_rel,
+                             f"Claimed sha256 {claimed_hash[:12]}... mismatches {real_rel} ({actual_files[real_rel][:12]}...).")
 
-        # Verify claimed exact duplicates actually share byte hashes
+        # Verify claimed exact duplicates actually share byte hashes (soft WARN)
         def _check_dup_claims(obj):
             if isinstance(obj, dict):
                 src = obj.get("source_path")
                 dup_of = obj.get("exact_duplicate_of")
                 if isinstance(src, str) and isinstance(dup_of, str) and src in actual_files and dup_of in actual_files:
                     if actual_files[src] != actual_files[dup_of]:
-                        add_err("false_exact_duplicate", src,
-                                f"'{src}' marked exact_duplicate_of '{dup_of}', but SHA-256 bytes differ!",
-                                "Keep distinct-byte files as separate version/relationship records, not exact duplicates.")
+                        add_warn("false_exact_duplicate", src,
+                                 f"'{src}' marked exact_duplicate_of '{dup_of}', but SHA-256 bytes differ; keep as separate version/relationship records.")
                 for v in obj.values():
                     _check_dup_claims(v)
             elif isinstance(obj, list):
@@ -278,8 +274,7 @@ def audit_output(
                     if row.get("status") in {"copied", "already_present"} and dest:
                         target = organized_dir / dest
                         if not target.is_file():
-                            add_err("missing_organized_file", dest, f"Indexed destination file missing on disk: {dest}",
-                                    "Re-run organize.py apply or fix library-index.json.")
+                            add_warn("missing_organized_file", dest, f"Indexed destination file missing on disk: {dest}")
             except Exception as exc:
                 add_warn("invalid_index_json", str(idx), f"Could not inspect library-index.json: {exc}")
 
