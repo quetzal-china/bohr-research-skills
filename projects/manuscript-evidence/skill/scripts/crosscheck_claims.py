@@ -22,13 +22,17 @@ from pathlib import Path
 from typing import Any
 
 NUM_UNIT_RE = re.compile(
-    r"[-−+]?\d+(?:,\d{3})*(?:\.\d+)?\s*(?:%|ppb|ppm|ppt|km/s|m/s|mg/L|µg/mL|ug/mL|mV|V|mM|µM|nM|nm|µm|mm|cm|kg|mg|g|s|ms|min|h|K|°C)\b"
+    r"[-−+]?\d+(?:,\d{3})*(?:\.\d+)?\s*(?:%|°C|(?:ppb|ppm|ppt|km/s|m/s|mg/L|µg/mL|ug/mL|mV|V|mM|µM|nM|nm|µm|mm|cm|kg|mg|g|s|ms|min|h|K)\b)"
 )
 PVAL_RE = re.compile(r"\bp\s*([<=>≤≥])\s*(0?\.\d+(?:e[-+]?\d+)?)\b", re.IGNORECASE)
 CI_RE = re.compile(r"\b(?:95%\s*CI|CI\s*95%?)\s*[:=]?\s*[\[(]\s*([-−+]?\d+(?:\.\d+)?)\s*[,–to-]+\s*([-−+]?\d+(?:\.\d+)?)\s*[\])]", re.IGNORECASE)
 N_RE = re.compile(r"\b(n|df)\s*=\s*(\d+)\b", re.IGNORECASE)
 FIG_TAB_RE = re.compile(r"\b((?:fig(?:ure)?|table|tab|eq)\.?\s*\d+[a-z]?)\b", re.IGNORECASE)
 DOI_RE = re.compile(r"\b10\.\d{4,9}/[^\s\"'<>),;]+", re.IGNORECASE)
+CAUSAL_RE = re.compile(r"\b(?:proves?|proved|causes?|caused|guarantees?|universally|conclusively)\b|(?:证明|必然导致|完全证明)", re.I)
+OBSERVATIONAL_RE = re.compile(r"\b(?:observational|cross[- ]sectional|correlat|cohort|retrospective|survey)\b|(?:观察性|横断面|相关分析|队列)", re.I)
+NOVELTY_RE = re.compile(r"\b(?:first\s+ever|unprecedented|never\s+before|first\s+to\s+(?:prove|demonstrate|show)|world'?s\s+first)\b|(?:首次证明|全球首创|前所未有|首个全面)", re.I)
+SEC_SPLIT_RE = re.compile(r"(?im)^(?:#{1,4}\s+)(abstract|introduction|methods?|results?|discussion|conclusion|摘要|引言|方法|结果|讨论|结论)\b.*$")
 
 
 def _norm_tok(s: str) -> str:
@@ -87,6 +91,35 @@ def crosscheck(draft_path: Path, sources_dir: Path) -> dict[str, Any]:
         n_values[k.lower()].add(v)
     multi_n = {k: sorted(vs) for k, vs in n_values.items() if len(vs) > 1}
 
+    # Abstract vs body/table numeric consistency
+    sections: dict[str, str] = {}
+    matches = list(SEC_SPLIT_RE.finditer(draft_text))
+    for i, m in enumerate(matches):
+        name = m.group(1).lower()
+        start = m.end()
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(draft_text)
+        sections[name] = draft_text[start:end]
+    abstract_txt = sections.get("abstract") or sections.get("摘要") or ""
+    body_txt = "\n".join(v for k, v in sections.items() if k not in {"abstract", "摘要"})
+    abstract_only_numbers: list[str] = []
+    if abstract_txt and body_txt:
+        ab_b = _extract_bundle(abstract_txt)
+        bd_b = _extract_bundle(body_txt)
+        abstract_only_numbers = sorted(ab_b["numeric_units"] - bd_b["numeric_units"])[:15]
+
+    # Causal-overclaim, ungrounded-novelty, and bare p-value completeness flags
+    is_obs = bool(OBSERVATIONAL_RE.search(draft_text) or OBSERVATIONAL_RE.search(src_text))
+    causal_overclaims: list[dict[str, Any]] = []
+    novelty_overclaims: list[dict[str, Any]] = []
+    bare_p_lines: list[dict[str, Any]] = []
+    for lineno, line in enumerate(draft_text.splitlines(), 1):
+        if is_obs and CAUSAL_RE.search(line):
+            causal_overclaims.append({"line": lineno, "snippet": line.strip()[:140]})
+        if NOVELTY_RE.search(line):
+            novelty_overclaims.append({"line": lineno, "snippet": line.strip()[:140]})
+        if PVAL_RE.search(line) and not (CI_RE.search(line) or N_RE.search(line) or re.search(r"\b(?:d|g|r|OR|HR|RR|beta|Δ)\s*=", line)):
+            bare_p_lines.append({"line": lineno, "snippet": line.strip()[:140]})
+
     return {
         "draft": str(draft_path),
         "sources_scanned": len(src_files),
@@ -94,6 +127,10 @@ def crosscheck(draft_path: Path, sources_dir: Path) -> dict[str, Any]:
         "unmatched_in_sources": unmatched,
         "draft_line_flags": line_flags,
         "internal_multiple_sample_sizes": multi_n,
+        "abstract_numbers_absent_in_body": abstract_only_numbers,
+        "causal_overclaim_flags": causal_overclaims[:15],
+        "ungrounded_novelty_flags": novelty_overclaims[:15],
+        "bare_pvalue_without_effect_or_n": bare_p_lines[:15],
         "note": "Unmatched numeric tokens may be valid derived calculations — confirm each has an explicit formula/source.",
     }
 

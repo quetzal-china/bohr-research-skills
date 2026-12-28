@@ -51,3 +51,13 @@ Illustrative `audit_output.py` response on pass:
   "metrics": {"placeholders": 0, "unverified_dois": 0, "unmatched_numeric_units": 0}
 }
 ```
+
+## Adversarial Edge-Case Checklist (Round-4 Hardening)
+
+| Adversarial Trap | Detection Cue (`crosscheck_claims.py`) | Required Handling |
+| --- | --- | --- |
+| **Abstract vs Body/Table numeric drift** | `abstract_numbers_absent_in_body` | Reconcile every percentage, metric, and `n=` in Abstract against Results/Tables; flag rounding vs true discrepancy explicitly. |
+| **Causal verb on observational data** | `causal_overclaim_flags` | Downgrade `proves`/`causes` to observational association unless an explicit identification/intervention design is verified. |
+| **Ungrounded global novelty** | `ungrounded_novelty_flags` (`first ever`, `unprecedented`) | Bound novelty strictly to the compared baselines/corpus; never endorse global first-ever claims without exhaustive evidence. |
+| **Bare `p`-value without effect/CI/`n`** | `bare_pvalue_without_effect_or_n` | Require effect size, direction, CI/uncertainty, and sample denominator `n=` alongside significance statements. |
+| **Shifting `n=` / `df=` across sections** | `internal_multiple_sample_sizes` | Verify whether attrition, subgrouping, or exclusion accounts for each distinct `n=`/`df=`, or flag as an inconsistency. |

@@ -19,3 +19,5 @@
 - **公开示例重放**（`examples/` 两组场景）：`experiment-v2` 锁定四处 `299852.4 km/s`、两处 `[299809.7, 299895.1] km/s` 与一处 `299836.7`，保留 `10.1214/aos/1176343997` 并显式区分 `df=4` 与 `run_df=99`；`weather-v1 -> weather-v2` 正确追踪 `111 -> 116` 及 `missing/n/population` 数值变更与 `mean` 口径变更，全部 `{{...}}` 零残留且字符偏移与哈希完全一致。
 - **本地单元测试与故障注入验证**：`pytest -v -p no:cacheprovider tests` 覆盖作用域丢失告警、未知键拦截、畸形事实拒收、篡改旧稿拒覆盖、Student-t 分位数核对，以及新增 `inspect_inputs.py`（DOCX 批注/修订与 DOI 探测）和 `audit_output.py`（伪造 DOI、残留 `TBD` 占位符、`case_id` 错误均返回 exit code `1`）。
 - **诚实边界**：以上结果均为本地确定性测试与公开示例验证，不含平台隐藏测试集成绩；真实 Base Agent vs Skill Agent 增益以 Harbor 评测为准。
+
+- **Round-4 对抗性加固验证（`tests/test_r4_hardening.py`）**：`crosscheck_claims.py` 新增摘要与正文/表格数值漂移比对、观察性稿件因果夸大预警、无据全球新颖性宣称预警及缺效应量/样本量的裸 `p` 值提示，`references/RUBRIC_AND_CHECKLIST.md` 补充边缘案例核对表。
