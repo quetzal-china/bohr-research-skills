@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-input inspector for patent-trail cases (stdlib-only)."""
+"""Direct-input inspector for patent-trail cases: patent IDs, independent/dependent claims & priority timeline (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,12 @@ from typing import Any
 PATENT_NO_RE = re.compile(r"\b(?:US|WO|EP|CN|JP|KR|GB|DE)[-\s]?\d{4,12}(?:[-\s]?[A-Z]\d?)?\b")
 IPC_RE = re.compile(r"\b[A-H]\d{2}[A-Z]\s*\d{1,4}/\d{2,4}\b")
 DOI_RE = re.compile(r"\b10\.\d{4,9}/[^\s\"'<>),;]+", re.IGNORECASE)
+CLAIM_HEAD_RE = re.compile(r"(?m)^\s*(?:Claim\s+)?(\d{1,3})\.\s+(.+?)(?=\n\s*(?:Claim\s+)?\d{1,3}\.\s+|\Z)", re.S)
+DEP_REF_RE = re.compile(r"\b(?:of|according to|as in|as claimed in|as recited in)\s+claims?\s+(\d{1,3}(?:\s*(?:,|or|to|-)\s*\d{1,3})*)", re.IGNORECASE)
+DATE_EVENT_RE = re.compile(
+    r"(priority|filing|filed|publication|published|grant|granted)\s*(?:date)?\s*[:=]?\s*(\d{4}-\d{2}-\d{2}|\d{4}/\d{2}/\d{2})",
+    re.IGNORECASE,
+)
 
 
 def _sha256_16(path: Path) -> str:
@@ -24,6 +30,33 @@ def _sha256_16(path: Path) -> str:
     return h.hexdigest()[:16]
 
 
+def _extract_claims_breakdown(txt: str) -> dict[str, Any]:
+    independent: list[dict[str, Any]] = []
+    dependent: list[dict[str, Any]] = []
+    for m in CLAIM_HEAD_RE.finditer(txt):
+        cnum = int(m.group(1))
+        body = re.sub(r"\s+", " ", m.group(2)).strip()
+        if len(body) < 15 or cnum > 100:
+            continue
+        dep_m = DEP_REF_RE.search(body[:200])
+        features = [seg.strip() for seg in re.split(r";|\band\b(?=\s+(?:a|an|the|wherein|comprising))", body) if len(seg.strip()) >= 8][:6]
+        if dep_m:
+            dependent.append({"claim": cnum, "depends_on": dep_m.group(1), "feature_count": len(features), "preview": body[:100]})
+        elif any(tok in body.lower()[:220] for tok in ("comprising", "method", "system", "apparatus", "device", "composition", "process")):
+            independent.append({"claim": cnum, "feature_count": len(features), "preview": body[:100]})
+    return {"independent_claims": independent[:20], "dependent_claims": dependent[:30]}
+
+
+def _extract_timeline_events(txt: str, rel: str, pats: list[str]) -> list[dict[str, str]]:
+    events: list[dict[str, str]] = []
+    primary_pat = pats[0] if pats else rel
+    for m in DATE_EVENT_RE.finditer(txt):
+        kind = m.group(1).lower()
+        dt = m.group(2).replace("/", "-")
+        events.append({"date": dt, "event": kind, "patent_or_file": primary_pat, "source": rel})
+    return events
+
+
 def inspect_dir(root: Path) -> dict[str, Any]:
     if not root.exists():
         raise FileNotFoundError(f"Input path does not exist: {root}")
@@ -32,6 +65,9 @@ def inspect_dir(root: Path) -> dict[str, Any]:
     all_patents: set[str] = set()
     all_ipc: set[str] = set()
     all_dois: set[str] = set()
+    timeline: list[dict[str, str]] = []
+    total_indep = 0
+    total_dep = 0
     case_summary: dict[str, Any] | None = None
 
     items = [root] if root.is_file() else sorted(p for p in root.rglob("*") if p.is_file())
@@ -51,6 +87,13 @@ def inspect_dir(root: Path) -> dict[str, Any]:
             all_ipc.update(ipcs)
             all_dois.update(dois)
             detail.update({"kind": "json" if ext == ".json" else "text", "patent_ids": pats, "ipc_codes": ipcs, "dois": dois})
+            if p.name != "case.json":
+                cb = _extract_claims_breakdown(txt)
+                if cb["independent_claims"] or cb["dependent_claims"]:
+                    detail["claims_breakdown"] = cb
+                    total_indep += len(cb["independent_claims"])
+                    total_dep += len(cb["dependent_claims"])
+                timeline.extend(_extract_timeline_events(txt, rel, pats))
             if ext == ".json":
                 try:
                     obj = json.loads(txt)
@@ -71,6 +114,7 @@ def inspect_dir(root: Path) -> dict[str, Any]:
                 warnings.append(f"{rel}: PDF facsimile present — check page images/OCR boundaries and exact claim numbering")
         files_out.append(detail)
 
+    timeline.sort(key=lambda e: (e["date"], e["event"]))
     return {
         "input_root": str(root),
         "summary": {
@@ -79,7 +123,11 @@ def inspect_dir(root: Path) -> dict[str, Any]:
             "patent_ids_seen": sorted(all_patents)[:40],
             "ipc_codes_seen": sorted(all_ipc)[:20],
             "dois_seen": sorted(all_dois)[:20],
+            "independent_claims_found": total_indep,
+            "dependent_claims_found": total_dep,
+            "timeline_events_found": len(timeline),
         },
+        "priority_and_family_timeline": timeline[:40],
         "case": case_summary,
         "warnings": warnings,
         "files": files_out,

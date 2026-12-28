@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract auditor for patent-trail (stdlib-only)."""
+"""Warn-first direct-output contract, claim-hierarchy & FTO/legal-status auditor for patent-trail (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -20,13 +20,15 @@ TYPE_CHECK = {
     "null": lambda v: v is None,
 }
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
-OVERCLAIM_RE = re.compile(r"\b(?:exhaustive family|freedom to operate guaranteed|legally valid today|does not infringe)\b|保证无侵权|绝对有效", re.IGNORECASE)
+OVERCLAIM_RE = re.compile(
+    r"\b(?:exhaustive family|freedom to operate guaranteed|clear FTO|legally valid today|does not infringe|no infringement risk|confirmed active)\b|保证无侵权|绝对有效|确认有效",
+    re.IGNORECASE,
+)
 
 
 def load_strict_json(path: Path) -> Any:
     def reject_const(token: str) -> Any:
         raise ValueError(f"Non-standard JSON constant not allowed: {token}")
-
     return json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_const)
 
 
@@ -86,6 +88,7 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
 
 
 def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> dict[str, Any]:
+    _ = materials
     errors: list[str] = []
     warnings: list[str] = []
     try:
@@ -106,16 +109,20 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
 
     hits = sorted({m.group(0) for m in OVERCLAIM_RE.finditer(blob)})
     if hits:
-        warnings.append(f"legal_or_family_overclaim_warning: {hits[:6]} (keep observed links and legal status bounded)")
+        warnings.append(f"legal_or_family_overclaim_warning: {hits[:6]} (keep observed links, FTO, and legal status bounded)")
     low = blob.lower()
-    checks = {
+    checks: dict[str, Any] = {
         "has_legal_status_disclosure": any(t in low for t in ("legal", "status", "unknown", "法律状态", "未知")),
         "has_source_or_locator": any(t in low for t in ("source", "locator", "page", "uspto", "来源", "定位")),
-        "has_auth_or_boundary": any(t in low for t in ("license", "auth", "restrict", "ocr", "boundary", "许可", "授权", "边界")),
+        "has_auth_or_boundary": any(t in low for t in ("license", "auth", "restrict", "ocr", "boundary", "fto", "not legal advice", "许可", "授权", "边界")),
+        "has_priority_or_timeline": any(t in low for t in ("priority", "filing", "publication", "grant", "timeline", "优先权", "申请日", "公开日")),
+        "distinguishes_indep_dep_claims": ("independent" in low and "dependent" in low) or ("独立权利要求" in low and "从属权利要求" in low),
     }
-    for k, ok in checks.items():
-        if not ok:
-            warnings.append(f"{k}: false (verify status honesty, source dates, and authorization limits)")
+    for k in ("has_legal_status_disclosure", "has_source_or_locator", "has_auth_or_boundary", "has_priority_or_timeline"):
+        if not checks[k]:
+            warnings.append(f"{k}: false (verify legal status honesty, priority timeline, source dates, and authorization limits)")
+    if "claim" in low and not checks["distinguishes_indep_dep_claims"]:
+        warnings.append("claim_hierarchy_unseparated: when analyzing claims, distinguish independent vs dependent claims explicitly")
 
     return {
         "status": "pass" if not errors else "fail",
