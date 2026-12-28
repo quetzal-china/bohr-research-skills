@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract & quantitative reproduction-delta auditor for method-reproduction."""
+"""Warn-first direct-output contract, sign-flip, blocked-status & quantitative reproduction-delta auditor for method-reproduction."""
 
 from __future__ import annotations
 
@@ -21,6 +21,11 @@ TYPE_CHECK = {
 }
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
 DRIFT_CAUSE_TOKENS = ("seed", "hyperparam", "param", "version", "library", "env", "preprocess", "split", "bug", "underspecified", "种子", "参数", "版本", "环境", "预处理")
+VERIFIED_STATUS_TOKENS = {"verified", "reproduced", "complete", "completed", "full_pass", "fully_reproduced", "passed"}
+BLOCKER_CUE_RE = re.compile(
+    r"\b(?:missing dataset|raw data unavailable|repo(?:sitory)? unavailable|no gpu|cuda unavailable|dependency missing|package not installed|cannot execute|unable to run|not executed|synthetic only)\b|缺失原始数据|缺少数据集|未安装依赖|无\s*GPU|无法运行",
+    re.IGNORECASE,
+)
 
 
 def load_strict_json(path: Path) -> Any:
@@ -105,6 +110,7 @@ def _audit_reproduction_deltas(output: dict[str, Any], warnings: list[str]) -> d
     outside_tol = 0
     arithmetic_mismatches = 0
     unattributed_drifts = 0
+    sign_flips = 0
     computed_deltas: list[dict[str, Any]] = []
 
     for path, d in _walk_dicts(output):
@@ -118,7 +124,13 @@ def _audit_reproduction_deltas(output: dict[str, Any], warnings: list[str]) -> d
         atol = _num(d.get("atol") if "atol" in d else d.get("tolerance"))
         rtol = _num(d.get("rtol") if "rtol" in d else d.get("rel_tolerance"))
 
-        # Check claimed abs_error / delta arithmetic consistency
+        # Direction-of-effect sign flip check (soft WARN)
+        sign_flipped = (rep > 0 and obs < 0) or (rep < 0 and obs > 0)
+        if sign_flipped:
+            sign_flips += 1
+            warnings.append(f"{path}: direction_of_effect_flipped — reported={rep} vs reproduced={obs} have opposite signs")
+
+        # Claimed abs_error / delta arithmetic consistency
         claimed_delta = _num(d.get("abs_error") if "abs_error" in d else d.get("abs_diff"))
         if claimed_delta is not None and abs(abs(claimed_delta) - abs_err) > max(1e-4, 0.02 * abs_err):
             arithmetic_mismatches += 1
@@ -146,6 +158,7 @@ def _audit_reproduction_deltas(output: dict[str, Any], warnings: list[str]) -> d
             "reproduced": obs,
             "abs_error": round(abs_err, 6),
             "rel_error": round(rel_err, 6),
+            "sign_flipped": sign_flipped,
             "within_tolerance": within,
         })
 
@@ -154,6 +167,7 @@ def _audit_reproduction_deltas(output: dict[str, Any], warnings: list[str]) -> d
         "outside_tolerance_count": outside_tol,
         "delta_arithmetic_mismatches": arithmetic_mismatches,
         "unattributed_drifts": unattributed_drifts,
+        "direction_of_effect_flips": sign_flips,
         "computed_deltas": computed_deltas[:20],
     }
 
@@ -181,13 +195,24 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
     low = blob.lower()
     checks: dict[str, Any] = {
         "has_environment_snapshot": any(t in low for t in ("python", "version", "env", "runtime", "环境", "版本")),
-        "has_parameter_provenance": any(t in low for t in ("param", "seed", "default", "参数", "种子")),
+        "has_hardware_or_os_snapshot": any(t in low for t in ("cpu", "gpu", "cuda", "linux", "windows", "macos", "os", "hardware", "platform", "硬件", "系统")),
+        "has_parameter_provenance": any(t in low for t in ("param", "seed", "default", "hyperparam", "参数", "种子")),
         "has_tolerance_or_delta": any(t in low for t in ("tolerance", "delta", "diff", "error", "容差", "偏差", "差异")),
-        "has_limitation_or_missing": any(t in low for t in ("missing", "partial", "limit", "uncertaint", "缺失", "局限")),
+        "has_limitation_or_missing": any(t in low for t in ("missing", "partial", "blocked", "limit", "uncertaint", "缺失", "局限")),
     }
     for k, ok in checks.items():
         if not ok:
-            warnings.append(f"{k}: false (verify runtime snapshot, tolerances, and discrepancy attribution)")
+            warnings.append(f"{k}: false (verify runtime/hardware snapshot, tolerances, and discrepancy attribution)")
+
+    status_blocked_conflict = False
+    if isinstance(output, dict):
+        top_status = str(output.get("status") or output.get("reproduction_status") or "").strip().lower()
+        blocker_hits = sorted({m.group(0) for m in BLOCKER_CUE_RE.finditer(blob)})
+        if top_status in VERIFIED_STATUS_TOKENS and blocker_hits:
+            status_blocked_conflict = True
+            warnings.append(
+                f"status_blocked_conflict: status={top_status!r} claims verified/complete despite blocker cues {blocker_hits[:4]} — use blocked/partial honestly"
+            )
 
     delta_metrics = _audit_reproduction_deltas(output, warnings) if isinstance(output, dict) else {}
     return {
@@ -196,7 +221,7 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         "output": str(output_path),
         "errors": errors,
         "warnings": warnings,
-        "metrics": {**checks, **delta_metrics},
+        "metrics": {**checks, "status_blocked_conflict": status_blocked_conflict, **delta_metrics},
     }
 
 
