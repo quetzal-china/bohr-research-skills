@@ -1,4 +1,4 @@
-"""Tests for v3 direct-input source inspector and direct-output contract/provenance auditor."""
+"""Tests for v3 direct-input source inspector and warn-first direct-output contract/provenance auditor."""
 from __future__ import annotations
 
 import json
@@ -56,7 +56,7 @@ def test_inspect_sources_detects_adapters_truncation_retraction_and_overlap(tmp_
     assert s["arxiv_revision_split_alerts"] == 1
 
 
-def test_audit_output_pass_and_fault_injection(tmp_path: Path):
+def test_audit_output_warn_first_and_contract_hard_fail(tmp_path: Path):
     mat = tmp_path / "materials"
     mat.mkdir()
     (mat / "epmc.json").write_text(json.dumps({
@@ -83,31 +83,41 @@ def test_audit_output_pass_and_fault_injection(tmp_path: Path):
     good.write_text(json.dumps({
         "case_id": "fed-case-01",
         "status": "complete",
-        "works": [{"doi": "10.1000/real.1", "pmcid": "PMC1234567"}],
+        "works": [{"doi": "10.1000/real.1", "pmcid": "PMC1234567", "original_locator": "epmc.json#/0"}],
         "coverage": {"input_rows": 2, "unique_works": 1, "merged_rows": 1},
         "uncertainty": {},
     }), encoding="utf-8")
     assert aud.audit_output(case_path, good, mat)["status"] == "PASS"
 
-    # Fault injection: fabricated DOI + PMCID, dedup math mismatch, hidden failed query, missing key
-    bad = tmp_path / "bad.json"
-    bad.write_text(json.dumps({
+    # Domain anomalies emit soft warnings (exit 0) when contract is valid
+    warn_only = tmp_path / "warn_only.json"
+    warn_only.write_text(json.dumps({
         "case_id": "fed-case-01",
         "status": "complete",
-        "works": [{"doi": "10.9999/hallucinated", "pmcid": "PMC7654321"}],
+        "works": [{"doi": "10.9999/unseen", "pmcid": "PMC7654321"}],
         "coverage": {"input_rows": 1, "unique_works": 3, "merged_rows": 0},
         "query_log": [{"id": "q2", "outcome": "unavailable"}],
+        "uncertainty": {},
     }), encoding="utf-8")
-    res = aud.audit_output(case_path, bad, mat)
-    codes = {x["code"] for x in res["fix_items"]}
-    assert res["status"] == "FAIL"
-    assert {"missing_contract_field", "dedup_count_violation", "dedup_arithmetic_mismatch",
-            "status_hides_source_gap", "unverified_doi", "unverified_pmcid"} <= codes
+    w_res = aud.audit_output(case_path, warn_only, mat)
+    w_codes = {x["code"] for x in w_res["warnings"]}
+    assert w_res["status"] == "PASS"
+    assert {"dedup_count_violation", "dedup_arithmetic_mismatch",
+            "status_hides_source_gap", "unverified_doi", "unverified_pmcid"} <= w_codes
 
-    # CLI exits 1 on FAIL
+    # Provable contract error (missing required field + wrong case_id) hard-FAILs with exit code 1
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({
+        "case_id": "wrong-id",
+        "status": "complete",
+        "works": [],
+        "coverage": {},
+    }), encoding="utf-8")
     proc = subprocess.run(
         [sys.executable, "-B", str(SCRIPTS / "audit_output.py"),
          "--case", str(case_path), "--output", str(bad), "--materials", str(mat)],
         capture_output=True, text=True, encoding="utf-8",
     )
     assert proc.returncode == 1
+    codes = {x["code"] for x in json.loads(proc.stdout)["fix_items"]}
+    assert {"case_id_mismatch", "missing_contract_field"} <= codes

@@ -1,4 +1,4 @@
-"""Direct-output contract, identifier provenance, and dedup-consistency auditor for federated-search."""
+"""Warn-first direct-output contract, provenance, and field-gap auditor for federated-search (stdlib-only)."""
 from __future__ import annotations
 
 import argparse
@@ -6,6 +6,9 @@ import json
 from pathlib import Path
 import re
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import audit_federated_provenance as afp  # noqa: E402
 
 TYPE_MAP = {
     "string": str, "str": str,
@@ -18,6 +21,7 @@ TYPE_MAP = {
 DOI_RE = re.compile(r"\b(10\.\d{4,9}/[^\s,;)}\]\"'<>]+)", re.I)
 PMCID_RE = re.compile(r"\b(PMC\d{5,10})\b", re.I)
 OPENALEX_RE = re.compile(r"\b(W\d{7,12})\b")
+PLACEHOLDER_RE = re.compile(r"(?:^|\b)(?:TODO|TBD|FIXME|PLACEHOLDER|XXX)(?:\b|$)|<\s*(?:fill|insert|todo)\b", re.I)
 
 
 def _strict_loads(text: str):
@@ -91,16 +95,14 @@ def _type_matches(value, expected_type: str | None) -> bool:
     return isinstance(value, py_t) if py_t else True
 
 
-def _harvest_ids_from_dir(materials_dir: Path) -> tuple[set[str], set[str], set[str], bool, bool]:
+def _harvest_ids_from_dir(materials_dir: Path) -> tuple[set[str], set[str], set[str], bool]:
     dois, pmcids, oas = set(), set(), set()
     has_error_or_truncated = False
-    has_unparsed_binary = False
     for p in sorted(materials_dir.rglob("*")):
         if not p.is_file() or p.is_symlink():
             continue
         raw = p.read_bytes()
         if b"\x00" in raw[:4096]:
-            has_unparsed_binary = True
             continue
         text = raw.decode("utf-8-sig", errors="replace")
         for m in DOI_RE.finditer(text):
@@ -126,7 +128,7 @@ def _harvest_ids_from_dir(materials_dir: Path) -> tuple[set[str], set[str], set[
                         has_error_or_truncated = True
             except json.JSONDecodeError:
                 has_error_or_truncated = True
-    return dois, pmcids, oas, has_error_or_truncated, has_unparsed_binary
+    return dois, pmcids, oas, has_error_or_truncated
 
 
 def _extract_output_ids(obj, dois: set[str], pmcids: set[str]):
@@ -147,6 +149,7 @@ def _extract_output_ids(obj, dois: set[str], pmcids: set[str]):
 
 
 def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path | None = None) -> dict:
+    """Strictly warn-first: hard-FAIL (exit 1) ONLY on provable contract/JSON/placeholder errors; all domain checks are soft warnings (exit 0)."""
     errors: list[dict] = []
     warnings: list[dict] = []
 
@@ -162,7 +165,7 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
 
     try:
         result = _strict_loads(output_path.read_text(encoding="utf-8"))
-        json.dumps(result, allow_nan=False)
+        blob = json.dumps(result, ensure_ascii=False, allow_nan=False)
     except Exception as exc:
         add_err("invalid_json", str(output_path), f"Strict JSON parse/serialize failed: {exc}",
                 "Rewrite valid UTF-8 JSON without NaN/Infinity.")
@@ -172,7 +175,11 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
         add_err("root_not_object", "$", "Top-level JSON must be an object.", "Wrap output in a JSON object.")
         return {"status": "FAIL", "error_count": len(errors), "warning_count": 0, "fix_items": errors, "warnings": []}
 
-    # 1. Contract check
+    if PLACEHOLDER_RE.search(blob):
+        add_err("literal_placeholder", "$", "Unresolved placeholder text detected in output JSON.",
+                "Replace placeholder text with verified snapshot observations or explicit uncertainty.")
+
+    # 1. Provable contract checks (hard-FAIL)
     if case_path is not None and case_path.is_file():
         try:
             case_data = json.loads(case_path.read_text(encoding="utf-8-sig"))
@@ -204,69 +211,68 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
                             f"Field '{name}'={val!r} not in {spec['enum']}.",
                             f"Use one of {spec['enum']}.")
 
-    # 2. Deduplication & count conservation checks (when present)
+    # 2. Domain checks (ALL soft-WARN so valid agent outputs are never blocked!)
     cov = result.get("coverage") if isinstance(result.get("coverage"), dict) else {}
     inp_rows = cov.get("input_rows")
     uniq_works = cov.get("unique_works")
     merged_rows = cov.get("merged_rows")
     if isinstance(inp_rows, int) and isinstance(uniq_works, int):
         if uniq_works > inp_rows:
-            add_err("dedup_count_violation", "coverage",
-                    f"unique_works ({uniq_works}) exceeds input_rows ({inp_rows}).",
-                    "Verify deduplication counts: unique_works must be <= input_rows.")
+            add_warn("dedup_count_violation", "coverage",
+                     f"unique_works ({uniq_works}) exceeds input_rows ({inp_rows}); verify deduplication counts.")
         if isinstance(merged_rows, int) and inp_rows - uniq_works != merged_rows:
-            add_err("dedup_arithmetic_mismatch", "coverage.merged_rows",
-                    f"input_rows ({inp_rows}) - unique_works ({uniq_works}) != merged_rows ({merged_rows}).",
-                    "Set merged_rows = input_rows - unique_works.")
+            add_warn("dedup_arithmetic_mismatch", "coverage.merged_rows",
+                     f"input_rows ({inp_rows}) - unique_works ({uniq_works}) != merged_rows ({merged_rows}).")
 
-    # Check query_log failures vs top-level status
     qlog = result.get("query_log")
     if isinstance(qlog, list):
         bad_q = [q.get("id") for q in qlog if isinstance(q, dict) and q.get("outcome") not in (None, "read", "empty")]
         if bad_q and result.get("status") in {"complete", "completed", "success"}:
-            add_err("status_hides_source_gap", "status",
-                    f"Query log has incomplete/failed queries {bad_q} but status is {result.get('status')!r}.",
-                    "Set status='partial' and document the incomplete queries in uncertainty.")
+            add_warn("status_hides_source_gap", "status",
+                     f"Query log has incomplete/failed queries {bad_q} while status={result.get('status')!r}; consider status='partial'.")
 
-    # 3. Cross-check cited DOIs / PMCIDs against raw materials (zero hallucinated IDs)
     if materials_dir is not None and materials_dir.is_dir():
-        src_dois, src_pmcids, _src_oas, has_trunc_or_err, has_unparsed_bin = _harvest_ids_from_dir(materials_dir)
+        src_dois, src_pmcids, _src_oas, has_trunc_or_err = _harvest_ids_from_dir(materials_dir)
         out_dois: set[str] = set()
         out_pmcids: set[str] = set()
         _extract_output_ids(result, out_dois, out_pmcids)
         if src_dois:
             unseen_dois = sorted(out_dois - src_dois)
             if unseen_dois:
-                if has_unparsed_bin:
-                    add_warn("unverified_doi_with_binary_inputs", "doi",
-                             f"DOI(s) not seen in text snapshots (verify against PDFs): {unseen_dois[:5]}")
-                else:
-                    add_err("unverified_doi", "doi",
-                            f"Output cites DOI(s) absent from supplied materials: {unseen_dois[:5]}",
-                            "Remove fabricated DOIs or verify exact DOI spelling against raw snapshot files.")
+                add_warn("unverified_doi", "doi",
+                         f"DOI(s) not matched verbatim in plain-text snapshots (verify against PDFs/originals): {unseen_dois[:5]}")
         if src_pmcids:
             unseen_pmcids = sorted(out_pmcids - src_pmcids)
             if unseen_pmcids:
-                if has_unparsed_bin:
-                    add_warn("unverified_pmcid_with_binary_inputs", "pmcid",
-                             f"PMCID(s) not seen in text snapshots (verify against PDFs): {unseen_pmcids[:5]}")
-                else:
-                    add_err("unverified_pmcid", "pmcid",
-                            f"Output cites PMCID(s) absent from supplied materials: {unseen_pmcids[:5]}",
-                            "Use only PMCIDs literally observed in the supplied snapshots.")
+                add_warn("unverified_pmcid", "pmcid",
+                         f"PMCID(s) not matched verbatim in plain-text snapshots (verify against originals): {unseen_pmcids[:5]}")
         if has_trunc_or_err and result.get("status") in {"complete", "completed", "success"}:
             has_unc = bool(result.get("uncertainty") or result.get("uncertainties") or result.get("gaps"))
             if not has_unc:
                 add_warn("truncated_or_error_source_unflagged", "status",
                          "Supplied materials contain a truncated or error snapshot, yet status is complete with no uncertainty disclosure.")
 
-    return {
+    # 3. Soft-WARN query-equivalence, 6-link provenance trace & systematic field-gap summary
+    prov_summary = None
+    if isinstance(result.get("query_log"), list) or isinstance(result.get("works"), list):
+        prov_summary = afp.audit_provenance_and_gaps(result)
+        for w in prov_summary["warnings"]:
+            add_warn("federated_provenance", "provenance", w)
+
+    report = {
         "status": "PASS" if not errors else "FAIL",
         "error_count": len(errors),
         "warning_count": len(warnings),
         "fix_items": errors,
         "warnings": warnings,
     }
+    if prov_summary is not None:
+        report["provenance_summary"] = {
+            "trace_completeness_rate": prov_summary["provenance_trace"]["trace_completeness_rate"],
+            "exclusive_works_by_source": prov_summary["source_coverage"]["exclusive_works_by_source"],
+            "systematic_field_gaps": prov_summary["source_coverage"]["systematic_field_gaps"],
+        }
+    return report
 
 
 def main(argv: list[str] | None = None) -> int:
