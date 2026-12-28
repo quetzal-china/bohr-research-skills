@@ -147,6 +147,10 @@ def audit_pptx(pptx_path: Path, materials: Path | None, errors: list[str], warni
         "placeholder_slides": 0,
         "duplicate_notes_slides": 0,
         "unmatched_table_chart_numbers": 0,
+        "overlapping_shape_pairs": 0,
+        "tiny_font_runs": 0,
+        "hierarchy_inversion_slides": 0,
+        "unresolved_pptx_comments": 0,
     }
     if not pptx_path.exists():
         errors.append(f"pptx file missing: {pptx_path}")
@@ -199,7 +203,28 @@ def audit_pptx(pptx_path: Path, materials: Path | None, errors: list[str], warni
                 deck_table_chart_nums.update(n for n in NUM_TOKEN_RE.findall(t_txt) if len(n.strip("-%")) >= 2)
 
             if cx_max > 0 and cy_max > 0:
+                boxes: list[tuple[int, int, int, int]] = []
+                title_sizes: list[float] = []
+                body_sizes: list[float] = []
+                slide_area = float(cx_max * cy_max)
                 for sp in root.findall(".//p:sp", NS):
+                    # Collect font sizes for tiny-font & title-vs-body hierarchy check
+                    ph = sp.find(".//p:nvPr/p:ph", NS)
+                    ph_type = (ph.attrib.get("type", "") if ph is not None else "").lower()
+                    sp_sizes = [
+                        int(rpr.attrib["sz"]) / 100.0
+                        for rpr in sp.findall(".//a:rPr", NS)
+                        if rpr.attrib.get("sz", "").isdigit()
+                    ]
+                    for fs in sp_sizes:
+                        if fs < 12.0:
+                            metrics["tiny_font_runs"] += 1
+                    if sp_sizes:
+                        if ph_type in {"title", "ctrtitle"}:
+                            title_sizes.extend(sp_sizes)
+                        else:
+                            body_sizes.extend(sp_sizes)
+
                     xfrm = sp.find(".//a:xfrm", NS)
                     if xfrm is None:
                         continue
@@ -212,6 +237,8 @@ def audit_pptx(pptx_path: Path, materials: Path | None, errors: list[str], warni
                         w, h = int(ext.attrib.get("cx", 0)), int(ext.attrib.get("cy", 0))
                     except ValueError:
                         continue
+                    if w > 0 and h > 0 and (w * h) < slide_area * 0.80:
+                        boxes.append((x, y, x + w, y + h))
                     if x < -cx_max * 0.01 or y < -cy_max * 0.01 or x + w > cx_max * 1.02 or y + h > cy_max * 1.02:
                         metrics["off_canvas_shapes"] += 1
                         warnings.append(f"{sname}: shape extends outside slide canvas ({x}+{w}>{cx_max} or {y}+{h}>{cy_max})")
@@ -219,6 +246,36 @@ def audit_pptx(pptx_path: Path, materials: Path | None, errors: list[str], warni
                     if over:
                         metrics["text_overflow_boxes"] += 1
                         warnings.append(f"{sname}: estimated text-box vertical overflow (est/box={ratio:.2f}x) — shorten bullets or expand box")
+
+                # Pairwise 2D AABB overlap check on non-background shapes
+                for i in range(len(boxes)):
+                    ax1, ay1, ax2, ay2 = boxes[i]
+                    a_area = max(1, (ax2 - ax1) * (ay2 - ay1))
+                    for j in range(i + 1, len(boxes)):
+                        bx1, by1, bx2, by2 = boxes[j]
+                        ix, iy = min(ax2, bx2) - max(ax1, bx1), min(ay2, by2) - max(ay1, by1)
+                        if ix > 0 and iy > 0:
+                            b_area = max(1, (bx2 - bx1) * (by2 - by1))
+                            if (ix * iy) / float(min(a_area, b_area)) > 0.25:
+                                metrics["overlapping_shape_pairs"] += 1
+                                warnings.append(f"{sname}: overlapping non-background shapes detected (pair {i + 1}&{j + 1})")
+                if title_sizes and body_sizes and max(title_sizes) <= max(body_sizes):
+                    metrics["hierarchy_inversion_slides"] += 1
+                    warnings.append(f"{sname}: visual hierarchy warning — title font ({max(title_sizes):.1f}pt) <= body font ({max(body_sizes):.1f}pt)")
+                if metrics["tiny_font_runs"] > 0 and any(fs < 12.0 for fs in body_sizes):
+                    warnings.append(f"{sname}: tiny font (<12pt) detected — check projection legibility")
+
+        # Parse native PPTX review comments if present
+        comment_files = sorted(n for n in names if n.startswith("ppt/comments/comment") and n.endswith(".xml"))
+        for cf in comment_files:
+            try:
+                croot = ET.fromstring(zf.read(cf))
+                cmts = croot.findall(".//p:cm", NS)
+                metrics["unresolved_pptx_comments"] += len(cmts)
+            except Exception:
+                continue
+        if metrics["unresolved_pptx_comments"] > 0:
+            warnings.append(f"pptx_native_comments_present: {metrics['unresolved_pptx_comments']} comment(s) in archive — confirm each reviewer comment is resolved")
 
         # Extract embedded chart numeric values
         for cname in charts:
@@ -311,6 +368,19 @@ def audit(
 
     if not any(tok in blob.lower() for tok in ("change", "edit", "diff", "revision", "sha256", "locator", "变更", "修改")):
         warnings.append("no_change_log_or_provenance_signal: include slide revision diff, target slot, and source locator")
+
+    # Slide-to-reviewer-item closure matrix check (soft-WARN)
+    rev_items = output.get("revisions") or output.get("reviewer_items") or output.get("changes")
+    unmapped_revs = 0
+    if isinstance(rev_items, list):
+        for it in rev_items:
+            if isinstance(it, dict):
+                has_slide = any(it.get(k) is not None for k in ("slide", "slide_id", "slide_index", "target_slide", "page"))
+                has_status = any(it.get(k) for k in ("status", "action", "resolution", "disposition"))
+                if not (has_slide and has_status):
+                    unmapped_revs += 1
+        if unmapped_revs:
+            warnings.append(f"unmapped_reviewer_items: {unmapped_revs} revision entry(ies) missing explicit target slide or resolution status")
 
     pptx_metrics = audit_pptx(pptx_path, materials, errors, warnings) if pptx_path else {}
     pdf_ok = audit_pdf(pdf_path, int(pptx_metrics.get("slides", 0)), errors, warnings)

@@ -18,3 +18,5 @@
 
 - **公开示例与本地测试**：`pytest -v -p no:cacheprovider tests` 全部通过，覆盖重排页序两轮修订、run 级样式保留、父版 SHA-256 校验、隐藏页拦截、XML 转义与多 run 编辑、同页脚注与跨页漂移拦截、无渲染器诚实 `partial` 降级，以及新增 `inspect_inputs.py`（放映顺序≠文件名 + 隐藏页预警）和 `audit_output.py`（PPTX 占位符、越界形状预警、伪 PDF 拦截均精准触发）。
 - **诚实边界**：以上为本地确定性测试验证，不含平台隐藏测试集成绩；真实 Base Agent vs Skill Agent 增益以 Harbor 评测为准。
+
+- **Round-4 对抗性加固验证（`tests/test_r4_hardening.py`）**：`audit_output.py`（严格 warn-first）新增原生 PPTX 批注（`ppt/comments/comment*.xml`）解析、非背景元素 2D 碰撞重叠检出、小字号（`<12pt`）与标题/正文层级倒置预警，以及审稿修订条目的幻灯片目标与闭环状态核查。

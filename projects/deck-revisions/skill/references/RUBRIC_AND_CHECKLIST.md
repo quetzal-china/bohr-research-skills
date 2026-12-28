@@ -24,3 +24,12 @@ python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inv
 python /skills/weekly-skill/revise.py scan /input/deck.pptx
 python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --pptx /app/output/revision.pptx --pdf /app/output/preview.pdf
 ```
+
+## Adversarial Edge-Case Checklist (Round-4 Hardening)
+
+| Adversarial Trap | Detection Cue (`audit_output.py`) | Required Handling |
+| --- | --- | --- |
+| **Unresolved native PPTX review comments** | `unresolved_pptx_comments > 0` | Inspect `ppt/comments/comment*.xml`, address each reviewer comment on the target slide, and log closure in `result.json`. |
+| **2D shape overlap / visual clutter** | `overlapping_shape_pairs > 0` | Separate overlapping text boxes/charts/callouts and verify visually via rendered PDF/PNG previews. |
+| **Tiny body font or inverted hierarchy** | `tiny_font_runs > 0` or `hierarchy_inversion_slides > 0` | Keep projection body text `>= 12–14 pt` and ensure slide title font size strictly exceeds body font size. |
+| **Unmapped reviewer revision items** | `unmapped_reviewer_items` warning | Map every reviewer request to a concrete target slide ID, action taken, and explicit resolution status (`done`/`partial`/`deferred`). |
