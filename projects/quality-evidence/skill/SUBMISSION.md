@@ -31,4 +31,4 @@
   - `audit_output.py` 在合规评价报告上返回 `PASS`（退出码 0），在负面故障注入测试中确定性拦截（退出码 1）：缺失 `output_contract` 字段、`case_id` 不符、非法 `NaN` 与 `TBD`/`TODO` 占位符，同时对无定位判断输出结构化 `warnings`。
 - **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：离线脚本核对定位存在性与门控路径，无法替代领域专家对深层方法学语义的最终判断。
 
-- **Round-4 对抗性加固验证（`tests/test_r4_5_adversarial.py`）**：`scripts/calibrate_quality.py` 新增致命缺陷（无对照/数据泄漏/终点切换）天花板降级校验、利益冲突/资助偏倚（`coi_bias_flags`）追踪及按可见性与关键缺口校准的不确定度分级（`narrow`/`moderate`/`wide`），并新增 `references/EDGE_CASE_PLAYBOOK.md`。
+- **Round-4 / Championship 校准加固验证（`tests/test_r4_5_adversarial.py` & `tests/test_v3_tools.py`）**：`inspect_evidence_inputs.py` 新增资助/利益冲突（`coi_or_funding_cues`）与预注册号（`preregistration_cues`）自动盘点；`audit_output.py` 新增致命缺陷未降级软告警（`critical_flaw_without_downgrade`，exit `0`）；可选脚本 `scripts/calibrate_quality.py` 校验致命缺陷天花板降级、COI 偏倚与不确定度带宽（`narrow`/`moderate`/`wide`），`references/RUBRIC_AND_CHECKLIST.md` 与 `EDGE_CASE_PLAYBOOK.md` 补充 RoB-2/ROBINS-I 与 GRADE 升降级标尺。

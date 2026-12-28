@@ -21,6 +21,8 @@ DESIGN_PATTERNS = {
     "theoretical": re.compile(r"\b(?:theorem|lemma|proof|corollary|proposition|asymptotic)\b", re.I),
 }
 STAT_RE = re.compile(r"(?:p\s*[<=>]\s*0?\.\d+|95%\s*CI|n\s*=\s*\d+|mean\s*[±:]|std|seed|table\s*\d+|表\s*\d+)", re.I)
+COI_FUNDING_RE = re.compile(r"\b(?:conflict(?:s)?\s+of\s+interest|competing\s+interest|funding|funded\s+by|sponsored\s+by|grant|disclos|利益冲突|资助)\b", re.I)
+PREREG_RE = re.compile(r"\b(?:NCT\d{8}|ISRCTN\d{5,}|PROSPERO|CRD\d{11}|OSF|pre[- ]?regist\w*|clinicaltrials\.gov|protocol\s+registered)\b", re.I)
 TEXT_EXTS = {".txt", ".md", ".markdown", ".rst", ".tex", ".html", ".htm", ".xml", ".json", ".jsonl", ".csv", ".tsv"}
 
 
@@ -80,6 +82,8 @@ def _classify_text(text: str) -> dict:
         "dois": dois,
         "arxivs": arxivs,
         "stat_and_table_cues": stat_hits,
+        "coi_or_funding_cues": len(COI_FUNDING_RE.findall(text)),
+        "preregistration_cues": sorted({m.group(0) for m in PREREG_RE.finditer(text)})[:5],
     }
 
 

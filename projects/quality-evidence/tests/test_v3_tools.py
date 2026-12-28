@@ -36,6 +36,7 @@ def test_inspect_evidence_inputs_detects_coverage_design_and_pdf_alerts(tmp_path
     assert by_path["full_algo.md"]["coverage_hint"] == "full_text_or_extended"
     assert by_path["abstract_only.txt"]["coverage_hint"] == "abstract_or_excerpt_only"
     assert "rct" in by_path["abstract_only.txt"]["design_cues"]
+    assert "NCT01234567" in by_path["abstract_only.txt"]["preregistration_cues"]
 
 
 def test_audit_output_pass_warn_and_hard_fail(tmp_path: Path):

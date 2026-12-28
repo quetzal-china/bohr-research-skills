@@ -160,6 +160,12 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
                 if not has_loc:
                     add_warn("judgment_without_locator", path,
                              f"Appraisal verdict {verdict!r} has no explicit location/quote/evidence key.")
+            overall = str(obj.get("overall_rating") or obj.get("grade") or "").strip().lower()
+            if overall in {"high", "strong", "supported", "a"}:
+                flaws = obj.get("critical_flaws") or obj.get("fatal_flaws")
+                if isinstance(flaws, list) and flaws:
+                    add_warn("critical_flaw_without_downgrade", path,
+                             f"Overall rating {overall!r} issued alongside critical_flaws={flaws[:3]}; verify downgrade gate.")
             for k, v in obj.items():
                 if k.lower() == "doi" and isinstance(v, str):
                     s = re.sub(r"^(?:doi:\s*|https?://(?:dx\.)?doi\.org/)", "", v.strip(), flags=re.I)
