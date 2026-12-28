@@ -23,7 +23,7 @@ def test_inspect_inputs_detects_xml_scripts_and_dup_segment_ids(tmp_path):
     assert any("sub/sup/formulas" in w for w in inv["warnings"])
 
 
-def test_audit_output_catches_bound_flip_dup_ids_and_unit_mismatch(tmp_path):
+def test_audit_output_warn_first_domain_and_hard_fail_contract(tmp_path):
     case = tmp_path / "case.json"
     case.write_text(json.dumps({"case_id": "tr-1", "output_contract": {"status": {"type": "string"}, "segments": {"type": "array"}}}), encoding="utf-8")
     good = tmp_path / "good.json"
@@ -39,8 +39,9 @@ def test_audit_output_catches_bound_flip_dup_ids_and_unit_mismatch(tmp_path):
     ok = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(good)], capture_output=True, text=True)
     assert ok.returncode == 0, ok.stdout
 
-    bad = tmp_path / "bad.json"
-    bad.write_text(
+    # Domain issues (flipped bound, dup IDs, unit mismatch) stay soft-WARN (exit 0) per warn-first contract
+    warn_case = tmp_path / "warn_case.json"
+    warn_case.write_text(
         json.dumps({
             "case_id": "tr-1",
             "status": "ok",
@@ -51,12 +52,21 @@ def test_audit_output_catches_bound_flip_dup_ids_and_unit_mismatch(tmp_path):
         }),
         encoding="utf-8",
     )
-    r = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(bad)], capture_output=True, text=True)
-    assert r.returncode == 1
+    r = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(warn_case)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
     rep = json.loads(r.stdout)
-    assert any("inequality bound flipped" in e for e in rep["errors"])
-    assert any("duplicate segment IDs" in e for e in rep["errors"])
+    assert any("inequality bound flipped" in w for w in rep["warnings"])
+    assert any("duplicate segment IDs" in w for w in rep["warnings"])
     assert any("number+unit" in w for w in rep["warnings"])
+
+    # Provable contract error (case_id mismatch + placeholder) triggers exit 1
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"case_id": "wrong", "status": "TODO", "segments": []}), encoding="utf-8")
+    r_bad = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(bad)], capture_output=True, text=True)
+    assert r_bad.returncode == 1
+    rep_bad = json.loads(r_bad.stdout)
+    assert any("case_id mismatch" in e for e in rep_bad["errors"])
+    assert any("placeholder" in e for e in rep_bad["errors"])
 
 
 def test_r3_glossary_drift_pm_pvalue_swapped_interval_and_xref(tmp_path):

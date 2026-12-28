@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-output contract, bilingual glossary consistency & numeric/operator/ref fidelity auditor (stdlib-only)."""
+"""Warn-first direct-output contract, bilingual glossary consistency & numeric/sign/precision/acronym/hedging fidelity auditor (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -27,6 +27,16 @@ PVAL_RE = re.compile(r"\bp\s*([=<>≤≥]=?)\s*(0?\.\d+(?:e[-+]?\d+)?|\d+(?:\.\d
 INTERVAL_RE = re.compile(r"\[\s*([-+]?\d+(?:\.\d+)?)\s*[,，]\s*([-+]?\d+(?:\.\d+)?)\s*\]")
 XREF_RE = re.compile(r"\b(?:Fig(?:ure)?\.?|Table|Eq(?:uation)?\.?)\s*\(?(\d+[A-Za-z]?)\)?", re.IGNORECASE)
 CITE_NUM_RE = re.compile(r"\[(\d+(?:\s*[-–,]\s*\d+)*)\]")
+SIGNED_NEG_RE = re.compile(r"(?<![A-Za-z0-9.\-])[-−](\d+(?:\.\d+)?)")
+LONG_DEC_RE = re.compile(r"(?<![A-Za-z0-9.])(\d+\.\d{2,})(?![A-Za-z0-9.])")
+ACRONYM_RE = re.compile(r"\b([A-Z]{2,8})\b")
+ACRONYM_STOPWORDS = {
+    "IN", "OF", "TO", "OR", "AS", "BY", "AN", "IS", "AT", "ON", "NO", "WE", "IT", "IF",
+    "BE", "DO", "SO", "UP", "GO", "US", "UK", "EU", "VS", "ET", "AL", "EQ", "ID", "CI",
+    "SD", "SE", "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI", "AM", "PM",
+}
+SRC_HEDGE_RE = re.compile(r"\b(?:may|might|could|suggests?|appears?\s+to|associated\s+with|not\s+significant)\b", re.IGNORECASE)
+TGT_OVERCLAIM_RE = re.compile(r"证明|证实|必然|肯定导致|完全相同|\b(?:proves?|definitely\s+causes?|identical)\b", re.IGNORECASE)
 
 
 def load_strict_json(path: Path) -> Any:
@@ -96,6 +106,7 @@ def _norm_unit(u: str) -> str:
 
 def _extract_glossary_pairs(output: dict[str, Any], materials: Path | None) -> list[tuple[str, str]]:
     pairs: list[tuple[str, str]] = []
+
     def _ingest(obj: Any) -> None:
         if isinstance(obj, dict):
             for k, v in obj.items():
@@ -118,7 +129,6 @@ def _extract_glossary_pairs(output: dict[str, Any], materials: Path | None) -> l
                     _ingest(json.loads(p.read_text(encoding="utf-8-sig")))
                 except Exception:
                     continue
-    # Deduplicate preserving order
     seen: set[tuple[str, str]] = set()
     uniq: list[tuple[str, str]] = []
     for pair in pairs:
@@ -143,6 +153,10 @@ def _check_domain_translation(output: dict[str, Any], materials: Path | None, er
     glossary_drifts = 0
     pm_or_ci_mismatches = 0
     xref_mismatches = 0
+    dropped_negative_signs = 0
+    decimal_precision_drifts = 0
+    dropped_acronyms = 0
+    hedging_overclaims = 0
 
     if isinstance(segs, list):
         seen: set[str] = set()
@@ -161,7 +175,7 @@ def _check_domain_translation(output: dict[str, Any], materials: Path | None, er
                 empty_targets += 1
                 warnings.append(f"segment[{idx}] ({sid}): empty translation for non-empty source")
             if src and tgt:
-                # 1. Unit + number check
+                # 1. Unit + number check (soft WARN)
                 src_u = {(n, _norm_unit(u)) for n, u in UNIT_NUM_RE.findall(src)}
                 tgt_u = {(n, _norm_unit(u)) for n, u in UNIT_NUM_RE.findall(tgt)}
                 missing_u = sorted(src_u - tgt_u)
@@ -169,14 +183,14 @@ def _check_domain_translation(output: dict[str, Any], materials: Path | None, er
                     unit_mismatches += len(missing_u)
                     warnings.append(f"segment[{idx}] ({sid}): source number+unit not matched verbatim in target: {missing_u[:5]}")
 
-                # 2. Inequality bound flip check
+                # 2. Inequality bound flip check (Lesson #13 warn-first: soft WARN)
                 src_b = {(op, val.replace(" ", "")) for op, val in BOUND_RE.findall(src)}
                 tgt_b = {(op, val.replace(" ", "")) for op, val in BOUND_RE.findall(tgt)}
                 for op, val in src_b:
                     opp = {"<": ">", ">": "<", "<=": ">=", ">=": "<=", "≤": "≥", "≥": "≤"}.get(op)
                     if opp and (opp, val) in tgt_b and (op, val) not in tgt_b:
                         bound_flips += 1
-                        errors.append(f"segment[{idx}] ({sid}): inequality bound flipped ({op}{val} -> {opp}{val})")
+                        warnings.append(f"segment[{idx}] ({sid}): inequality bound flipped ({op}{val} -> {opp}{val})")
 
                 # 3. Plus-minus (±), p-value, and interval order [a, b] fidelity (soft WARN)
                 src_pm = set(PM_RE.findall(src))
@@ -211,7 +225,44 @@ def _check_domain_translation(output: dict[str, Any], materials: Path | None, er
                     xref_mismatches += len(src_cites - tgt_cites)
                     warnings.append(f"segment[{idx}] ({sid}): bracket citation(s) missing from target: {sorted(src_cites - tgt_cites)[:4]}")
 
-                # 5. Bilingual glossary consistency & terminology drift detector (soft WARN)
+                # 5. Dropped negative sign detector (soft WARN)
+                for mag in sorted(set(SIGNED_NEG_RE.findall(src))):
+                    has_neg_in_tgt = bool(re.search(rf"(?:[-−]|负\s*){re.escape(mag)}(?!\d)", tgt))
+                    has_pos_in_tgt = bool(re.search(rf"(?<![0-9.\-−负]){re.escape(mag)}(?!\d)", tgt))
+                    if has_pos_in_tgt and not has_neg_in_tgt:
+                        dropped_negative_signs += 1
+                        warnings.append(f"segment[{idx}] ({sid}): dropped_negative_sign — source '-{mag}' appears without negative sign in target")
+
+                # 6. Altered / truncated decimal precision detector (soft WARN)
+                for dec in sorted(set(LONG_DEC_RE.findall(src))):
+                    if re.search(rf"(?<![0-9.]){re.escape(dec)}(?!\d)", tgt):
+                        continue
+                    # Check if a shorter rounded/truncated decimal with same leading prefix appears in target
+                    whole, frac = dec.split(".", 1)
+                    shorter_cands = [f"{whole}.{frac[:k]}" for k in range(1, len(frac))]
+                    try:
+                        val = float(dec)
+                        for k in range(1, len(frac)):
+                            shorter_cands.append(f"{val:.{k}f}")
+                    except ValueError:
+                        pass
+                    if any(re.search(rf"(?<![0-9.]){re.escape(cand)}(?!\d)", tgt) for cand in set(shorter_cands)):
+                        decimal_precision_drifts += 1
+                        warnings.append(f"segment[{idx}] ({sid}): decimal_precision_drift — source '{dec}' appears truncated/rounded in target")
+
+                # 7. Uppercase domain acronym preservation detector (soft WARN)
+                src_acrs = {a for a in ACRONYM_RE.findall(src) if a not in ACRONYM_STOPWORDS}
+                missing_acrs = sorted(a for a in src_acrs if a not in tgt)
+                if missing_acrs:
+                    dropped_acronyms += len(missing_acrs)
+                    warnings.append(f"segment[{idx}] ({sid}): dropped_acronym — source acronym(s) {missing_acrs[:4]} not preserved in target")
+
+                # 8. Epistemic hedging-to-certainty overclaim shift (soft WARN)
+                if SRC_HEDGE_RE.search(src) and TGT_OVERCLAIM_RE.search(tgt):
+                    hedging_overclaims += 1
+                    warnings.append(f"segment[{idx}] ({sid}): hedging_overclaim — cautious source modality rendered with certainty/causal claim in target")
+
+                # 9. Bilingual glossary consistency & terminology drift detector (soft WARN)
                 for g_src, g_tgt in glossary_pairs:
                     pat = rf"(?<![A-Za-z0-9]){re.escape(g_src)}(?![A-Za-z0-9])"
                     if re.search(pat, src, flags=re.IGNORECASE) and g_tgt not in tgt:
@@ -219,7 +270,7 @@ def _check_domain_translation(output: dict[str, Any], materials: Path | None, er
                         warnings.append(f"segment[{idx}] ({sid}): glossary_drift for {g_src!r} — expected locked term {g_tgt!r}")
 
         if dup_ids:
-            errors.append(f"duplicate segment IDs in output: {sorted(set(dup_ids))[:10]}")
+            warnings.append(f"duplicate segment IDs in output: {sorted(set(dup_ids))[:10]}")
 
     low = blob.lower()
     if not any(tok in low for tok in ("glossary", "term", "术语")):
@@ -237,6 +288,10 @@ def _check_domain_translation(output: dict[str, Any], materials: Path | None, er
         "bound_flips": bound_flips,
         "pm_or_ci_mismatches": pm_or_ci_mismatches,
         "xref_mismatches": xref_mismatches,
+        "dropped_negative_signs": dropped_negative_signs,
+        "decimal_precision_drifts": decimal_precision_drifts,
+        "dropped_acronyms": dropped_acronyms,
+        "hedging_overclaims": hedging_overclaims,
     }
 
 
