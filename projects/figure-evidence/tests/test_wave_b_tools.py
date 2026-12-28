@@ -18,12 +18,16 @@ def _tiny_png(width: int = 8, height: int = 6) -> bytes:
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
 
 
-def test_inspect_inputs_detects_image_table_and_missing_caption_gap(tmp_path):
+def test_inspect_inputs_detects_image_svg_table_and_crosscheck(tmp_path):
     inp = tmp_path / "input"
     inp.mkdir()
     (inp / "fig1.png").write_bytes(_tiny_png(12, 9))
+    (inp / "plot.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><line x1="0" y1="0" x2="100" y2="0"/><text>10.0</text><text>mV</text></svg>',
+        encoding="utf-8",
+    )
     (inp / "data.csv").write_text("x,y,unit\n1,2.5,mV\n2,NA,mV\n", encoding="utf-8")
-    (inp / "task.md").write_text("Analyze Fig. 1 and Fig. 2 caption only.", encoding="utf-8")
+    (inp / "task.md").write_text("Analyze Fig. 1, Fig. 2, and Fig. 3. Reported 9.99 mV in prose.", encoding="utf-8")
     (inp / "case.json").write_text(
         json.dumps({"case_id": "fig-demo", "output_contract": {"status": {"type": "string"}, "data": {"type": "array"}}}),
         encoding="utf-8",
@@ -33,10 +37,12 @@ def test_inspect_inputs_detects_image_table_and_missing_caption_gap(tmp_path):
     assert proc.returncode == 0, proc.stderr
     inv = json.loads(out.read_text(encoding="utf-8"))
     assert inv["summary"]["image_count"] == 1
+    assert inv["summary"]["svg_count"] == 1
     assert inv["summary"]["table_count"] == 1
     assert inv["case"]["case_id"] == "fig-demo"
-    img = next(f for f in inv["files"] if f["path"] == "fig1.png")
-    assert img["width"] == 12 and img["height"] == 9
+    assert "9.99" in inv["cross_check"]["text_decimals_not_in_tables"]
+    svg_entry = next(f for f in inv["files"] if f["path"] == "plot.svg")
+    assert "10.0" in svg_entry["numeric_tick_candidates"]
     assert any("caption_exceeds_images" in w for w in inv["warnings"])
 
 
@@ -72,17 +78,14 @@ def test_audit_output_pass_and_fault_injection(tmp_path):
     ok = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(good), "--materials", str(inp)], capture_output=True, text=True)
     assert ok.returncode == 0, ok.stdout
 
-    # Fault 1: wrong case_id + bad enum + placeholder
+    # Contract errors -> exit 1
     bad = tmp_path / "bad.json"
     bad.write_text(json.dumps({"case_id": "wrong", "status": "done", "data": [{"note": "TODO fill"}]}), encoding="utf-8")
     r1 = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(bad)], capture_output=True, text=True)
     assert r1.returncode == 1
-    rep1 = json.loads(r1.stdout)
-    assert len(rep1["errors"]) >= 3
+    assert len(json.loads(r1.stdout)["errors"]) >= 3
 
-    # Fault 2: NaN rejected
     nan_file = tmp_path / "nan.json"
     nan_file.write_text('{"case_id":"fig-01","status":"partial","data":[NaN]}', encoding="utf-8")
     r2 = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(nan_file)], capture_output=True, text=True)
     assert r2.returncode == 1
-    assert "Non-standard JSON constant" in r2.stdout

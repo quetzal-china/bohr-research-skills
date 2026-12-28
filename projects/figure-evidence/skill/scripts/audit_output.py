@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-output contract and figure-evidence auditor (stdlib-only, exit 1 on errors)."""
+"""Warn-first direct-output contract and figure-evidence auditor (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -41,18 +41,14 @@ def _check_schema(value: Any, schema: Any, path: str, errors: list[str]) -> None
             errors.append(f"{path}: expected type {expected}, got {type(value).__name__}")
             return
     if isinstance(value, dict):
-        props = schema.get("properties")
-        req = schema.get("required")
-        if isinstance(req, list):
-            for k in req:
-                if k not in value:
-                    errors.append(f"{path}: missing required key '{k}'")
-        if isinstance(props, dict):
-            for k, sub in props.items():
-                if k in value:
-                    _check_schema(value[k], sub, f"{path}.{k}", errors)
+        for k in schema.get("required") or []:
+            if k not in value:
+                errors.append(f"{path}: missing required key '{k}'")
+        for k, sub in (schema.get("properties") or {}).items():
+            if k in value:
+                _check_schema(value[k], sub, f"{path}.{k}", errors)
     elif isinstance(value, list):
-        if "minItems" in schema and isinstance(schema["minItems"], int) and len(value) < schema["minItems"]:
+        if isinstance(schema.get("minItems"), int) and len(value) < schema["minItems"]:
             errors.append(f"{path}: array length {len(value)} < minItems {schema['minItems']}")
         if isinstance(schema.get("items"), dict):
             for idx, item in enumerate(value[:50]):
@@ -63,16 +59,15 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
     if not isinstance(output, dict):
         errors.append(f"output root must be a JSON object, got {type(output).__name__}")
         return
-    if "case_id" in case:
-        if output.get("case_id") != case["case_id"]:
-            errors.append(f"case_id mismatch: expected {case['case_id']!r}, got {output.get('case_id')!r}")
+    if "case_id" in case and output.get("case_id") != case["case_id"]:
+        errors.append(f"case_id mismatch: expected {case['case_id']!r}, got {output.get('case_id')!r}")
     oc = case.get("output_contract")
     if isinstance(oc, list):
         for k in oc:
             if k not in output:
                 errors.append(f"output_contract: missing required top-level key '{k}'")
     elif isinstance(oc, dict):
-        if "properties" in oc and isinstance(oc["properties"], dict):
+        if isinstance(oc.get("properties"), dict):
             req = oc.get("required") if isinstance(oc.get("required"), list) else list(oc["properties"].keys())
             for k in req:
                 if k not in output:
@@ -108,7 +103,6 @@ def _check_domain_figure(output: dict[str, Any], materials: Path | None, errors:
             metrics["placeholders"] += 1
             errors.append(f"{path}: unresolved placeholder detected in {text[:80]!r}")
 
-    # Inspect list-like evidence/data/reading entries for locator + unit discipline
     for key in ("data", "points", "readings", "measurements", "findings", "claims", "results", "series", "tables"):
         items = output.get(key)
         if not isinstance(items, list):
@@ -120,32 +114,30 @@ def _check_domain_figure(output: dict[str, Any], materials: Path | None, errors:
             has_val = any(k in item for k in ("value", "y", "estimate", "reading", "mean"))
             if has_val and not has_loc:
                 metrics["unlocated_items"] += 1
-                warnings.append(f"output.{key}[{idx}]: numeric/value entry lacks explicit locator/evidence field")
+                warnings.append(f"output.{key}[{idx}]: value entry lacks explicit locator/evidence field")
             elif has_loc:
                 metrics["located_items"] += 1
             if has_val and "unit" not in item and not (isinstance(item.get("y"), dict) and "unit" in item["y"]):
                 metrics["missing_unit_items"] += 1
-                warnings.append(f"output.{key}[{idx}]: value present without explicit unit field (use null/unknown if truly unitless)")
+                warnings.append(f"output.{key}[{idx}]: value lacks explicit unit field")
 
-    # Warn if materials directory has images/files not referenced anywhere in output text
     if materials and materials.is_dir():
         blob = json.dumps(output, ensure_ascii=False)
         img_names = [
             p.name
             for p in sorted(materials.rglob("*"))
-            if p.is_file() and p.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp"}
+            if p.is_file() and p.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".svg"}
         ]
         metrics["material_images"] = len(img_names)
         unreferenced = [name for name in img_names if name not in blob]
         if unreferenced:
-            warnings.append(f"unreferenced_material_images: {unreferenced[:10]} (confirm every supplied image was read and cited)")
+            warnings.append(f"unreferenced_material_images: {unreferenced[:10]}")
         if not img_names and str(output.get("status", "")).lower() in {"ok", "success", "complete", "completed"}:
-            warnings.append("no_image_in_materials_but_status_complete: verify whether missing-pixel gap should be partial/insufficient_evidence")
+            warnings.append("no_image_in_materials_but_status_complete: verify missing-pixel gap status")
 
-    # Encourage explicit uncertainty / gap / limitation reporting
     text_lower = json.dumps(output, ensure_ascii=False).lower()
     if not any(tok in text_lower for tok in ("uncertaint", "limitation", "gap", "missing", "unreported", "estimate", "boundary", "error")):
-        warnings.append("no_uncertainty_or_boundary_signal: include pixel/readout uncertainty, missing-pixel gaps, or limits")
+        warnings.append("no_uncertainty_or_boundary_signal: include pixel/readout uncertainty or limits")
     return metrics
 
 
@@ -177,9 +169,9 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--case", required=True, type=Path, help="Path to /input/case.json")
-    parser.add_argument("--output", required=True, type=Path, help="Path to /app/output/result.json")
-    parser.add_argument("--materials", type=Path, default=None, help="Optional path to /input materials directory")
+    parser.add_argument("--case", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--materials", type=Path, default=None)
     args = parser.parse_args(argv)
     report = audit(args.case, args.output, args.materials)
     print(json.dumps(report, ensure_ascii=False, indent=2))

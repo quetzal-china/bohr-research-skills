@@ -7,7 +7,7 @@ description: Inspect scientific figures, axes, error bars, spectra, microscopy s
 
 ## 0. Contract-First Rule
 1. Read `/input/case.json`, `/input/task.md`, and `environment/resources.yaml` (if present). Preserve `case_id` and exact `output_contract` keys, types, enums, and paths — `output_contract` **always overrides** any helper schema.
-2. Inspect raw inputs directly (zero schema setup):
+2. Inspect raw inputs quantitatively (zero schema setup — PNG plot-frame/color-legend hints, SVG ticks/labels, PDF vector/image stats, CSV stats & **table-vs-text numeric cross-check**):
    `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
 3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, then refine and overwrite cleanly.
 4. **Scope rule**: Read every supplied image and every supplied table/text file. Figures cited only by caption with NO image pixels MUST be listed as missing-pixel gaps — **never** fabricate or interpolate absent plots.
@@ -34,6 +34,6 @@ Read the full image first; map zoomed crops back to original top-left `(x, y)` p
 - Never claim causality/significance without test output, nor decimals beyond pixel resolution (quote `±` step).
 - Keep `status` honest (`ok`/`partial`/`insufficient_evidence` or contract enum) with exact human-review handoffs.
 
-## 4. Audit & 1-Turn Self-Repair
+## 4. Warn-First Audit
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
-On exit code `1`, fix every item in `errors` and re-run until `0`. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Domain/unit/locator checks emit `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
