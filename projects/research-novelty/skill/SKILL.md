@@ -36,4 +36,4 @@ Optional strict tools ([packet.md](references/packet.md)):
 
 Always finish with warn-first audit (exit `1` ONLY on provable contract errors; overclaim/DOI/hypothesis/baseline checks emit `warnings` exit `0`):
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
-See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) and [EDGE_CASE_PLAYBOOK.md](references/EDGE_CASE_PLAYBOOK.md).
