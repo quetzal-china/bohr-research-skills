@@ -25,8 +25,9 @@ description: Align multiple research papers into a cell-verifiable comparison ma
 - Compute signed deltas/rankings **ONLY within comparable subsets** with matching units and definitions. Never average across incompatible tasks, dyes, datasets, or unknown budgets.
 - On contradictions: re-check headers, exponents, transforms, and errata; show both sides verbatim with locators and explain why unresolved. Do not assert causality, significance, or "best method" from raw table order alone.
 
-## 3. Optional Helper & Warn-First Audit
-Optional quantitative cell checker: `python /skills/weekly-skill/matrix.py packet.json new-report` (see [METHOD.md](METHOD.md)).
+## 3. Optional Helpers & Warn-First Audit
+- Cross-study comparability & contradiction detector: `python /skills/weekly-skill/scripts/compare_studies.py /app/work/rows.json --out /app/work/pairs.json` (separates condition/unit/split mismatches from genuine contradictions).
+- Quantitative cell checker: `python /skills/weekly-skill/matrix.py packet.json new-report` (see [METHOD.md](METHOD.md)).
 Before finishing, run:
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
 Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Domain/comparability checks emit `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).

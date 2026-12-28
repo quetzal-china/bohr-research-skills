@@ -36,3 +36,19 @@ def test_audit_output_warn_first(tmp_path):
     bad.write_text(json.dumps({"case_id": "wrong", "status": "ok"}), encoding="utf-8")
     r_bad = subprocess.run([sys.executable, str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(bad)], capture_output=True, text=True)
     assert r_bad.returncode == 1
+
+
+def test_compare_studies_separates_mismatch_from_contradiction(tmp_path):
+    rows = [
+        {"id": "S1", "task": "seg", "metric": "F1", "unit": "%", "dataset": "D1", "split": "test", "baseline": "B1", "budget": "1h", "direction": "positive"},
+        {"id": "S2", "task": "seg", "metric": "F1", "unit": "%", "dataset": "D1", "split": "test", "baseline": "B1", "budget": "1h", "direction": "negative"},
+        {"id": "S3", "task": "seg", "metric": "IoU", "unit": "%", "dataset": "D1", "split": "test", "baseline": "B1", "budget": "1h", "direction": "negative"},
+    ]
+    sp = tmp_path / "rows.json"
+    sp.write_text(json.dumps(rows), encoding="utf-8")
+    out = tmp_path / "pairs.json"
+    p = subprocess.run([sys.executable, str(SCRIPTS / "compare_studies.py"), str(sp), "--out", str(out)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    rep = json.loads(out.read_text(encoding="utf-8"))
+    assert rep["summary"]["potential_genuine_contradiction"] == 1
+    assert rep["summary"]["incomparable_condition_mismatch"] == 2
