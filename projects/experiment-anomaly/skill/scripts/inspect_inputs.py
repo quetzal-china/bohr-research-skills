@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-input inspector for experiment-anomaly cases (stdlib-only, workbook-aware via zip XML)."""
+"""Direct-input statistical anomaly, drift, missingness & confounder inspector for experiment-anomaly (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -7,13 +7,17 @@ import argparse
 import csv
 import hashlib
 import json
+import math
+import statistics
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
 MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none", "nd", "-", "--"}
+CONFOUNDER_COL_TOKENS = ("batch", "plate", "operator", "day", "date", "time", "run", "instrument", "lot", "channel", "site", "well", "block")
 
 
 def _sha256_16(path: Path) -> str:
@@ -35,6 +39,125 @@ def _inspect_xlsx_sheets(path: Path) -> list[str]:
         return []
 
 
+def _pearson(xs: list[float], ys: list[float]) -> float | None:
+    n = len(xs)
+    if n < 5:
+        return None
+    mx = sum(xs) / n
+    my = sum(ys) / n
+    num = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    dx = math.sqrt(sum((x - mx) ** 2 for x in xs))
+    dy = math.sqrt(sum((y - my) ** 2 for y in ys))
+    if dx <= 1e-12 or dy <= 1e-12:
+        return None
+    return num / (dx * dy)
+
+
+def _scan_table_anomalies(headers: list[str], data_rows: list[list[str]], rel: str, warnings: list[str]) -> dict[str, Any]:
+    n_rows = len(data_rows)
+    outliers: list[dict[str, Any]] = []
+    drifts: list[dict[str, Any]] = []
+    missing_patterns: dict[str, Any] = {}
+    confounder_cols = [h for h in headers if any(tok in h.lower() for tok in CONFOUNDER_COL_TOKENS)]
+    batch_shifts: list[dict[str, Any]] = []
+
+    for c_idx, col in enumerate(headers[:25]):
+        vals_with_row: list[tuple[int, float]] = []
+        miss_rows: list[int] = []
+        for r_idx, row in enumerate(data_rows):
+            raw = row[c_idx].strip() if c_idx < len(row) else ""
+            if raw.lower() in MISSING_TOKENS:
+                miss_rows.append(r_idx + 2)  # 1-indexed CSV line including header
+                continue
+            try:
+                v = float(raw)
+                if math.isfinite(v):
+                    vals_with_row.append((r_idx + 2, v))
+            except ValueError:
+                continue
+
+        if miss_rows:
+            # Longest contiguous missing run
+            max_run = cur_run = 1
+            for i in range(1, len(miss_rows)):
+                if miss_rows[i] == miss_rows[i - 1] + 1:
+                    cur_run += 1
+                    max_run = max(max_run, cur_run)
+                else:
+                    cur_run = 1
+            missing_patterns[col] = {"missing_count": len(miss_rows), "missing_rate": round(len(miss_rows) / max(n_rows, 1), 3), "max_contiguous_run": max_run}
+
+        if len(vals_with_row) < 5:
+            continue
+        ys = [v for _, v in vals_with_row]
+        xs = [float(r) for r, _ in vals_with_row]
+        s_ys = sorted(ys)
+        med = statistics.median(s_ys)
+        abs_devs = sorted(abs(v - med) for v in s_ys)
+        mad = statistics.median(abs_devs)
+        q1 = s_ys[len(s_ys) // 4]
+        q3 = s_ys[(3 * len(s_ys)) // 4]
+        iqr = q3 - q1
+
+        # 1. IQR & MAD robust Z-score outliers
+        for line_no, v in vals_with_row:
+            rz = (0.6745 * (v - med) / mad) if mad > 1e-12 else 0.0
+            iqr_flag = iqr > 1e-12 and (v < q1 - 1.5 * iqr or v > q3 + 1.5 * iqr)
+            mad_flag = abs(rz) > 3.5
+            if iqr_flag or mad_flag:
+                outliers.append({
+                    "file": rel,
+                    "column": col,
+                    "csv_line": line_no,
+                    "value": v,
+                    "median": round(med, 6),
+                    "robust_z": round(rz, 2),
+                    "rule": "MAD+IQR" if (iqr_flag and mad_flag) else ("MAD>3.5" if mad_flag else "IQR_1.5x"),
+                })
+
+        # 2. Monotonic order/time drift correlation
+        r_corr = _pearson(xs, ys)
+        if r_corr is not None and abs(r_corr) >= 0.65:
+            drifts.append({"column": col, "order_pearson_r": round(r_corr, 3), "direction": "increasing" if r_corr > 0 else "decreasing"})
+
+        # 3. Batch/plate mean shift check against first confounder column
+        if confounder_cols and col not in confounder_cols:
+            b_col = confounder_cols[0]
+            b_idx = headers.index(b_col)
+            groups: dict[str, list[float]] = defaultdict(list)
+            for line_no, v in vals_with_row:
+                row_ref = data_rows[line_no - 2]
+                b_val = row_ref[b_idx].strip() if b_idx < len(row_ref) else ""
+                if b_val and b_val.lower() not in MISSING_TOKENS:
+                    groups[b_val].append(v)
+            if 2 <= len(groups) <= 12 and all(len(g) >= 2 for g in groups.values()):
+                g_means = {k: statistics.mean(g) for k, g in groups.items()}
+                overall_sd = statistics.stdev(ys) if len(ys) >= 2 else 0.0
+                spread = max(g_means.values()) - min(g_means.values())
+                if overall_sd > 1e-12 and spread > 1.5 * overall_sd:
+                    batch_shifts.append({
+                        "column": col,
+                        "group_col": b_col,
+                        "mean_spread_sd_ratio": round(spread / overall_sd, 2),
+                        "group_means": {k: round(m, 4) for k, m in list(g_means.items())[:6]},
+                    })
+
+    if outliers:
+        warnings.append(f"{rel}: detected {len(outliers)} statistical outlier(s) via IQR/MAD (top: {outliers[0]['column']} line {outliers[0]['csv_line']} val={outliers[0]['value']})")
+    if drifts:
+        warnings.append(f"{rel}: monotonic row/time drift detected in {[d['column'] for d in drifts[:4]]}")
+    if batch_shifts:
+        warnings.append(f"{rel}: potential batch/confounder mean shift detected across {batch_shifts[0]['group_col']} in {[b['column'] for b in batch_shifts[:4]]}")
+
+    return {
+        "confounder_columns": confounder_cols,
+        "outlier_candidates": outliers[:25],
+        "drift_candidates": drifts[:10],
+        "batch_shift_candidates": batch_shifts[:10],
+        "missing_patterns": missing_patterns,
+    }
+
+
 def inspect_dir(root: Path) -> dict[str, Any]:
     if not root.exists():
         raise FileNotFoundError(f"Input path does not exist: {root}")
@@ -42,6 +165,7 @@ def inspect_dir(root: Path) -> dict[str, Any]:
     warnings: list[str] = []
     case_summary: dict[str, Any] | None = None
     ext_counts: dict[str, int] = {}
+    total_outliers = 0
 
     items = [root] if root.is_file() else sorted(p for p in root.rglob("*") if p.is_file())
     base = root.parent if root.is_file() else root
@@ -56,12 +180,17 @@ def inspect_dir(root: Path) -> dict[str, Any]:
             delim = "\t" if ext == ".tsv" else ","
             txt = p.read_text(encoding="utf-8-sig", errors="replace")
             rows = list(csv.reader(txt.splitlines(), delimiter=delim))
+            headers = [c.strip() for c in rows[0][:25]] if rows else []
             detail["kind"] = "table"
-            detail["headers"] = [c.strip() for c in rows[0][:20]] if rows else []
+            detail["headers"] = headers[:20]
             detail["row_count"] = max(0, len(rows) - 1)
             miss = sum(1 for r in rows[1:] for c in r if c.strip().lower() in MISSING_TOKENS)
             if miss:
                 detail["missing_cells"] = miss
+            if len(rows) >= 6 and headers:
+                scan = _scan_table_anomalies(headers, rows[1:], rel, warnings)
+                detail["anomaly_scan"] = scan
+                total_outliers += len(scan["outlier_candidates"])
         elif ext == ".xlsx":
             sheets = _inspect_xlsx_sheets(p)
             detail["kind"] = "workbook"
@@ -89,7 +218,7 @@ def inspect_dir(root: Path) -> dict[str, Any]:
 
     return {
         "input_root": str(root),
-        "summary": {"total_files": len(files_out), "extension_counts": ext_counts},
+        "summary": {"total_files": len(files_out), "extension_counts": ext_counts, "statistical_outlier_candidates": total_outliers},
         "case": case_summary,
         "warnings": warnings,
         "files": files_out,

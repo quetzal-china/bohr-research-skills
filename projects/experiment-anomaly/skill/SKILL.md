@@ -25,4 +25,4 @@ description: Interpret experimental measurements, curves, replicate series, mult
 
 ## 3. Direct-Output Audit (Warn-First)
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
-Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Five-part structure and coordinate/threshold signals report as `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
+Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). `inspect_inputs.py` surfaces IQR/MAD robust Z-score outliers, order/time drift, missing-value runs, and batch/confounder shifts; `audit_output.py` emits 5-part & confounder `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).

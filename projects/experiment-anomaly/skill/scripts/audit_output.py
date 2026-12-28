@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract auditor for experiment-anomaly (stdlib-only)."""
+"""Warn-first direct-output contract & anomaly-coverage auditor for experiment-anomaly (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}
 def load_strict_json(path: Path) -> Any:
     def reject_const(token: str) -> Any:
         raise ValueError(f"Non-standard JSON constant not allowed: {token}")
-
     return json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_const)
 
 
@@ -104,15 +103,30 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         errors.append("unresolved placeholder detected in result.json")
 
     low = blob.lower()
-    checks = {
+    checks: dict[str, Any] = {
         "has_trend_signal": any(t in low for t in ("trend", "baseline", "interval", "趋势", "基线")),
-        "has_anomaly_threshold": any(t in low for t in ("anomal", "outlier", "threshold", "discrepanc", "异常", "阈值")),
-        "has_cause_hypothesis": any(t in low for t in ("cause", "hypothesis", "candidate", "explanation", "原因", "假设")),
-        "has_verification_step": any(t in low for t in ("check", "verify", "follow", "next", "复核", "后续")),
+        "has_anomaly_threshold": any(t in low for t in ("anomal", "outlier", "threshold", "discrepanc", "iqr", "mad", "z-score", "异常", "阈值")),
+        "has_cause_hypothesis": any(t in low for t in ("cause", "hypothesis", "candidate", "explanation", "confound", "batch", "原因", "假设", "混杂")),
+        "has_verification_step": any(t in low for t in ("check", "verify", "follow", "next", "planned", "复核", "后续")),
+        "has_coordinate_locator": any(t in low for t in ("row", "line", "col", "sheet", "sample", "batch", "time", "行", "列", "样本")),
     }
     for k, ok in checks.items():
         if not ok:
-            warnings.append(f"{k}: false (verify all 5 rubric sections are covered)")
+            warnings.append(f"{k}: false (verify all 5 rubric sections and exact coordinates are covered)")
+
+    # Cross-check confounder columns present in CSV materials
+    if materials and materials.is_dir():
+        conf_seen: list[str] = []
+        for p in sorted(materials.rglob("*.csv")):
+            try:
+                first_line = p.read_text(encoding="utf-8-sig", errors="ignore").splitlines()[0]
+                for h in [c.strip() for c in first_line.split(",")]:
+                    if any(tok in h.lower() for tok in ("batch", "plate", "operator", "instrument", "lot")):
+                        conf_seen.append(h)
+            except Exception:
+                continue
+        if conf_seen and not any(c.lower() in low for c in conf_seen) and "confound" not in low:
+            warnings.append(f"confounder_columns_unaddressed: input tables contain {sorted(set(conf_seen))[:5]} — verify batch/confounder check")
 
     return {
         "status": "pass" if not errors else "fail",
