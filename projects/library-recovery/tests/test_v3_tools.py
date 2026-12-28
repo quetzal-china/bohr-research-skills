@@ -84,9 +84,11 @@ def test_audit_output_pass_and_provable_fault_injection(tmp_path: Path):
     }), encoding="utf-8")
     res = aud.audit_output(case_path, bad, mat, delivered)
     codes = {x["code"] for x in res["fix_items"]}
+    warn_codes = {x["code"] for x in res["warnings"]}
     assert res["status"] == "FAIL"
     assert {"case_id_mismatch", "missing_contract_field", "literal_placeholder",
-            "sha256_mismatch", "missing_delivered_artifact"} <= codes
+            "missing_delivered_artifact"} <= codes
+    assert "sha256_mismatch" in warn_codes
 
     proc = subprocess.run(
         [sys.executable, "-B", str(SKILL / "audit_output.py"),

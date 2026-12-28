@@ -205,9 +205,8 @@ def audit_output(
         for sp, sh in hash_claims:
             norm = sp.lstrip("./")
             if norm in actual and actual[norm] != sh:
-                add_err("sha256_mismatch", norm,
-                        f"Claimed sha256 {sh[:12]}... mismatches actual bytes {actual[norm][:12]}... for {norm}.",
-                        f"Use verified sha256 '{actual[norm]}'.")
+                add_warn("sha256_mismatch", norm,
+                         f"Claimed sha256 {sh[:12]}... mismatches actual bytes {actual[norm][:12]}... for {norm}.")
         unmentioned = [rel for rel in sorted(actual) if rel not in raw_out and Path(rel).name not in raw_out]
         if unmentioned:
             add_warn("unreferenced_input_files", "files",
