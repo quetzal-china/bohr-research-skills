@@ -1,28 +1,32 @@
 ---
 name: research-trend-audit
-description: 分析研究前沿、跨年主题兴衰、代表作与证据空白，复核分母、收录和术语变动会不会逆转结论。Use for evidence-grounded time trends in a defined corpus.
+description: Analyze research frontiers, longitudinal topic shifts, representative works, and falsifiable research gaps with direct corpus inspection, denominator/terminology sensitivity checks, and deterministic contract auditing.
 ---
 
-# 哪些变化经得起换口径？
+# 研究前沿与趋势分析：哪些变化经得起换口径？
 
-先给出一句可检验的问题，明确对象、阶段、纳排边界、年份口径和比较指标。读实际输入及附件，沿用任务指定语言与格式。在评测环境先读 /input/case.json、task.md 和资源清单，工作写到 /app/work。尽早在 /app/output/result.json 按原 case_id、完整 output_contract 键及类型留下诚实的阶段成果，完成后更新。另存可复算表和证据矩阵。不要把统计脚本输出直接当成交付。
+适用于跨年份主题兴衰、术语演化追踪、分阶段代表作选取与带反例检验的研究空白分析。全部脚本仅依赖 Python 3.10+ 标准库，完全离线运行。
 
-## 先让分母可复核
+**契约优先原则**：先读 `/input/case.json`、`/input/task.md` 与资源清单，明确可检验的研究问题、对象、纳排边界、年份口径与比较指标；以题目原始 `output_contract` 与 `case_id` 为唯一交付结构（脚本统计表仅作佐证）。尽早在 `/app/output/result.json` 保存含 `case_id`、原契约全部键与 `partial` 状态的检查点，再逐步补齐。
 
-从材料清单逐个打开原文件和保留响应。记录请求、来源、日期、命中位置、可读性、研究对象、设计、指标和局限。只在允许范围内补检。给出逐条纳排和理由，入口总数应能对账到排除、未决、重复与保留。按问题区分出版记录、不同修订、报告和独立研究。DOI 相同但版本不同，证据页分别保留。身份冲突先列备选，不能按题名相似自动合并。
+## 3 步轻量化执行流
 
-先固定一个主日期（如首次在线）和单位（篇或研究）。作品跨年重现只在对应规则下计入一次，另列换用见刊年会移到哪一栏。标出收录中断、缺年、样本偏倚和未结束的年份。只有确认覆盖的空窗才能标零。未知时间不填零。
+1. **一步直查语料年份分布与口径陷阱（Direct-Input Inspector）**
+   - 直接扫描输入目录（CSV/TSV/JSON/JSONL/BibTeX/MD/TXT），一次性盘点记录总数、跨年分布、缺年份条目、中间空缺年份、线上/见刊/预印本多年份口径冲突及重复 DOI：
+     ```sh
+     python /skills/weekly-skill/inspect_trend_inputs.py --materials /input/materials --out /app/work/inspect.json
+     ```
+2. **固定分母与主日期、跑口径敏感性、选代表作并反证空白（可选 `timeline.py`）**
+   - **冻结分母与主口径**：逐条记录纳排理由（入口总数须对账到排除、未决、重复与保留）；分离出版记录、修订版、报告与独立研究（同 DOI 异版分列，冲突身份不按题名自动合并）。固定单一主日期（如首次在线年）与计数单位，并说明改用见刊年时受影响的条目。**仅确认覆盖的空窗才可填 0；未知年份绝不填 0；单时点或极小样本须明示无法下趋势结论。**
+   - **从分布与换口径检验趋势**：按时间片给出总分母、主题计数、占比、较上期百分点差及来源 ID（**基期为 0 时严禁报增长率**）。区分“仅背景提及”与“实际研究对象”，追踪术语新旧更替、分化与合流。在同批文献上对照严格词、文内展开别名与宽松别名，优先揭示会**翻转趋势方向**的口径变化；较大 CSV 表可选用 `timeline.py`（见 [METHOD.md](METHOD.md)）：
+     ```sh
+     python /skills/weekly-skill/timeline.py /app/work/corpus.csv /app/work/terms.json --out /app/work/timeline.json
+     ```
+   - **分阶段代表作与反例检验空白**：按阶段选取代表不同机制或方法的首创/转折文献并给章节/页/表定位（绝不单按总被引排序）。对每个疑似研究空白，给最低可推翻证据、最近反例与检索日志，明确区分未获全文、未检出、方法有局限与结论冲突，**严禁将“没检索到”直接等同“全领域空白”**。
+3. **一步契约与算术自检（Direct-Output Auditor）**
+   - 写入最终 `/app/output/result.json` 后运行确定性审计，校验契约、严格 JSON、零占位符、`topic_count <= total_count`、占比/百分比合法范围及零基期不报有限增长率；若退出码为 1，按 `fix_items` 一轮修复：
+     ```sh
+     python /skills/weekly-skill/audit_output.py --case /input/case.json --output /app/output/result.json
+     ```
 
-## 从分布解释变化
-
-- 列时间片、实际总数、主题数、占比、与上期相差几个百分点及来源 ID。起点为零时不报增长率。小样本给原始计数，明确单条纳排能否改变方向。跨缺年只比较端点。样本过小或只有单个时点，就说明无法下趋势结论。
-- 用论文的方法、任务、数据、定义核对同义与同名异义，保留反例。把仅背景提及与实际研究对象分开。画出每个阶段的旧称、新称、延续、分化或合流，逐处给支持和反对材料。只有词频时结论限于表达变化。
-- 用相同文献对照严格词、文内有展开的别名、宽松别名，或重算去重、日期、边界和增删单篇的影响。优先展示会翻转的结论和受影响记录。较大表可直接用本目录 timeline.py，见 METHOD.md。小样本可直接列出每篇归属和算式，无需重复转换。
-- 逐阶段选能代表不同机制或任务的原文，说明为何入选，定位到章节、页、表或响应字段。明确谁先做、谁改变了什么、比较条件是否相同。把变化同步发生与有证据支持的原因分开。
-
-## 用反例检验研究空白
-
-针对每个疑似空白，给出最低可推翻证据、最近的反例和检索日志。查看别名、相邻方向、参考文献和可能的阴性结果。区分未取得全文、未检到、研究存在但方法有局限、结论冲突。给出下一步最省力的验证和何种结果会改变建议。不能外推全领域空白。
-
-最终报告先回答研究问题，再给数值依据、阶段变化和代表作、证据矩阵、反例与未决项。每个关键句能追到材料和定位。核对跨表计数、单位、方向、变更与状态。来源失败、证据不足和确实没有命中分别报告，保留已完成部分与可重跑步骤。
-
+详细失效模式核对表、四口径反转检验矩阵与最小合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) 与 [METHOD.md](METHOD.md)。
