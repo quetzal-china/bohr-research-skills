@@ -23,7 +23,9 @@ description: Generate editable scientific vector plots from real data with per-m
 - Modes: `--mode time` (`--time-type numeric` or ISO date, `--max-gap`, `--series` up to 4, optional `--aggregate mean`), scatter (two numeric cols), and `group` (mean ± 1 sample SD).
 - Outputs editable `figure.svg` + `evidence.json` mapping every SVG mark ID to source rows, scale ticks, offsets, and counts. For CI/paired/complex panels, write a reproducible script preserving the same per-mark provenance.
 
-## 3. Render & Warn-First Audit
-Spot-check representative marks (missing, differing `n`, extrema, primary comparison), caption-to-plot stat agreement, font embedding/clipping/DPI on rendered export (PDF/PNG if tools exist).
+## 3. Preflight, Render & Warn-First Audit
+Run publication preflight on the SVG (`units`, truncated bar axis, red+green colorblind pairing, error-bar/`n` cues, CSV overlap):
+`python /skills/weekly-skill/scripts/preflight_figure.py /app/output/figure.svg --data /input/data.csv --out /app/work/preflight.json`
+Spot-check representative marks, caption-to-plot stat agreement, and font embedding/clipping on rendered export (PDF/PNG if tools exist).
 `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
 Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Domain/plot checks emit `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).
