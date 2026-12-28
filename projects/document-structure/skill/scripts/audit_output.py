@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract, page/section/table/caption coverage auditor for document-structure."""
+"""Warn-first direct-output contract, page/section/table/caption/equation/chrome-leakage auditor for document-structure (Lesson #13)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,10 @@ TYPE_CHECK = {
 }
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
 CAPTION_RE = re.compile(r"\b((?:Table|Fig(?:ure)?\.?)\s*\d+[A-Za-z]?)\b", re.IGNORECASE)
+EQ_NUM_RE = re.compile(r"(?m)(?:^|\s)\((\d{1,3})\)\s*$")
+GARBLED_RE = re.compile(r"\ufffd|\(cid:\d+\)|[\uE000-\uF8FF]")
+ABSTRACT_RE = re.compile(r"(?m)^\s*(?:abstract|摘\s*要)\b", re.IGNORECASE)
+REFERENCES_RE = re.compile(r"(?m)^\s*(?:references|bibliography|参考文献)\b", re.IGNORECASE)
 
 
 def load_strict_json(path: Path) -> Any:
@@ -85,7 +90,14 @@ def check_contract(case: dict[str, Any], output: Any, errors: list[str]) -> None
 
 
 def _audit_structure_soft(output: dict[str, Any], materials: Path | None, blob: str, warnings: list[str]) -> dict[str, Any]:
-    extra: dict[str, Any] = {"section_order_regressions": 0, "empty_tables": 0}
+    extra: dict[str, Any] = {
+        "section_order_regressions": 0,
+        "empty_tables": 0,
+        "garbled_tokens_in_output": 0,
+        "running_chrome_leakage": 0,
+    }
+    blob_low = blob.lower()
+
     # 1. Section page-order monotonicity check
     for sk in ("sections", "headings", "blocks", "outline"):
         items = output.get(sk)
@@ -108,33 +120,80 @@ def _audit_structure_soft(output: dict[str, Any], materials: Path | None, blob: 
                     extra["empty_tables"] += 1
                     warnings.append(f"output.tables[{idx}]: table entry has 0 rows")
 
-    # 3. PDF page-count & caption-coverage cross-check against materials
+    # 3. Unflagged garbled encoding check (\ufffd / (cid:XX) / PUA glyphs)
+    garbles = GARBLED_RE.findall(blob)
+    if garbles:
+        extra["garbled_tokens_in_output"] = len(garbles)
+        if not any(tok in blob_low for tok in ("garbled", "unreadable", "mojibake", "scanned", "encoding", "乱码")):
+            warnings.append(f"unflagged_garbled_encoding: {len(garbles)} garbled/CID/PUA token(s) in output without explicit garbled/unreadable disclosure")
+
+    # 4. PDF page-count, caption, equation-number, front/back-matter & running-chrome cross-check
     if materials and materials.is_dir():
         pdf_pages_total = 0
         src_captions: set[str] = set()
+        src_eqs: set[str] = set()
+        has_src_abstract = False
+        has_src_refs = False
+        chrome_counts: Counter[str] = Counter()
         for pdf_p in sorted(materials.rglob("*.pdf")):
             try:
                 import fitz  # type: ignore
                 with fitz.open(str(pdf_p)) as doc:
                     pdf_pages_total += len(doc)
                     for pg in doc:
+                        ph = float(pg.rect.height)
                         txt = pg.get_text("text") or ""
+                        if ABSTRACT_RE.search(txt):
+                            has_src_abstract = True
+                        if REFERENCES_RE.search(txt):
+                            has_src_refs = True
                         for m in CAPTION_RE.finditer(txt):
                             src_captions.add(re.sub(r"\s+", " ", m.group(1)).strip())
+                        src_eqs.update(EQ_NUM_RE.findall(txt))
+                        for b in (pg.get_text("blocks") or []):
+                            if len(b) >= 5 and isinstance(b[4], str) and b[4].strip() and ph > 0:
+                                y0, y1, line = float(b[1]), float(b[3]), b[4].strip().splitlines()[0].strip()
+                                if len(line) >= 12 and (y1 <= 0.08 * ph or y0 >= 0.92 * ph):
+                                    chrome_counts[line] += 1
             except Exception:
                 continue
+
         if pdf_pages_total > 0:
             extra["material_pdf_pages"] = pdf_pages_total
             out_pages = output.get("page_count") or (len(output["pages"]) if isinstance(output.get("pages"), list) else None)
             if isinstance(out_pages, int) and out_pages != pdf_pages_total:
                 warnings.append(f"page_count_mismatch: output reports {out_pages} page(s) vs material PDF {pdf_pages_total} page(s)")
         if src_captions:
-            blob_low = blob.lower()
             missing_caps = sorted(c for c in src_captions if c.lower() not in blob_low)
             extra["source_captions"] = len(src_captions)
             extra["missing_captions"] = len(missing_caps)
             if missing_caps:
                 warnings.append(f"missing_pdf_captions: {missing_caps[:8]} found in PDF but not referenced in output")
+        if src_eqs:
+            missing_eqs = sorted((e for e in src_eqs if f"({e})" not in blob and f"eq. {e}" not in blob_low and f"equation {e}" not in blob_low), key=lambda x: int(x))
+            extra["source_equations"] = len(src_eqs)
+            extra["missing_equations"] = len(missing_eqs)
+            if missing_eqs:
+                warnings.append(f"missing_equation_numbers: {['(' + e + ')' for e in missing_eqs[:8]]} found in PDF but not referenced in output")
+        if has_src_abstract and not any(t in blob_low for t in ("abstract", "摘要")):
+            warnings.append("missing_front_matter: PDF contains Abstract but output has no abstract section/field")
+        if has_src_refs and not any(t in blob_low for t in ("reference", "bibliography", "参考文献")):
+            warnings.append("missing_back_matter: PDF contains References but output has no references section/field")
+
+        repeating_chrome = [ln for ln, cnt in chrome_counts.items() if cnt >= 3]
+        if repeating_chrome:
+            body_chunks: list[str] = []
+            for bk in ("blocks", "paragraphs", "body", "sections"):
+                arr = output.get(bk)
+                if isinstance(arr, list):
+                    for it in arr:
+                        if isinstance(it, dict) and str(it.get("type") or it.get("role") or "").lower() not in {"header", "footer", "chrome"}:
+                            body_chunks.append(str(it.get("text") or it.get("content") or ""))
+            body_blob = "\n".join(body_chunks)
+            leaked = [ln for ln in repeating_chrome if ln in body_blob]
+            if leaked:
+                extra["running_chrome_leakage"] = len(leaked)
+                warnings.append(f"running_chrome_leakage_in_body: repeating header/footer {leaked[:3]} leaked into body blocks")
     return extra
 
 

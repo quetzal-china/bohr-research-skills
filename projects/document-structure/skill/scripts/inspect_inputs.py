@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-input inspector for research PDF parsing cases with fast layout/two-column/table/caption cues (stdlib-first, optional PyMuPDF)."""
+"""Direct-input inspector for research PDF parsing cases with fast layout/two-column/table/caption/equation/garbled-font cues (stdlib-first, optional PyMuPDF)."""
 
 from __future__ import annotations
 
@@ -15,6 +15,10 @@ from typing import Any
 CAPTION_RE = re.compile(r"\b((?:Table|Fig(?:ure)?\.?)\s*\d+[A-Za-z]?)\b", re.IGNORECASE)
 CONTINUED_TABLE_RE = re.compile(r"\bTable\s*\d+[A-Za-z]?\s*(?:\(?\s*cont(?:inued|\.)\s*\)?)", re.IGNORECASE)
 EQ_NUM_RE = re.compile(r"(?m)(?:^|\s)\((\d{1,3})\)\s*$")
+CID_GARBLE_RE = re.compile(r"\(cid:\d+\)")
+PUA_RE = re.compile(r"[\uE000-\uF8FF]")
+ABSTRACT_RE = re.compile(r"(?m)^\s*(?:abstract|摘\s*要)\b", re.IGNORECASE)
+REFERENCES_RE = re.compile(r"(?m)^\s*(?:references|bibliography|参考文献)\b", re.IGNORECASE)
 
 
 def _sha256_16(path: Path) -> str:
@@ -44,14 +48,18 @@ def inspect_pdf(path: Path) -> dict[str, Any]:
                 page_stats = []
                 low_text_pages = 0
                 replacement_chars = 0
+                cid_garble_hits = 0
+                pua_glyph_hits = 0
                 two_col_pages: list[int] = []
                 captions_found: set[str] = set()
                 continued_tables: list[dict[str, Any]] = []
                 eq_nums_found: set[str] = set()
                 top_bands: Counter[str] = Counter()
                 bot_bands: Counter[str] = Counter()
+                abstract_page: int | None = None
+                references_start_page: int | None = None
 
-                for idx in range(min(len(doc), 30)):
+                for idx in range(len(doc)):
                     pg = doc[idx]
                     pw, ph = float(pg.rect.width), float(pg.rect.height)
                     txt = pg.get_text("text") or ""
@@ -59,6 +67,12 @@ def inspect_pdf(path: Path) -> dict[str, Any]:
                     if n_chars < 40:
                         low_text_pages += 1
                     replacement_chars += txt.count("\ufffd")
+                    cid_garble_hits += len(CID_GARBLE_RE.findall(txt))
+                    pua_glyph_hits += len(PUA_RE.findall(txt))
+                    if abstract_page is None and ABSTRACT_RE.search(txt):
+                        abstract_page = idx + 1
+                    if references_start_page is None and REFERENCES_RE.search(txt):
+                        references_start_page = idx + 1
                     for m in CAPTION_RE.finditer(txt):
                         captions_found.add(re.sub(r"\s+", " ", m.group(1)).strip())
                     for m in CONTINUED_TABLE_RE.finditer(txt):
@@ -89,18 +103,23 @@ def inspect_pdf(path: Path) -> dict[str, Any]:
                     if is_two_col:
                         two_col_pages.append(idx + 1)
 
-                    page_stats.append({
-                        "page": idx + 1,
-                        "width": round(pw, 1),
-                        "height": round(ph, 1),
-                        "chars": n_chars,
-                        "images": len(pg.get_images()),
-                        "two_column": is_two_col,
-                    })
+                    if idx < 20:
+                        page_stats.append({
+                            "page": idx + 1,
+                            "width": round(pw, 1),
+                            "height": round(ph, 1),
+                            "chars": n_chars,
+                            "images": len(pg.get_images()),
+                            "two_column": is_two_col,
+                        })
 
-                info["pages_sampled"] = len(page_stats)
+                info["pages_sampled"] = len(doc)
                 info["low_text_pages"] = low_text_pages
                 info["replacement_char_count"] = replacement_chars
+                info["cid_garble_count"] = cid_garble_hits
+                info["pua_glyph_count"] = pua_glyph_hits
+                info["abstract_page"] = abstract_page
+                info["references_start_page"] = references_start_page
                 info["two_column_pages"] = two_col_pages
                 info["captions_detected"] = sorted(captions_found)[:30]
                 info["continued_tables_detected"] = continued_tables[:15]
@@ -134,8 +153,9 @@ def inspect_dir(root: Path) -> dict[str, Any]:
                 warnings.append(f"{rel}: encrypted PDF — report unreadable/partial honestly")
             if detail.get("low_text_pages", 0) > 0:
                 warnings.append(f"{rel}: {detail['low_text_pages']} low-text page(s) — check for scanned/image-only content")
-            if detail.get("replacement_char_count", 0) > 0:
-                warnings.append(f"{rel}: {detail['replacement_char_count']} Unicode replacement char(s) — inspect font encoding visually")
+            garble_total = detail.get("replacement_char_count", 0) + detail.get("cid_garble_count", 0) + detail.get("pua_glyph_count", 0)
+            if garble_total > 0:
+                warnings.append(f"{rel}: {garble_total} garbled/CID/PUA glyph(s) detected — inspect font encoding visually and flag garbled_encoding")
             if detail.get("two_column_pages"):
                 warnings.append(f"{rel}: two-column layout detected on page(s) {detail['two_column_pages'][:8]} — preserve column-major reading order")
             if detail.get("continued_tables_detected"):
