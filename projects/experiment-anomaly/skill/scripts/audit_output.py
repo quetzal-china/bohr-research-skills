@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warn-first direct-output contract & anomaly-coverage auditor for experiment-anomaly (stdlib-only)."""
+"""Warn-first direct-output contract, falsification-hypothesis & anomaly-coverage auditor for experiment-anomaly (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -107,12 +107,21 @@ def audit(case_path: Path, output_path: Path, materials: Path | None = None) -> 
         "has_trend_signal": any(t in low for t in ("trend", "baseline", "interval", "趋势", "基线")),
         "has_anomaly_threshold": any(t in low for t in ("anomal", "outlier", "threshold", "discrepanc", "iqr", "mad", "z-score", "异常", "阈值")),
         "has_cause_hypothesis": any(t in low for t in ("cause", "hypothesis", "candidate", "explanation", "confound", "batch", "原因", "假设", "混杂")),
+        "has_falsification_or_excluding_evidence": any(t in low for t in ("exclud", "against", "contradict", "falsif", "rule out", "distinguish", "competing", "排除", "反驳", "证伪", "区分")),
+        "has_magnitude_and_subset": any(t in low for t in ("delta", "deviation", "fold", "ratio", "magnitude", "subset", "affected", "z-score", "偏差", "倍数", "幅度", "受影响")),
         "has_verification_step": any(t in low for t in ("check", "verify", "follow", "next", "planned", "复核", "后续")),
+        "has_planned_followup_framing": any(t in low for t in ("planned", "proposed", "recommended", "suggested", "建议", "计划", "拟")),
         "has_coordinate_locator": any(t in low for t in ("row", "line", "col", "sheet", "sample", "batch", "time", "行", "列", "样本")),
     }
-    for k, ok in checks.items():
-        if not ok:
+    for k in ("has_trend_signal", "has_anomaly_threshold", "has_cause_hypothesis", "has_verification_step", "has_coordinate_locator"):
+        if not checks[k]:
             warnings.append(f"{k}: false (verify all 5 rubric sections and exact coordinates are covered)")
+    if not checks["has_falsification_or_excluding_evidence"]:
+        warnings.append("missing_falsification_or_excluding_evidence: include excluding/contradicting evidence and falsification tests to discriminate competing hypotheses")
+    if not checks["has_magnitude_and_subset"]:
+        warnings.append("missing_magnitude_and_subset: report exact anomaly deviation/fold-change magnitude and affected row/sample subset")
+    if not checks["has_planned_followup_framing"]:
+        warnings.append("unmarked_followup_framing: label all proposed follow-up experiments explicitly as planned/proposed, never executed")
 
     # Cross-check confounder columns present in CSV materials
     if materials and materials.is_dir():

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Direct-input statistical anomaly, drift, missingness & confounder inspector for experiment-anomaly (stdlib-only)."""
+"""Direct-input statistical anomaly, drift, saturation, control-failure, unit-jump, missingness & confounder inspector for experiment-anomaly (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from typing import Any
 
 MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none", "nd", "-", "--"}
 CONFOUNDER_COL_TOKENS = ("batch", "plate", "operator", "day", "date", "time", "run", "instrument", "lot", "channel", "site", "well", "block")
+CONTROL_ROW_TOKENS = ("blank", "ctrl", "control", "neg_control", "neg-ctrl", "negative", "std", "standard", "calibrator", "sham", "vehicle")
 
 
 def _sha256_16(path: Path) -> str:
@@ -53,6 +54,25 @@ def _pearson(xs: list[float], ys: list[float]) -> float | None:
     return num / (dx * dy)
 
 
+def _find_control_rows(headers: list[str], data_rows: list[list[str]]) -> dict[int, str]:
+    """Return mapping of csv_line -> matched control/blank label."""
+    ctrl_map: dict[int, str] = {}
+    label_cols = [
+        idx for idx, h in enumerate(headers)
+        if any(tok in h.lower() for tok in ("sample", "group", "type", "role", "condition", "label", "name", "id", "well"))
+    ] or [0]
+    for r_idx, row in enumerate(data_rows):
+        for c_idx in label_cols:
+            if c_idx >= len(row):
+                continue
+            cell = row[c_idx].strip()
+            low = cell.lower()
+            if any(tok in low for tok in CONTROL_ROW_TOKENS):
+                ctrl_map[r_idx + 2] = cell
+                break
+    return ctrl_map
+
+
 def _scan_table_anomalies(headers: list[str], data_rows: list[list[str]], rel: str, warnings: list[str]) -> dict[str, Any]:
     n_rows = len(data_rows)
     outliers: list[dict[str, Any]] = []
@@ -60,6 +80,10 @@ def _scan_table_anomalies(headers: list[str], data_rows: list[list[str]], rel: s
     missing_patterns: dict[str, Any] = {}
     confounder_cols = [h for h in headers if any(tok in h.lower() for tok in CONFOUNDER_COL_TOKENS)]
     batch_shifts: list[dict[str, Any]] = []
+    saturations: list[dict[str, Any]] = []
+    control_failures: list[dict[str, Any]] = []
+    unit_jumps: list[dict[str, Any]] = []
+    control_rows = _find_control_rows(headers, data_rows)
 
     for c_idx, col in enumerate(headers[:25]):
         vals_with_row: list[tuple[int, float]] = []
@@ -67,7 +91,7 @@ def _scan_table_anomalies(headers: list[str], data_rows: list[list[str]], rel: s
         for r_idx, row in enumerate(data_rows):
             raw = row[c_idx].strip() if c_idx < len(row) else ""
             if raw.lower() in MISSING_TOKENS:
-                miss_rows.append(r_idx + 2)  # 1-indexed CSV line including header
+                miss_rows.append(r_idx + 2)
                 continue
             try:
                 v = float(raw)
@@ -77,7 +101,6 @@ def _scan_table_anomalies(headers: list[str], data_rows: list[list[str]], rel: s
                 continue
 
         if miss_rows:
-            # Longest contiguous missing run
             max_run = cur_run = 1
             for i in range(1, len(miss_rows)):
                 if miss_rows[i] == miss_rows[i - 1] + 1:
@@ -115,12 +138,63 @@ def _scan_table_anomalies(headers: list[str], data_rows: list[list[str]], rel: s
                     "rule": "MAD+IQR" if (iqr_flag and mad_flag) else ("MAD>3.5" if mad_flag else "IQR_1.5x"),
                 })
 
-        # 2. Monotonic order/time drift correlation
+        # 2. Saturation / clipping ceiling-floor detector
+        if len(set(ys)) >= 3 and col not in confounder_cols:
+            hi, lo = s_ys[-1], s_ys[0]
+            hi_cnt = sum(1 for v in ys if v == hi)
+            lo_cnt = sum(1 for v in ys if v == lo)
+            if hi_cnt >= 3 and (hi_cnt / len(ys)) >= 0.15:
+                saturations.append({"column": col, "rail": "ceiling", "rail_value": hi, "count": hi_cnt, "fraction": round(hi_cnt / len(ys), 3)})
+            if lo_cnt >= 3 and (lo_cnt / len(ys)) >= 0.15:
+                saturations.append({"column": col, "rail": "floor", "rail_value": lo, "count": lo_cnt, "fraction": round(lo_cnt / len(ys), 3)})
+
+        # 3. Order-of-magnitude unit-error jump detector (>=50x or <=0.02x vs positive median)
+        if col not in confounder_cols and med > 1e-9:
+            for line_no, v in vals_with_row:
+                if v <= 0:
+                    continue
+                ratio = v / med
+                if ratio >= 50.0 or ratio <= 0.02:
+                    unit_jumps.append({
+                        "file": rel,
+                        "column": col,
+                        "csv_line": line_no,
+                        "value": v,
+                        "median": round(med, 6),
+                        "ratio_to_median": round(ratio, 4),
+                    })
+
+        # 4. Control / blank row failure detector
+        if control_rows and col not in confounder_cols:
+            ctrl_vals = [(ln, v) for ln, v in vals_with_row if ln in control_rows]
+            non_ctrl_vals = [v for ln, v in vals_with_row if ln not in control_rows]
+            non_ctrl_med = statistics.median(non_ctrl_vals) if non_ctrl_vals else med
+            if len(ctrl_vals) >= 2:
+                c_med = statistics.median(v for _, v in ctrl_vals)
+                c_mad = statistics.median(abs(v - c_med) for _, v in ctrl_vals)
+                for ln, v in ctrl_vals:
+                    lbl = control_rows[ln]
+                    is_blank = any(t in lbl.lower() for t in ("blank", "neg", "sham"))
+                    c_rz = (0.6745 * (v - c_med) / c_mad) if c_mad > 1e-12 else 0.0
+                    elevated_blank = is_blank and non_ctrl_med > 1e-9 and v > 0.2 * non_ctrl_med
+                    if abs(c_rz) > 3.5 or elevated_blank:
+                        control_failures.append({
+                            "file": rel,
+                            "column": col,
+                            "csv_line": ln,
+                            "control_label": lbl,
+                            "value": v,
+                            "control_median": round(c_med, 6),
+                            "sample_median": round(non_ctrl_med, 6),
+                            "reason": "elevated_blank_contamination" if elevated_blank else "control_outlier",
+                        })
+
+        # 5. Monotonic order/time drift correlation
         r_corr = _pearson(xs, ys)
         if r_corr is not None and abs(r_corr) >= 0.65:
             drifts.append({"column": col, "order_pearson_r": round(r_corr, 3), "direction": "increasing" if r_corr > 0 else "decreasing"})
 
-        # 3. Batch/plate mean shift check against first confounder column
+        # 6. Batch/plate mean shift check against first confounder column
         if confounder_cols and col not in confounder_cols:
             b_col = confounder_cols[0]
             b_idx = headers.index(b_col)
@@ -144,6 +218,12 @@ def _scan_table_anomalies(headers: list[str], data_rows: list[list[str]], rel: s
 
     if outliers:
         warnings.append(f"{rel}: detected {len(outliers)} statistical outlier(s) via IQR/MAD (top: {outliers[0]['column']} line {outliers[0]['csv_line']} val={outliers[0]['value']})")
+    if saturations:
+        warnings.append(f"{rel}: saturation_clipping detected in {[s['column'] for s in saturations[:4]]} (repeated rail value)")
+    if unit_jumps:
+        warnings.append(f"{rel}: unit_error_jump detected ({len(unit_jumps)} row(s) >=50x or <=0.02x vs median — check mg/ug or dilution slip)")
+    if control_failures:
+        warnings.append(f"{rel}: control_blank_failure detected in {len(control_failures)} control/blank row(s)")
     if drifts:
         warnings.append(f"{rel}: monotonic row/time drift detected in {[d['column'] for d in drifts[:4]]}")
     if batch_shifts:
@@ -152,6 +232,9 @@ def _scan_table_anomalies(headers: list[str], data_rows: list[list[str]], rel: s
     return {
         "confounder_columns": confounder_cols,
         "outlier_candidates": outliers[:25],
+        "saturation_candidates": saturations[:10],
+        "unit_jump_candidates": unit_jumps[:15],
+        "control_failure_candidates": control_failures[:15],
         "drift_candidates": drifts[:10],
         "batch_shift_candidates": batch_shifts[:10],
         "missing_patterns": missing_patterns,
