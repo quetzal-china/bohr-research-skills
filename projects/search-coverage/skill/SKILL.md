@@ -44,4 +44,4 @@ description: Audit literature search coverage and omissions against a frozen ind
   - 仅提出补检建议而未实际执行查询时，严禁推断遗漏下降；已知 DOI 定点查询只验证身份/可用性，不等同主题发现；
   - 仅凭本地快照元数据，禁止外推全库真实召回率、全文可得性或撤稿清白状态。
 
-详细失效模式核对表、五类漏检归因矩阵与合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) 与 [METHOD.md](METHOD.md)。
+详细失效模式核对表、五类漏检归因矩阵与合成示例见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) 与 [METHOD.md](METHOD.md)。可选 Boolean/同义词/截断词/数据库盲区与敏感区间检查：`python /skills/weekly-skill/scripts/check_coverage.py /app/work/cov_spec.json --out /app/work/cov_check.json`。
