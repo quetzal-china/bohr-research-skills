@@ -1,0 +1,4 @@
+key,value,source,locator,basis,requires
+scope,在恒温条件下,示意记录,方法第1行,固定环境,
+n,5,示意记录,读数第1至5行,读数条数,
+mean,3.2 V,示意记录,读数第1至5行,示意均值,n scope

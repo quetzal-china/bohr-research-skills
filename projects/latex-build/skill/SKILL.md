@@ -1,15 +1,29 @@
 ---
 name: sourced-latex-build
-description: Edit source-grounded academic LaTeX, then verify a local TeX build, reference convergence, and actual PDF contents. Use when a task delivers editable TeX with formulas, tables, citations, a template, or compile diagnostics.
+description: Edit source-grounded academic LaTeX with multi-pass TeX compile verification, compile-log diagnostics, reference convergence, overfull-box checks, and PDF readback provenance.
 ---
 
-# Sourced LaTeX build
+# Sourced LaTeX Build: Editable Source, Reproducible PDF
 
-1. Read the original case JSON, task, source files and output contract before drafting. Identify venue, requested language, editable files, main entry point, exact template and specified engine. Preserve original labels, mathematical semantics, units, uncertainty and cited claim scope. Read the referenced source sections or tables. Record a source map from each changed sentence, symbol, row or citation to an original file and page, section, row or line. Unprovided evidence belongs in a confirmation list.
-2. Keep the provided template and source tree editable. Use native equation, table and citation constructs. Compare units, signs, exponents, table alignment and citation keys against the source. Keep data edits, template edits and unresolved input gaps visible in the change record. If present, obtain a baseline compile log with the same trusted toolchain before edits.
-3. Stage under `/app/work` as instructed by the case. For a TeX Live project using built-in bibliography or supplied bibliography output, write checks per `references/CONTRACT.md`. Pick strings from the source and the expected cross-references before inspecting the compiled PDF. Run `python <skill-dir>/scripts/build.py main.tex <fresh-output-dir> --engine <engine> --check checks.json --render`. Use the engine the template requires. The helper never downloads dependencies and disables shell escape. Run only trusted staged TeX; the helper is not a filesystem sandbox.
-4. Inspect the first failing pass log and then the originating file and line. Check upstream causes such as missing classes/packages or font data before altering author content. Inspect the final logs for unresolved labels/citations, missing glyphs and overfull boxes. For projects requiring external bibliography, glossary or other tools, follow the provided trusted toolchain, preserve separate command logs and recompile until the relevant auxiliaries stabilize. If toolchain components are missing, record the exact blocker. Preserve the chosen engine and report any deviation.
-5. Read PDF text, render all pages, and verify equation structure, units, table numbers and captions, line clipping, links and bibliography. Compare meaningful changes to the source map. Readback and layout checks demonstrate a built, legible artifact. Scientific interpretation needs independent review against source. For a reproducibility check, build again in a fresh directory with the same tool/format/template/package/font versions and epoch, and disclose whether bytes or only content match.
-6. Follow the original `output_contract` field names and case identifier in `/app/output/result.json`. Include honest execution status, limitations, uncertainties, evidence locations and changes. Deliver editable source and the actual PDF, logs, evidence and previews permitted by the case. Preserve a truthful partial result if compilation or verification fails.
+## 0. Contract-First Rule
+1. Read `/input/case.json`, `/input/task.md`, and `environment/resources.yaml` (if present). Preserve `case_id`, exact `output_contract`, required `.tex`/`.bib`/`.pdf` artifact paths, and template rules — `output_contract` **always overrides** any helper schema.
+2. Inspect raw inputs directly (zero schema setup):
+   `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
+3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early; deliver clean, editable `.tex` source (+ supporting files & compiled `.pdf` when TeX is available) into `/app/output/`.
 
-Local example: `python <skill-dir>/examples/demo.py <fresh-output-dir>`.
+## 1. Source Structure & Fidelity Rules
+- **Preserve template & package discipline**: keep existing `.cls`/`.sty`, documentclass options, preamble order, section hierarchy, and `\input`/`\include` layout. Add only minimal packages justified by the task; never break existing cross-package ordering.
+- **No silent value drift**: every equation symbol, table cell, unit, citation key, and numeric result must match the source materials. Use `siunitx` / upright units consistently where already used; avoid hiding wide-table overflow via blind `\resizebox` scaling when column wrapping (`p{}`, `tabularx`, `longtable`) solves it cleanly.
+- **Reference integrity**: every `\ref`/`\eqref`/`\autoref` must resolve to an existing `\label`; every `\cite` must resolve to an existing `.bib` entry or `\bibitem` (zero fabricated citations).
+
+## 2. Compile -> Log Audit -> Fix -> Convergence Loop
+1. Detect the right engine (`xelatex`/`lualatex` for CJK/`fontspec`, `pdflatex` otherwise) and run sufficient passes (plus `bibtex`/`biber` when `.bib` is present) until `.aux` / references **converge** (no rerun prompt left).
+2. Optional deterministic builder:
+   `python /skills/weekly-skill/scripts/build.py /app/output/main.tex /app/work/build --check /app/work/checks.json` (see [CONTRACT.md](references/CONTRACT.md)).
+3. **Never stop at the first error or ignore warnings**: parse the **entire `.log`** for fatal errors (`! `), missing files/packages/fonts, undefined references (`??`), undefined citations, duplicate labels, and `Overfull \hbox`/`\vbox` overflow.
+4. **Verify actual PDF readback**: extract text (`pdftotext`/`pymupdf`) and confirm expected numbers, labels, equation numbers, and page count appear in the rendered PDF — do NOT assume "exit code 0" means "content right".
+5. If TeX engine or a required `.cls`/font is missing, do NOT fabricate a PDF — keep clean editable `.tex`, record `partial`/`compile_failed` honestly, and list the exact missing dependency & manual command.
+
+## 3. Direct-Output Audit & 1-Turn Self-Repair
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --tex-dir /app/output [--log /app/work/build/main.log] [--pdf /app/output/main.pdf]`
+On exit code `1`, fix unresolved `\ref`/`\cite`, placeholders, fatal `.log` errors, invalid PDFs, or contract drift; review `warnings` for unbalanced math/environments (`$`/`\[`/`\begin`), unescaped `%`/`_`/`&`, missing `\includegraphics` assets, package load-order/option clashes (`cleveref` after `hyperref`, no `inputenc` with `xeCJK`/`fontspec`), CJK engine mismatch, rerun prompts, `Overfull`/severe `Underfull` boxes, or `??` in PDF text. See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).

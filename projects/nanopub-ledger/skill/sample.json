@@ -1,0 +1,30 @@
+{
+  "case_id": "demo",
+  "sources": [
+    {
+      "key": "demo",
+      "title": "Illustrative teaching card",
+      "year": "2024",
+      "version": "example",
+      "authors": [
+        "Example team"
+      ],
+      "sha256": "45d1d71d0e4e6469068144e7383002d04572184eae6444888a62ce9395099708"
+    }
+  ],
+  "cells": [
+    {
+      "source": "demo",
+      "locator": "sample.txt line 3, columns 1 to 3",
+      "raw": "12.5 0.2 0.3",
+      "subject": "Bench A",
+      "relation": "length",
+      "value": "12.5",
+      "minus": "0.2",
+      "plus": "0.3",
+      "unit": "mm",
+      "scope": "Trial 1. Error definition not reported.",
+      "basis": "Line 1 subject and setting, line 2 columns, line 3 values."
+    }
+  ]
+}

@@ -1,16 +1,31 @@
 ---
 name: academic-slide-template-adapter
-description: Migrate an academic talk to an actual PowerPoint template with editable slide content, page-level source anchors, preserved findings, notes and a verified native PDF export.
+description: Migrate an academic talk to an actual PowerPoint template with editable slide content, inherited masters/layouts/placeholders, aspect-safe charts, page-level source anchors, speaker notes, and verified native PDF/PNG export.
 ---
 
-# Academic slide template adapter
+# Academic Slide Template Adapter: Real Inheritance, Verified Fit
 
-Read the actual `/input/task.md`, `/input/case.json`, material files and `/input/artifacts/slide-workorder.json` if present. Use its requested mode, target, source deck, evidence, slide count, speaking time, language, and output schema. Read the actual target template and starting deck. Do not infer their structure from case titles. Keep work under `/app/work`, leave inputs read-only and publish actual outputs under `/app/output`.
+## 0. Contract-First Rule
+1. Read `/input/case.json`, `/input/task.md`, and `environment/resources.yaml` (if present). Preserve `case_id`, exact `output_contract`, target template path, talk timing, slide count, and required artifact paths — `output_contract` **always overrides** any helper format.
+2. Inspect raw inputs directly (zero schema setup — extracts slide masters, layout names, placeholder `idx`/type + safe bounding boxes, theme fonts/colors, embedded workbooks, and aspect-ratio shifts):
+   `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
+3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early; write the real editable `.pptx`, rendered PDF/PNG preview(s), and change/provenance log to `/app/output/`.
 
-1. Run `python slide_adapter.py inspect path/to/target-template.pptx`. The layout keys are `master-index:layout-index` and slot keys are the reported placeholder indices. Inspect the starting PPTX the same way, if supplied. Inspect the full paper and referenced figures and tables. Resolve numerical values, units, sign, comparator, conditions, and uncertainty before assigning claims.
-2. Prepare a JSON plan using the fields in `plan-example.json`. File references are relative to the case directory. Build a short claim per slide and choose the target layout by visible slot geometry. Use speaker notes for what to explain, how to transition and what to qualify. Split a long title or reduce text rather than shrinking it below the target's type scale. Fit an intact original figure in a picture slot or generate an editable column chart using existing CSV data. Materialize authorized derived CSV/image inputs beside a working copy of the case if its original directory is read-only.
-3. For migration, map the required statements, figures and changes from the actual starting deck into the requested slide count. Use `preserve` for specific literal starting-slide quotations that must appear in the new slide. Preserve scientific qualifiers and original figure numbers; do not infer underlying data from schematic images. This builder rebuilds against the target template. If the work order requires in-place editing or preservation of shapes/animations, edit and verify those parts with a capable PowerPoint tool. If the capability or required source is unavailable, record the exact incomplete scope.
-4. Run `python slide_adapter.py build /input/case.json /app/work/plan.json /app/output` using Python 3.10+ with the requirements installed in a writable environment if absent. The PDF backend is LibreOffice on PATH or desktop Microsoft PowerPoint on Windows. Never substitute a mock PDF for the runtime export. The builder writes `presentation.pptx`, `presentation.pdf`, `result.json`, `slide-plan.json` and `change-log.json` only after its validations pass.
-5. Review every real PDF page for clipping, overlap, figure labels, intended fonts and readability at slide scale. Text presence and image count are machine checks. Compare the plan, source and rendered slide for semantic claims, confidence limits, chart values and complete source coverage. Report manual checks only when performed. Record unresolved uncertainties and the actual font/export environment. Match every case-specific result root field and filename. Use `result_fields` to add the actual case-specific fields or adjust output explicitly for its exact schema.
+## 1. Template Inheritance, Layout Geometry & Typography Preservation
+- **Open the real template directly** (`Presentation(template_path)`): inherit `slideMasters`, `slideLayouts`, theme major/minor fonts, and theme color roles — never paste walls of text onto blank default slides pretending to use the template.
+- **Fit inside placeholder safe zones**: map each source slide to its matching template layout (`Title`, `Section Header`, `Title + Content`, `Two Content`, `Comparison`) using exact `placeholder.idx` and safe bounding boxes from `inspect_inputs.py`.
+- **Protect typography hierarchy & readability**: keep titles `>=22–28pt`, body `>=14–16pt`, footnotes `>=11–12pt`, clear contrast, and consistent CJK + Latin font pairing. Never crush font size below legibility to cram text — tighten phrasing or split across two slides instead.
+- **Aspect-ratio & whole-deck consistency**: lock aspect ratio on every image/chart during 4:3 <-> 16:9 reflow (never stretch axes/legends); keep native tables and embedded chart workbooks editable; enforce consistent margins, headers, footers, and slide numbers from slide 1 to the final slide.
+- **Fallbacks**: log any missing layout, placeholder, or font substitution risk (e.g., LibreOffice fallback affecting line wrap).
 
-If the template or material is absent, distinguish missing inputs from an unconfirmed claim or rendering failure. For rendering failures, `--allow-pptx-only` writes the verified editable PPTX and a structured `partial` result to a fresh output directory. Do not label a partial result completed or invent results. Use literal anchors from text, one-based PDF pages or one-based PPTX slides. A literal match verifies quote presence. Review whether the quoted source supports each authored claim.
+## 2. Content & Evidence Preservation
+- Preserve verbatim numbers, units, error-bar labels, citations, and figure/table IDs from the source deck/paper. Do NOT invent missing charts or results.
+- Align speaker notes to each adapted slide (purpose, transitions, timing, Q&A source anchors) without duplicating slide text verbatim. Record source-to-target slide mapping (kept, merged, split, deferred).
+
+## 3. Render Verification & Optional Helpers
+- **Optional helper**: `python /skills/weekly-skill/slide_adapter.py doctor` (reports `python-pptx`/`pymupdf` availability; see `slide_adapter.py` for optional build/PDF text check).
+- Render `.pptx` -> PDF (`soffice --headless --convert-to pdf`) -> PNG (`pdftoppm -png -r 150`) when available. Inspect for overflow, clipping, stretched images, dropped fonts, blank slides, and missing visible numbers. If renderer is missing/fails, keep the valid editable `.pptx`, mark honest `partial` status, and log the exact exception.
+
+## 4. Warn-First Audit & 1-Turn Self-Repair
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --pptx /app/output/<presentation.pptx> [--pdf /app/output/<presentation.pdf>] [--template /input/<template.pptx>] [--materials /input]`
+Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, missing/corrupt PPTX/PDF, literal unresolved placeholders). Semantic template theme/layout drift, off-theme fonts, overflow, stretched aspect ratios, missing source anchors, and PDF page/blank checks emit `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).

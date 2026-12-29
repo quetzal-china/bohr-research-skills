@@ -1,0 +1,54 @@
+{
+  "protocol": {
+    "question": "Prioritize participant reports for a fictional document retrieval challenge",
+    "k": 2,
+    "baseline_query": "document retrieval team submission",
+    "required": {
+      "topic": [
+        "document retrieval"
+      ],
+      "role": [
+        "submission",
+        "our entry"
+      ]
+    },
+    "support": {
+      "scope": [
+        "benchmark"
+      ]
+    },
+    "exclude_title": {
+      "survey": [
+        "survey of"
+      ]
+    },
+    "caution": {
+      "other_event": [
+        "different task"
+      ]
+    }
+  },
+  "records": [
+    {
+      "id": "a",
+      "title": "Retrieval experiment",
+      "year": 2023,
+      "source": "card-a",
+      "abstract": "Our entry tests document retrieval on a benchmark."
+    },
+    {
+      "id": "b",
+      "title": "Document retrieval",
+      "year": 2024,
+      "source": "card-b",
+      "abstract": null
+    },
+    {
+      "id": "c",
+      "title": "Survey of document retrieval",
+      "year": 2020,
+      "source": "card-c",
+      "abstract": "A review of previous work."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "message": {
+    "DOI": "10.1371/journal.pone.0143108",
+    "URL": "https://doi.org/10.1371/journal.pone.0143108",
+    "type": "journal-article",
+    "title": [
+      "The Distribution of the Asymptotic Number of Citations to Sets of Publications by a Researcher or from an Academic Department Are Consistent with a Discrete Lognormal Model"
+    ],
+    "issue": "11",
+    "volume": "10",
+    "page": "e0143108",
+    "published": {
+      "date-parts": [
+        [
+          2015,
+          11,
+          16
+        ]
+      ]
+    },
+    "container-title": [
+      "PLOS ONE"
+    ],
+    "author": [
+      {
+        "given": "João A. G.",
+        "family": "Moreira"
+      },
+      {
+        "given": "Xiao Han T.",
+        "family": "Zeng"
+      },
+      {
+        "given": "Luís A. Nunes",
+        "family": "Amaral"
+      }
+    ]
+  }
+}

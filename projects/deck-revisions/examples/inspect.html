@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>逐页复验 · 演示稿局部编辑</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:clamp(16px,4vw,52px);max-width:1120px;color:#143034;background:#fbf9f4;font:16px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{font:600 13px/1.6 monospace;border-bottom:1px solid;padding-bottom:12px}h1{font:600 clamp(27px,4.1vw,48px)/1.4 FangSong,serif;margin:24px 0 12px}
+p{margin:8px 0}h2{margin:28px 0 8px;font-size:20px}button{background:transparent;color:inherit;font:inherit;padding:5px 12px;border:1px solid #143034;cursor:pointer;margin:2px 0}
+button[aria-pressed=true]{background:#143034;color:white}button:hover{border-color:#008678}section{margin-top:18px;border-bottom:1px solid #bbcac8;padding-bottom:20px}
+.item{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center;border-top:1px solid #bcc6c5;padding:12px 0}
+.item b{font-size:25px;color:#126459}.item small{grid-column:1/-1;color:#415b61}#hint,#status{display:block;color:#743d25;font-weight:600;margin:10px 0}
+input{display:block;margin:5px 0;width:100%;font:inherit;font-size:14px}canvas{display:block;width:100%;height:auto;background:white}
+.files{display:grid;grid-template-columns:1fr 1fr;gap:18px}.files label{min-width:0}
+[hidden]{display:none!important}a{color:#125d57}@media(max-width:560px){.files{grid-template-columns:1fr}.item b{font-size:20px}button{font-size:15px}}
+</style>
+<header>NOAA GML　/　MAUNA LOA　/　2024</header>
+<h1>两个 0.70，哪一个应该加正号？</h1>
+<p>汇报人想说明去季节后的月度变化方向。先试两种编辑方式，再核对未授权区域。</p>
+<section>
+<div id="choose"><button aria-pressed="true">起始稿</button> <button aria-pressed="false">全文替换</button> <button aria-pressed="false">第二页定点编辑</button> <button aria-pressed="false">再改讲稿</button></div>
+<output id="hint" aria-live="polite"></output>
+<div class="item"><span>第 1 页　1 月日值的标准差</span><b id="j"></b><small>来源为 1 月 sdev 列。这是离散程度，没有月度变化方向。</small></div>
+<div class="item"><span>第 2 页　7 月相对 6 月的去季节变化</span><b id="s"></b><small>425.18 − 424.48 = +0.70 ppm。同月原始均值之差为 425.55 − 426.91 = −1.36 ppm。</small></div>
+<div class="item"><span>第 2 页　演讲备注</span><small id="note"></small></div>
+<small>本页按公开示例复述编辑范围。原文片段、备注和实际 XML 变化请用 <code>python examples/demo.py --out review</code> 复算。</small>
+</section>
+<h2>比较同一页的两次 PNG 导出</h2>
+<p>用同一渲染器和相同分辨率输出两版。图片留在本地。红色表示 RGBA 任一通道不同，不判断变化是否正确。</p>
+<div class="files">
+<label>修改前<input type="file" accept="image/png" id="before"></label>
+<label>修改后<input type="file" accept="image/png" id="after"></label>
+</div>
+<output id="status" aria-live="polite">请选择两张 PNG。</output>
+<canvas hidden id="diff" aria-label="像素变化区域"></canvas>
+<p><a href="https://gml.noaa.gov/ccgg/trends/data.html" target="_blank" rel="noreferrer">NOAA GML 数据来源</a>　打开来源链接需联网。</p>
+<script>
+const el=id=>document.getElementById(id),buttons=[...document.querySelectorAll('#choose button')];
+function show(n){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));
+ el('hint').textContent=['两个相同读数位于不同页面。','命中两处，其中一处超出了请求范围。','只改第 2 页的数值片段，单位和同段文字保留。','仅换第 2 页讲稿，两个投影页面应保持不变。'][n];
+ el('j').textContent=(n===1?'+':'')+'0.70 ppm';
+ el('s').textContent=(n?'+':'')+'0.70 ppm';
+ el('note').textContent=n===3?'July minus June gives 425.18 minus 424.48 ppm after adjustment. The raw difference is negative.':'Separate the two monthly series before comparing them.'
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));show(0);
+let serial=0;
+async function compare(){
+ const id=++serial, canvas=el('diff'),status=el('status');canvas.hidden=true;
+ const files=[el('before'),el('after')].map(input=>input.files[0]);
+ if(!files.every(Boolean)){status.textContent='请选择两张 PNG。';return}
+ try{
+  const images=await Promise.all(files.map(async f=>{
+   const h=new DataView(await f.slice(0,24).arrayBuffer());
+   if(h.getUint32(0)!==0x89504e47||h.getUint32(4)!==0x0d0a1a0a||h.getUint32(16)*h.getUint32(20)>12000000)throw Error('请选择不超过 1200 万像素的 PNG。');
+   return createImageBitmap(f)
+  }));
+  if(serial!==id){images.forEach(im=>im.close());return}
+  const {width:w,height:h}=images[0];
+  if(images[1].width!==w||images[1].height!==h){images.forEach(im=>im.close());throw Error('两图尺寸不同，不能逐像素对齐。')}
+  canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const [a,b]=images.map(im=>{ctx.clearRect(0,0,w,h);ctx.drawImage(im,0,0);im.close();return ctx.getImageData(0,0,w,h)});
+  let n=0,l=w,r=0,t=h,d=0;
+  for(let i=0;i<a.data.length;i+=4){
+   if(a.data[i]!==b.data[i]||a.data[i+1]!==b.data[i+1]||a.data[i+2]!==b.data[i+2]||a.data[i+3]!==b.data[i+3]){
+    n++; const x=i/4%w,y=Math.floor(i/4/w); l=Math.min(l,x); r=Math.max(r,x); t=Math.min(t,y); d=Math.max(d,y);
+    b.data.set([200,47,27,255],i)
+   }else for(let k=0;k<3;k++) b.data[i+k]=170+b.data[i+k]/3
+  }
+  status.textContent=n+' / '+w*h+' 个像素变化。'+(n?'外接范围 x ∈ ['+l+', '+(r+1)+')，y ∈ ['+t+', '+(d+1)+')。':'另核对备注、母版和嵌入数据。');
+  ctx.putImageData(b,0,0);canvas.hidden=false
+ }catch(e){if(serial===id)status.textContent='无法比对。'+e.message}
+}
+el('before').onchange=el('after').onchange=compare;
+</script>
+</html>

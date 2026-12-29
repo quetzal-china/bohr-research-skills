@@ -1,0 +1,891 @@
+{
+  "case_id": "dye-five",
+  "question": "Which reported dye removal contrasts can be interpreted under the same stated conditions?",
+  "contrast_field": "material",
+  "conditions": [
+    "light",
+    "concentration",
+    "catalyst"
+  ],
+  "documents": [
+    {
+      "source_document_id": "PMC10232478",
+      "study": "10.1038/s41598-023-35265-7",
+      "version": "PMC HTML · 2026-12-16",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/",
+      "paragraphs": {
+        "Sec10#1": "photocatalytic degradation",
+        "Sec10#2": "MB",
+        "Sec10#3": "150 min",
+        "Sec10#4": "400 W Halogen lamp",
+        "Sec10#5": "50 ppm",
+        "Sec10#6": "0.025 g of hetero-photocatalyst was added to 50 mL",
+        "Tab1@1.4#7": "Ka",
+        "Tab1@1.4#8": "min−1",
+        "Tab1@3.1#9": "T",
+        "Tab1@3.4#10": "0.0009",
+        "Tab1@5.1#11": "NT",
+        "Tab1@5.4#12": "0.01058",
+        "Tab1@6.1#13": "NTM1",
+        "Tab1@6.4#14": "0.00993",
+        "Tab1@7.1#15": "NTM2",
+        "Tab1@7.4#16": "0.02178",
+        "Sec11#17": "NTM1 > NT",
+        "Sec11#18": "NTM2 > NTM3 > NTM1 > NT > T > MB"
+      },
+      "snapshot_sha256": "769e50d6afc38348b08a0f2de6371416465e64370f0e08e31d797d3a48330d37"
+    },
+    {
+      "source_document_id": "PMC5479840",
+      "study": "10.1038/s41598-017-04398-x",
+      "version": "PMC HTML · 2026-12-16",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/",
+      "paragraphs": {
+        "Sec6#1": "degradation of MB",
+        "Sec6#2": "MB",
+        "Tab2@1.3#3": "kapp",
+        "Tab2@1.3#4": "min−1",
+        "Sec6#5": "40 mg/L",
+        "Sec6#6": "1000 W xenon lamp",
+        "Sec6#7": "30 ml, 40 mg/L) were placed in a quartz tube, and 30 mg",
+        "Tab2@2.1#8": "TiO2",
+        "Tab2@2.3#9": "0.0021",
+        "Tab2@5.1#10": "P/T(1/4)",
+        "Tab2@5.3#11": "0.0033"
+      },
+      "snapshot_sha256": "3374afecf46d112dc2d75ef4428f0548955f9c7cc627c30e9f7f09f282c4b402"
+    },
+    {
+      "source_document_id": "PMC10620881",
+      "study": "10.1021/acsomega.3c01766",
+      "version": "PMC HTML · 2026-12-16",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/",
+      "paragraphs": {
+        "sec3.3.1#1": "Photocatalytic degradation",
+        "sec2.4#2": "MB",
+        "sec2.4#3": "60 min",
+        "sec2.4#4": "400 W halogen lamp (metal halide)",
+        "tbl2@1.2#5": "reaction rate constant",
+        "tbl2@1.2#6": "min–1",
+        "sec2.4#7": "5.0 mg/L",
+        "tbl2@2.1#8": "NiO/Ag/TiO2",
+        "tbl2@2.2#9": "0.03121",
+        "tbl2@5.1#10": "bare TiO2",
+        "tbl2@5.2#11": "0.01112"
+      },
+      "snapshot_sha256": "1f62184f8b1192ddf79c0a06c23ed19f1ed5f087193ab90c0dd80e99f6268cb1"
+    },
+    {
+      "source_document_id": "PMC7182709",
+      "study": "10.1016/j.dib.2020.105490",
+      "version": "PMC HTML · 2026-12-16",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/",
+      "paragraphs": {
+        "tbl0003#1": "discoloration of MB",
+        "tbl0003#2": "MB",
+        "tbl0003@3.5#3": "kapp",
+        "tbl0003@3.5#4": "m3/kJ",
+        "tbl0003#5": "100 kJ/m2",
+        "tbl0003#6": "natural solar radiation",
+        "tbl0003@2.3#7": "30 ppm",
+        "tbl0003@5.1#8": "TiO2/Fe3O4 (80/20)",
+        "tbl0003@5.5#9": "0.00037",
+        "tbl0003@1.2#10": "0.1 g/L",
+        "abs0001#11": "discoloration",
+        "abs0001#12": "MB",
+        "abs0001#13": "TiO2/Fe3O4 (80/20)",
+        "abs0001#14": "kapp",
+        "abs0001#15": "0.00037 min−1",
+        "abs0001#16": "0.00037 min−1",
+        "abs0001#17": "30 ppm",
+        "abs0001#18": "solar test at pilot scale",
+        "abs0001#19": "0.1 g/L",
+        "abs0001#20": "0.00037 min−1",
+        "tbl0003@9.1#21": "TiO2/Fe3O4 (80/20)",
+        "tbl0003@9.5#22": "0.00121",
+        "tbl0003@7.2#23": "0.3 g/L",
+        "abs0001#24": "discoloration",
+        "abs0001#25": "MB",
+        "abs0001#26": "TiO2/Fe3O4 (80/20)",
+        "abs0001#27": "kapp",
+        "abs0001#28": "0.00121 min−1",
+        "abs0001#29": "0.00121 min−1",
+        "abs0001#30": "30 ppm",
+        "abs0001#31": "solar test at pilot scale",
+        "abs0001#32": "0.3 g/L",
+        "abs0001#33": "0.00121 min−1"
+      },
+      "snapshot_sha256": "d1ce61e16eecd1ab13a30d8dbf9de98ff186b0a110a52ee6b253988aab1616c0"
+    },
+    {
+      "source_document_id": "PMC9803790",
+      "study": "10.1016/j.heliyon.2022.e12610",
+      "version": "PMC HTML · 2026-12-16",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/",
+      "paragraphs": {
+        "sec2.4#1": "Photocatalytic degradation of MB",
+        "tbl2#2": "MB",
+        "tbl2@1.5#3": "Degradation rate of MB",
+        "tbl2@1.5#4": "%",
+        "sec2.4#5": "10 mg.L−1",
+        "tbl2@7.1#6": "Na-TNTs",
+        "tbl2@7.5#7": "98.5",
+        "tbl2@7.5#8": "60 min",
+        "tbl2@7.4#9": "8 W germicidal UV bulb",
+        "tbl2@7.1#10": "0.5 g/L",
+        "tbl2@8.1#11": "H-TNTs",
+        "tbl2@8.5#12": "95.10",
+        "tbl2@8.5#13": "60 min",
+        "tbl2@8.4#14": "8 W germicidal UV bulb",
+        "tbl2@8.1#15": "0.5 g/L"
+      },
+      "snapshot_sha256": "a88bff3f29dbf602818de9d358b5ff478bfb7127471114d65ba894b176de7451"
+    }
+  ],
+  "observations": [
+    {
+      "id": "A.T",
+      "source_document_id": "PMC10232478",
+      "cells": {
+        "task": [
+          "photocatalytic degradation",
+          "Sec10#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "Sec10#2",
+          "methylene blue"
+        ],
+        "budget": [
+          "150 min",
+          "Sec10#3"
+        ],
+        "light": [
+          "400 W Halogen lamp",
+          "Sec10#4"
+        ],
+        "concentration": [
+          "50 ppm",
+          "Sec10#5"
+        ],
+        "catalyst": [
+          "0.025 g",
+          "Sec10#6",
+          "0.5 g/L"
+        ],
+        "metric": [
+          "Ka",
+          "Tab1@1.4#7",
+          "apparent k"
+        ],
+        "units": [
+          "min−1",
+          "Tab1@1.4#8"
+        ],
+        "material": [
+          "T",
+          "Tab1@3.1#9",
+          "TiO2"
+        ],
+        "value": [
+          "0.0009",
+          "Tab1@3.4#10"
+        ]
+      }
+    },
+    {
+      "id": "A.NT",
+      "source_document_id": "PMC10232478",
+      "cells": {
+        "task": [
+          "photocatalytic degradation",
+          "Sec10#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "Sec10#2",
+          "methylene blue"
+        ],
+        "budget": [
+          "150 min",
+          "Sec10#3"
+        ],
+        "light": [
+          "400 W Halogen lamp",
+          "Sec10#4"
+        ],
+        "concentration": [
+          "50 ppm",
+          "Sec10#5"
+        ],
+        "catalyst": [
+          "0.025 g",
+          "Sec10#6",
+          "0.5 g/L"
+        ],
+        "metric": [
+          "Ka",
+          "Tab1@1.4#7",
+          "apparent k"
+        ],
+        "units": [
+          "min−1",
+          "Tab1@1.4#8"
+        ],
+        "material": [
+          "NT",
+          "Tab1@5.1#11"
+        ],
+        "value": [
+          "0.01058",
+          "Tab1@5.4#12"
+        ]
+      }
+    },
+    {
+      "id": "A.NTM1",
+      "source_document_id": "PMC10232478",
+      "cells": {
+        "task": [
+          "photocatalytic degradation",
+          "Sec10#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "Sec10#2",
+          "methylene blue"
+        ],
+        "budget": [
+          "150 min",
+          "Sec10#3"
+        ],
+        "light": [
+          "400 W Halogen lamp",
+          "Sec10#4"
+        ],
+        "concentration": [
+          "50 ppm",
+          "Sec10#5"
+        ],
+        "catalyst": [
+          "0.025 g",
+          "Sec10#6",
+          "0.5 g/L"
+        ],
+        "metric": [
+          "Ka",
+          "Tab1@1.4#7",
+          "apparent k"
+        ],
+        "units": [
+          "min−1",
+          "Tab1@1.4#8"
+        ],
+        "material": [
+          "NTM1",
+          "Tab1@6.1#13"
+        ],
+        "value": [
+          "0.00993",
+          "Tab1@6.4#14"
+        ]
+      }
+    },
+    {
+      "id": "A.NTM2",
+      "source_document_id": "PMC10232478",
+      "cells": {
+        "task": [
+          "photocatalytic degradation",
+          "Sec10#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "Sec10#2",
+          "methylene blue"
+        ],
+        "budget": [
+          "150 min",
+          "Sec10#3"
+        ],
+        "light": [
+          "400 W Halogen lamp",
+          "Sec10#4"
+        ],
+        "concentration": [
+          "50 ppm",
+          "Sec10#5"
+        ],
+        "catalyst": [
+          "0.025 g",
+          "Sec10#6",
+          "0.5 g/L"
+        ],
+        "metric": [
+          "Ka",
+          "Tab1@1.4#7",
+          "apparent k"
+        ],
+        "units": [
+          "min−1",
+          "Tab1@1.4#8"
+        ],
+        "material": [
+          "NTM2",
+          "Tab1@7.1#15"
+        ],
+        "value": [
+          "0.02178",
+          "Tab1@7.4#16"
+        ]
+      }
+    },
+    {
+      "id": "B.TiO2",
+      "source_document_id": "PMC5479840",
+      "cells": {
+        "task": [
+          "degradation of MB",
+          "Sec6#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "Sec6#2",
+          "methylene blue"
+        ],
+        "metric": [
+          "kapp",
+          "Tab2@1.3#3",
+          "apparent k"
+        ],
+        "units": [
+          "min−1",
+          "Tab2@1.3#4"
+        ],
+        "concentration": [
+          "40 mg/L",
+          "Sec6#5"
+        ],
+        "light": [
+          "1000 W xenon lamp",
+          "Sec6#6"
+        ],
+        "catalyst": [
+          "30 mg",
+          "Sec6#7",
+          "1 g/L"
+        ],
+        "budget": {
+          "missing": "not_checked",
+          "detail": "Sec6 gives sampling intervals without total irradiation time. Check Fig. 8 before comparison."
+        },
+        "material": [
+          "TiO2",
+          "Tab2@2.1#8"
+        ],
+        "value": [
+          "0.0021",
+          "Tab2@2.3#9"
+        ]
+      }
+    },
+    {
+      "id": "B.P/T(1/4)",
+      "source_document_id": "PMC5479840",
+      "cells": {
+        "task": [
+          "degradation of MB",
+          "Sec6#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "Sec6#2",
+          "methylene blue"
+        ],
+        "metric": [
+          "kapp",
+          "Tab2@1.3#3",
+          "apparent k"
+        ],
+        "units": [
+          "min−1",
+          "Tab2@1.3#4"
+        ],
+        "concentration": [
+          "40 mg/L",
+          "Sec6#5"
+        ],
+        "light": [
+          "1000 W xenon lamp",
+          "Sec6#6"
+        ],
+        "catalyst": [
+          "30 mg",
+          "Sec6#7",
+          "1 g/L"
+        ],
+        "budget": {
+          "missing": "not_checked",
+          "detail": "Sec6 gives sampling intervals without total irradiation time. Check Fig. 8 before comparison."
+        },
+        "material": [
+          "P/T(1/4)",
+          "Tab2@5.1#10"
+        ],
+        "value": [
+          "0.0033",
+          "Tab2@5.3#11"
+        ]
+      }
+    },
+    {
+      "id": "C.2",
+      "source_document_id": "PMC10620881",
+      "cells": {
+        "task": [
+          "Photocatalytic degradation",
+          "sec3.3.1#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "sec2.4#2",
+          "methylene blue"
+        ],
+        "budget": [
+          "60 min",
+          "sec2.4#3"
+        ],
+        "light": [
+          "400 W halogen lamp (metal halide)",
+          "sec2.4#4"
+        ],
+        "metric": [
+          "reaction rate constant",
+          "tbl2@1.2#5",
+          "apparent k"
+        ],
+        "units": [
+          "min–1",
+          "tbl2@1.2#6"
+        ],
+        "concentration": [
+          "5.0 mg/L",
+          "sec2.4#7"
+        ],
+        "catalyst": {
+          "missing": "unresolved",
+          "detail": "sec2.4 lists multiple doses. The phrase aqueous MB dye (1 g/L) in sec3.3.1 does not establish the dose for each row."
+        },
+        "material": [
+          "NiO/Ag/TiO2",
+          "tbl2@2.1#8"
+        ],
+        "value": [
+          "0.03121",
+          "tbl2@2.2#9"
+        ]
+      }
+    },
+    {
+      "id": "C.5",
+      "source_document_id": "PMC10620881",
+      "cells": {
+        "task": [
+          "Photocatalytic degradation",
+          "sec3.3.1#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "sec2.4#2",
+          "methylene blue"
+        ],
+        "budget": [
+          "60 min",
+          "sec2.4#3"
+        ],
+        "light": [
+          "400 W halogen lamp (metal halide)",
+          "sec2.4#4"
+        ],
+        "metric": [
+          "reaction rate constant",
+          "tbl2@1.2#5",
+          "apparent k"
+        ],
+        "units": [
+          "min–1",
+          "tbl2@1.2#6"
+        ],
+        "concentration": [
+          "5.0 mg/L",
+          "sec2.4#7"
+        ],
+        "catalyst": {
+          "missing": "unresolved",
+          "detail": "sec2.4 lists multiple doses. The phrase aqueous MB dye (1 g/L) in sec3.3.1 does not establish the dose for each row."
+        },
+        "material": [
+          "bare TiO2",
+          "tbl2@5.1#10",
+          "TiO2"
+        ],
+        "value": [
+          "0.01112",
+          "tbl2@5.2#11"
+        ]
+      }
+    },
+    {
+      "id": "D.5",
+      "source_document_id": "PMC7182709",
+      "cells": {
+        "task": [
+          "discoloration of MB",
+          "tbl0003#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "tbl0003#2",
+          "methylene blue"
+        ],
+        "metric": [
+          "kapp",
+          "tbl0003@3.5#3",
+          "apparent k"
+        ],
+        "units": [
+          "m3/kJ",
+          "tbl0003@3.5#4"
+        ],
+        "budget": [
+          "100 kJ/m2",
+          "tbl0003#5"
+        ],
+        "light": [
+          "natural solar radiation",
+          "tbl0003#6"
+        ],
+        "concentration": [
+          "30 ppm",
+          "tbl0003@2.3#7"
+        ],
+        "material": [
+          "TiO2/Fe3O4 (80/20)",
+          "tbl0003@5.1#8"
+        ],
+        "value": [
+          "0.00037",
+          "tbl0003@5.5#9"
+        ],
+        "catalyst": [
+          "0.1 g/L",
+          "tbl0003@1.2#10"
+        ]
+      }
+    },
+    {
+      "id": "D.abstract5",
+      "source_document_id": "PMC7182709",
+      "cells": {
+        "task": [
+          "discoloration",
+          "abs0001#11",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "abs0001#12",
+          "methylene blue"
+        ],
+        "material": [
+          "TiO2/Fe3O4 (80/20)",
+          "abs0001#13"
+        ],
+        "metric": [
+          "kapp",
+          "abs0001#14",
+          "apparent k"
+        ],
+        "units": [
+          "min−1",
+          "abs0001#15"
+        ],
+        "value": [
+          "0.00037",
+          "abs0001#16"
+        ],
+        "concentration": [
+          "30 ppm",
+          "abs0001#17"
+        ],
+        "light": [
+          "solar test at pilot scale",
+          "abs0001#18",
+          "natural solar radiation"
+        ],
+        "budget": {
+          "missing": "not_reported",
+          "detail": "The abstract does not supply the energy budget here."
+        },
+        "catalyst": [
+          "0.1 g/L",
+          "abs0001#19"
+        ]
+      }
+    },
+    {
+      "id": "D.9",
+      "source_document_id": "PMC7182709",
+      "cells": {
+        "task": [
+          "discoloration of MB",
+          "tbl0003#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "tbl0003#2",
+          "methylene blue"
+        ],
+        "metric": [
+          "kapp",
+          "tbl0003@3.5#3",
+          "apparent k"
+        ],
+        "units": [
+          "m3/kJ",
+          "tbl0003@3.5#4"
+        ],
+        "budget": [
+          "100 kJ/m2",
+          "tbl0003#5"
+        ],
+        "light": [
+          "natural solar radiation",
+          "tbl0003#6"
+        ],
+        "concentration": [
+          "30 ppm",
+          "tbl0003@2.3#7"
+        ],
+        "material": [
+          "TiO2/Fe3O4 (80/20)",
+          "tbl0003@9.1#21"
+        ],
+        "value": [
+          "0.00121",
+          "tbl0003@9.5#22"
+        ],
+        "catalyst": [
+          "0.3 g/L",
+          "tbl0003@7.2#23"
+        ]
+      }
+    },
+    {
+      "id": "D.abstract9",
+      "source_document_id": "PMC7182709",
+      "cells": {
+        "task": [
+          "discoloration",
+          "abs0001#24",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "abs0001#25",
+          "methylene blue"
+        ],
+        "material": [
+          "TiO2/Fe3O4 (80/20)",
+          "abs0001#26"
+        ],
+        "metric": [
+          "kapp",
+          "abs0001#27",
+          "apparent k"
+        ],
+        "units": [
+          "min−1",
+          "abs0001#28"
+        ],
+        "value": [
+          "0.00121",
+          "abs0001#29"
+        ],
+        "concentration": [
+          "30 ppm",
+          "abs0001#30"
+        ],
+        "light": [
+          "solar test at pilot scale",
+          "abs0001#31",
+          "natural solar radiation"
+        ],
+        "budget": {
+          "missing": "not_reported",
+          "detail": "The abstract does not supply the energy budget here."
+        },
+        "catalyst": [
+          "0.3 g/L",
+          "abs0001#32"
+        ]
+      }
+    },
+    {
+      "id": "E.7",
+      "source_document_id": "PMC9803790",
+      "cells": {
+        "task": [
+          "Photocatalytic degradation of MB",
+          "sec2.4#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "tbl2#2",
+          "methylene blue"
+        ],
+        "metric": [
+          "Degradation rate of MB",
+          "tbl2@1.5#3",
+          "reported dye removal"
+        ],
+        "units": [
+          "%",
+          "tbl2@1.5#4"
+        ],
+        "concentration": [
+          "10 mg.L−1",
+          "sec2.4#5",
+          "10 mg/L"
+        ],
+        "material": [
+          "Na-TNTs",
+          "tbl2@7.1#6"
+        ],
+        "value": [
+          "98.5",
+          "tbl2@7.5#7"
+        ],
+        "budget": [
+          "60 min",
+          "tbl2@7.5#8"
+        ],
+        "light": [
+          "8 W germicidal UV bulb",
+          "tbl2@7.4#9"
+        ],
+        "catalyst": [
+          "0.5 g/L",
+          "tbl2@7.1#10"
+        ]
+      }
+    },
+    {
+      "id": "E.8",
+      "source_document_id": "PMC9803790",
+      "cells": {
+        "task": [
+          "Photocatalytic degradation of MB",
+          "sec2.4#1",
+          "MB illumination"
+        ],
+        "pollutant": [
+          "MB",
+          "tbl2#2",
+          "methylene blue"
+        ],
+        "metric": [
+          "Degradation rate of MB",
+          "tbl2@1.5#3",
+          "reported dye removal"
+        ],
+        "units": [
+          "%",
+          "tbl2@1.5#4"
+        ],
+        "concentration": [
+          "10 mg.L−1",
+          "sec2.4#5",
+          "10 mg/L"
+        ],
+        "material": [
+          "H-TNTs",
+          "tbl2@8.1#11"
+        ],
+        "value": [
+          "95.10",
+          "tbl2@8.5#12"
+        ],
+        "budget": [
+          "60 min",
+          "tbl2@8.5#13"
+        ],
+        "light": [
+          "8 W germicidal UV bulb",
+          "tbl2@8.4#14"
+        ],
+        "catalyst": [
+          "0.5 g/L",
+          "tbl2@8.1#15"
+        ]
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "order",
+      "left": "A.NTM1",
+      "right": "A.NT",
+      "relation": "gt",
+      "source_document_id": "PMC10232478",
+      "evidence": [
+        "NTM1 > NT",
+        "Sec11#17"
+      ]
+    },
+    {
+      "id": "higher",
+      "left": "A.NTM2",
+      "right": "A.T",
+      "relation": "gt",
+      "source_document_id": "PMC10232478",
+      "evidence": [
+        "NTM2 > NTM3 > NTM1 > NT > T > MB",
+        "Sec11#18"
+      ]
+    },
+    {
+      "id": "unit-5",
+      "left": "D.5",
+      "right": "D.abstract5",
+      "relation": "same_measurement",
+      "source_document_id": "PMC7182709",
+      "evidence": [
+        "0.00037 min−1",
+        "abs0001#20"
+      ]
+    },
+    {
+      "id": "unit-9",
+      "left": "D.9",
+      "right": "D.abstract9",
+      "relation": "same_measurement",
+      "source_document_id": "PMC7182709",
+      "evidence": [
+        "0.00121 min−1",
+        "abs0001#33"
+      ]
+    }
+  ]
+}

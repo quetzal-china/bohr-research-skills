@@ -1,1 +1,1 @@
-https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/federated-search
+https://github.com/quetzal-china/bohr-research-skills/tree/2eb6603b83b8ba202f41d356cfddb5b529724482/projects/federated-search

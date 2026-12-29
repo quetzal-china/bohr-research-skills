@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="architecture-title architecture-desc">
+  <title id="architecture-title">Four-Stage Contract-First &amp; Warn-First Architecture</title>
+  <desc id="architecture-desc">Bohr Research Skills defines a contract, inspects evidence, computes deterministic results, and audits the artifacts. Disputes and gaps return from the auditor to the contract stage for human adjudication. The quality gate checks bundle format and size, checks for secrets, and verifies 274 flagship tests offline.</desc>
+  <style type="text/css">
+    .serif { font-family: 'Georgia', 'Source Han Serif SC', 'Noto Serif CJK SC', 'FangSong_GB2312', 'STFangsong', 'Songti SC', 'Times New Roman', serif; }
+    .mono { font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', 'Liberation Mono', ui-monospace, monospace; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
+    .module { fill: #FFFFFF; stroke: #E3DED3; stroke-width: 1.1; }
+    .pill { fill: #F3F0E8; stroke: #DDD7CA; stroke-width: 1.1; }
+    .stage-title { font-size: 18px; font-weight: 700; letter-spacing: -0.25px; fill: #141413; }
+    .stage-body { font-size: 14px; fill: #55524C; }
+    .stage-path { font-size: 10px; fill: #55524C; }
+  </style>
+
+  <rect x="1" y="1" width="1198" height="378" rx="16" fill="#FAF9F6" stroke="#DED9CE" stroke-width="1.2"/>
+  <text x="48" y="46" class="mono eyebrow" fill="#C85D3E">REPRODUCIBLE SKILL EXECUTION PIPELINE</text>
+  <text x="48" y="81" class="serif" font-size="28" font-weight="700" letter-spacing="-0.65" fill="#141413">Four-Stage Contract-First &amp; Warn-First Architecture</text>
+  <rect x="852" y="52" width="300" height="31" rx="6" class="pill"/>
+  <text x="1002" y="72" class="mono" text-anchor="middle" font-size="11" letter-spacing="0.45" fill="#55524C">CONTRACT → INSPECT → COMPUTE → AUDIT</text>
+  <path d="M48 96.5H1152" fill="none" stroke="#E4DFD4" stroke-width="1.1"/>
+
+  <g aria-label="Stage 01, Contract-First SKILL.md" transform="translate(48 112)">
+    <rect width="252" height="156" rx="9" class="module"/>
+    <rect x="16" y="0.5" width="220" height="3" rx="1.5" fill="#141413"/>
+    <text x="16" y="22" class="mono eyebrow" fill="#141413">STAGE 01</text>
+    <text x="16" y="48" class="serif stage-title">Contract-First SKILL.md</text>
+    <path d="M16 58.5H236" fill="none" stroke="#E4DFD4" stroke-width="1.1"/>
+    <text x="16" y="77" class="serif stage-body">
+      <tspan x="16">YAML frontmatter &amp; strict scope</tspan>
+      <tspan x="16" dy="19">Explicit I/O schemas</tspan>
+      <tspan x="16" dy="19">Inference &amp; evidence boundaries</tspan>
+    </text>
+    <rect x="16" y="126" width="220" height="20" rx="4" class="pill"/>
+    <text x="30" y="140" class="mono stage-path">skill/SKILL.md · METHOD.md</text>
+  </g>
+
+  <g aria-label="Stage 02, Direct Inspector" transform="translate(332 112)">
+    <rect width="252" height="156" rx="9" class="module"/>
+    <rect x="16" y="0.5" width="220" height="3" rx="1.5" fill="#C85D3E"/>
+    <text x="16" y="22" class="mono eyebrow" fill="#C85D3E">STAGE 02</text>
+    <text x="16" y="48" class="serif stage-title">Direct Inspector</text>
+    <path d="M16 58.5H236" fill="none" stroke="#E4DFD4" stroke-width="1.1"/>
+    <text x="16" y="77" class="serif stage-body">
+      <tspan x="16">Stdlib-first offline replay</tspan>
+      <tspan x="16" dy="19">Row, cell &amp; SHA-256 provenance</tspan>
+      <tspan x="16" dy="19">19 single-file HTML viewers</tspan>
+    </text>
+    <rect x="16" y="126" width="220" height="20" rx="4" class="pill"/>
+    <text x="30" y="140" class="mono stage-path">examples/demo.py · *.html</text>
+  </g>
+
+  <g aria-label="Stage 03, Deterministic Calculators" transform="translate(616 112)">
+    <rect width="252" height="156" rx="9" class="module"/>
+    <rect x="16" y="0.5" width="220" height="3" rx="1.5" fill="#2B5E4E"/>
+    <text x="16" y="22" class="mono eyebrow" fill="#2B5E4E">STAGE 03</text>
+    <text x="16" y="48" class="serif stage-title">Deterministic Calculators</text>
+    <path d="M16 58.5H236" fill="none" stroke="#E4DFD4" stroke-width="1.1"/>
+    <text x="16" y="77" class="serif stage-body">
+      <tspan x="16">Exact stats, units &amp; ablation</tspan>
+      <tspan x="16" dy="19">Publication SVG / PDF / TIFF</tspan>
+      <tspan x="16" dy="19">Machine-verifiable gid &amp; DPI</tspan>
+    </text>
+    <rect x="16" y="126" width="220" height="20" rx="4" class="pill"/>
+    <text x="30" y="140" class="mono stage-path">skill/*.py · scripts/</text>
+  </g>
+
+  <g aria-label="Stage 04, Warn-First Auditor" transform="translate(900 112)">
+    <rect width="252" height="156" rx="9" class="module"/>
+    <rect x="16" y="0.5" width="220" height="3" rx="1.5" fill="#9B6A26"/>
+    <text x="16" y="22" class="mono eyebrow" fill="#9B6A26">STAGE 04</text>
+    <text x="16" y="48" class="serif stage-title">Warn-First Auditor</text>
+    <path d="M16 58.5H236" fill="none" stroke="#E4DFD4" stroke-width="1.1"/>
+    <text x="16" y="77" class="serif stage-body">
+      <tspan x="16">Isolate conflicts; never guess</tspan>
+      <tspan x="16" dy="19">Honest preflight &amp; zero-FP gate</tspan>
+      <tspan x="16" dy="19">Offline pytest + pack_check</tspan>
+    </text>
+    <rect x="16" y="126" width="220" height="20" rx="4" class="pill"/>
+    <text x="30" y="140" class="mono stage-path">audit JSON · pack_check.py</text>
+  </g>
+
+  <g fill="none" stroke="#7A756B" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M306 190.5H326 M321 186.5L326 190.5L321 194.5"/>
+    <path d="M590 190.5H610 M605 186.5L610 190.5L605 194.5"/>
+    <path d="M874 190.5H894 M889 186.5L894 190.5L889 194.5"/>
+  </g>
+
+  <g aria-label="Feedback loop for human adjudication">
+    <path d="M1026 269V291Q1026 296 1021 296H756 M444 296H179Q174 296 174 291V273" fill="none" stroke="#9B6A26" stroke-width="1.2" stroke-dasharray="4 5" stroke-linecap="round" opacity="0.7"/>
+    <path d="M170.5 278L174 273L177.5 278" fill="none" stroke="#9B6A26" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="444" y="285" width="312" height="22" rx="5" fill="#FAF3E6" stroke="#E4CFA9" stroke-width="1.1"/>
+    <text x="600" y="300" class="mono" text-anchor="middle" font-size="11" fill="#9B6A26">Disputes &amp; Gaps → Human Adjudication</text>
+  </g>
+
+  <rect x="48" y="318" width="1104" height="34" rx="7" class="pill"/>
+  <circle cx="66" cy="335" r="3.8" fill="#2B5E4E"/>
+  <text x="80" y="339" class="mono" font-size="11.5" fill="#55524C"><tspan fill="#2B5E4E" font-weight="700">QUALITY GATE:</tspan><tspan> UTF-8 text-only skill/ bundles (&lt;=50 files, &lt;=2 MB) · zero secrets · 274 flagship tests verified offline</tspan></text>
+</svg>

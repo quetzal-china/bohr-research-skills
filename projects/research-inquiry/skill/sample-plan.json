@@ -1,0 +1,68 @@
+{
+  "question": "Do both calibration cards support a setting of 8?",
+  "sources": [
+    {
+      "id": "A",
+      "file": "sample-a.txt",
+      "family": "first"
+    },
+    {
+      "id": "B",
+      "file": "sample-b.txt",
+      "family": "second"
+    }
+  ],
+  "steps": [
+    {
+      "id": "base",
+      "terms": [
+        "Setting"
+      ],
+      "scope": [
+        "A"
+      ],
+      "stop": "Find the reported setting."
+    },
+    {
+      "id": "challenge",
+      "terms": [
+        "repeat"
+      ],
+      "after": [
+        "base"
+      ],
+      "scope": [
+        "B"
+      ],
+      "stop": "Look for a differing repeat measurement."
+    }
+  ],
+  "evidence": [
+    {
+      "id": "p",
+      "step": "base",
+      "source": "A",
+      "quote": "Setting 8"
+    },
+    {
+      "id": "q",
+      "step": "challenge",
+      "source": "B",
+      "quote": "Setting 7"
+    }
+  ],
+  "claims": [
+    {
+      "id": "h",
+      "text": "Both cards give setting 8.",
+      "needs": [
+        [
+          "p"
+        ]
+      ],
+      "counter": [
+        "q"
+      ]
+    }
+  ]
+}

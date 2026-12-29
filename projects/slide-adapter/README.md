@@ -27,10 +27,13 @@ Windows PowerPoint 与 Debian 容器内的 LibreOffice Impress 26.8.3.1 均实�
 
 ```text
 python skill/slide_adapter.py inspect path/to/target-template.pptx
-python skill/slide_adapter.py build path/to/case.json path/to/plan.json path/to/output
+python skill/slide_adapter.py doctor
+python skill/slide_adapter.py build path/to/case.json path/to/plan.json path/to/output --work-dir path/to/work
 ```
 
 `skill/plan-example.json` 说明计划的最小字段。使用检查命令返回的版式键和占位符编号，根据实际汇报要求编排页级主张与来源。来源文件路径相对于 `case.json`。PDF 和 PPTX 使用从 1 开始的页码。工作单需要迁移已有稿件时，填写起始演示文稿和逐条保留记录，逐页检查内容重组。
+
+`make-example` 会在指定目录生成一套小型可运行输入，包括目标模板、计划和一条带来源的论述。暂存目录可显式指定，生成器支持工作与输出位于不同磁盘。无法导出或核查 PDF 时，`--allow-pptx-only` 可在独立输出目录保存已验证的可编辑 PPTX 与部分完成记录。
 
 自动构建覆盖布局迁移。带动态效果、自定义图表或必须在原稿上逐个保留形状的任务，需要使用具备相应功能的编辑器并单独复核。
 

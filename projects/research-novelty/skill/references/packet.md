@@ -36,3 +36,13 @@ assessment.json 与 assessment.md 便于组装正式产物。case.json 与 task.
 
 将示例保存为 packet.json，执行 python -B scripts/assemble.py packet.json --out out。示意输出中 case_id 为 demo-missing，status 为 missing_material，main_result 的建议为补充材料后比较，sources 和 evidence_matrix 为空。
 
+
+## 按原案例契约发布
+
+将下方命令中的路径换成当前工作区。case.json 必须保持原样。支持 output_contract 直接列出字段名，或以对象键（也可置于 properties）声明字段。mapping.json 对除 case_id 之外的每个字段精确给出一个来源，比如 `{"study":{"assessment":"/main_result"},"notes":{"assessment":"/uncertainty"},"status":{"assessment":"/status"}}`。此例仅展示映射语法，实际字段取自当次题面。独有字段可录入经核验的 JSON 值，例如 `{"value":[]}`，不可借此跳过原来必需的内容。工具核对字段集合、源结果和 case_id；对象中明确声明的 JSON 类型会被检查，包括嵌套 properties、required 与数组 items。枚举、值域和题面语义由调用者复审。
+
+```sh
+python -B scripts/publish.py case.json packet.json mapping.json --source-root . --output output
+```
+
+文件写入前校验完整证据包；发布失败继续保留先前已落盘的部分结果，修正工作副本后重试。最终件为 result.json 和 assessment.md。原有 assemble.py 中间步骤仍可独立调用。

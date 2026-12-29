@@ -1,0 +1,45 @@
+{
+  "message": {
+    "DOI": "10.3115/1073083.1073135",
+    "title": [
+      "BLEU"
+    ],
+    "container-title": [
+      "Proceedings of the 40th Annual Meeting on Association for Computational Linguistics  - ACL '02"
+    ],
+    "published": {
+      "date-parts": [
+        [
+          2001
+        ]
+      ]
+    },
+    "issued": {
+      "date-parts": [
+        [
+          2001
+        ]
+      ]
+    },
+    "URL": "https://doi.org/10.3115/1073083.1073135",
+    "type": "proceedings-article",
+    "author": [
+      {
+        "given": "Kishore",
+        "family": "Papineni"
+      },
+      {
+        "given": "Salim",
+        "family": "Roukos"
+      },
+      {
+        "given": "Todd",
+        "family": "Ward"
+      },
+      {
+        "given": "Wei-Jing",
+        "family": "Zhu"
+      }
+    ]
+  }
+}

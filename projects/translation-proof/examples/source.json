@@ -1,0 +1,101 @@
+{
+  "document": "Šubelj L, Bajec M, Mileva Boshkoska B, Kastrin A, Levnajić Z (2015). Quantifying the Consistency of Scientific Databases. PLOS ONE 10(5), e0127390. https://doi.org/10.1371/journal.pone.0127390 · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · 节选，保留上下标的纯文本转写，中文译文与译注为本示例所作。",
+  "jats_sha256": "427ef7f65df9953ea530a5be29c169422c4344ef1d48f508d2b9181e6b013029",
+  "segments": [
+    {
+      "id": "Results.2.1",
+      "locator": ".//sec[@id='sec002']/p[2] · sentence 1",
+      "source": "In Table 1 we summarize the basic properties of the 18 examined networks.",
+      "fixed": []
+    },
+    {
+      "id": "Results.2.2",
+      "locator": ".//sec[@id='sec002']/p[2] · sentence 2",
+      "source": "Numbers of nodes and links vary greatly, but are always larger than 10^{4}.",
+      "fixed": [
+        "10^{4}"
+      ]
+    },
+    {
+      "id": "Results.6.2",
+      "locator": ".//sec[@id='sec002']/p[6] · sentence 2",
+      "source": "We begin by realizing that network measures are not all independent [32, 33], neither are the “true” values for any of them known.",
+      "fixed": []
+    },
+    {
+      "id": "Fig4.2",
+      "locator": ".//fig[@id='pone.0127390.g004']/caption/p[1] · sentence 2",
+      "source": "Critical difference (CD) indicates what range of ranking differences is not statistically significant.",
+      "fixed": [
+        "CD"
+      ]
+    },
+    {
+      "id": "Discussion.2.1",
+      "locator": ".//sec[@id='sec003']/p[2] · sentence 1",
+      "source": "One could argue that bibliometric networks are not the only framework for studying the consistency among scientific databases.",
+      "fixed": []
+    },
+    {
+      "id": "Methods.13.4",
+      "locator": ".//sec[@id='sec004']/p[13] · sentence 4",
+      "source": "The network diameter is defined as the minimal number of hops δ for which H(δ) = 1, while the effective diameter δ_{90} is the number of hops at which 90% of such pairs of nodes are reachable [50], H(δ_{90}) = 0.9.",
+      "fixed": [
+        "H(δ) = 1",
+        "H(δ_{90}) = 0.9"
+      ]
+    }
+  ],
+  "terms": [
+    {
+      "en": "networks",
+      "zh": [
+        "网络"
+      ]
+    },
+    {
+      "en": "nodes",
+      "zh": [
+        "节点",
+        "结点"
+      ]
+    },
+    {
+      "en": "links",
+      "zh": [
+        "边",
+        "连边"
+      ]
+    },
+    {
+      "en": "network measures",
+      "zh": [
+        "网络指标"
+      ]
+    },
+    {
+      "en": "critical difference",
+      "zh": [
+        "临界差异"
+      ]
+    },
+    {
+      "en": "bibliometric networks",
+      "zh": [
+        "文献计量网络"
+      ]
+    },
+    {
+      "en": "effective diameter",
+      "zh": [
+        "有效直径"
+      ]
+    },
+    {
+      "en": "hops",
+      "zh": [
+        "跳数"
+      ]
+    }
+  ]
+}

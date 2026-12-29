@@ -1,0 +1,225 @@
+{
+  "config": {
+    "subscription": "nlp-versions",
+    "sources": [
+      "arxiv",
+      "crossref"
+    ],
+    "any_title": [
+      "BERT",
+      "SQuAD",
+      "GLUE",
+      "BART"
+    ]
+  },
+  "windows": [
+    {
+      "start": "2016-01-01T00:00:00Z",
+      "end": "2017-01-01T00:00:00Z",
+      "sources": {
+        "arxiv": {
+          "status": "ok",
+          "query": "Retrospective retrieval of the eleven selected records only"
+        },
+        "crossref": {
+          "status": "ok",
+          "query": "Retrospective retrieval of the eleven selected records only"
+        }
+      },
+      "items": [
+        {
+          "source": "arxiv",
+          "arxiv": "1606.05250v1",
+          "doi": "10.48550/arXiv.1606.05250",
+          "title": "SQuAD: 100,000+ Questions for Machine Comprehension of Text",
+          "first_family": "Rajpurkar",
+          "observed_at": "2016-06-16T16:36:00+00:00",
+          "time_basis": "version submitted",
+          "locator": "https://arxiv.org/abs/1606.05250v1",
+          "raw_sha256": "da52e925e68f19b1e50b23a81ce19b80597b3fd3d1d67fcd750bbd4a219adac6"
+        },
+        {
+          "source": "arxiv",
+          "arxiv": "1606.05250v2",
+          "doi": "10.48550/arXiv.1606.05250",
+          "title": "SQuAD: 100,000+ Questions for Machine Comprehension of Text",
+          "first_family": "Rajpurkar",
+          "observed_at": "2016-10-07T03:48:29+00:00",
+          "time_basis": "version submitted",
+          "locator": "https://arxiv.org/abs/1606.05250v2",
+          "raw_sha256": "6aeb1dcac2524b187ed094f3ce81594fb02efa1fd958111e35e0fe93b7a5e8a8"
+        },
+        {
+          "source": "crossref",
+          "doi": "10.18653/v1/d16-1264",
+          "title": "SQuAD: 100,000+ Questions for Machine Comprehension of Text",
+          "first_family": "Rajpurkar",
+          "observed_at": "2016-12-30T08:17:50Z",
+          "published": [
+            2016
+          ],
+          "time_basis": "DOI created",
+          "locator": "https://api.crossref.org/works/10.18653/v1/D16-1264",
+          "raw_sha256": "25fa068bfd9310fbc57826847011e8d8cad4a2100a2f493079f83733d6380843"
+        }
+      ]
+    },
+    {
+      "start": "2017-01-01T00:00:00Z",
+      "end": "2018-01-01T00:00:00Z",
+      "sources": {
+        "arxiv": {
+          "status": "ok",
+          "query": "Retrospective retrieval of the eleven selected records only"
+        },
+        "crossref": {
+          "status": "ok",
+          "query": "Retrospective retrieval of the eleven selected records only"
+        }
+      },
+      "items": []
+    },
+    {
+      "start": "2018-01-01T00:00:00Z",
+      "end": "2019-01-01T00:00:00Z",
+      "sources": {
+        "arxiv": {
+          "status": "ok",
+          "query": "Retrospective retrieval of the eleven selected records only"
+        },
+        "crossref": {
+          "status": "ok",
+          "query": "Retrospective retrieval of the eleven selected records only"
+        }
+      },
+      "items": [
+        {
+          "source": "arxiv",
+          "arxiv": "1810.04805v1",
+          "doi": "10.48550/arXiv.1810.04805",
+          "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+          "first_family": "Devlin",
+          "observed_at": "2018-10-11T00:50:01+00:00",
+          "time_basis": "version submitted",
+          "locator": "https://arxiv.org/abs/1810.04805v1",
+          "raw_sha256": "b2a3d9a5d75392fbe942718d287b4282e1e59f828b59bca3f477710d7909356f"
+        },
+        {
+          "source": "arxiv",
+          "arxiv": "1804.07461v1",
+          "doi": "10.48550/arXiv.1804.07461",
+          "title": "GLUE: A Multi-Task Benchmark and Analysis Platform for Natural Language Understanding",
+          "first_family": "Wang",
+          "observed_at": "2018-04-20T06:35:04+00:00",
+          "time_basis": "version submitted",
+          "locator": "https://arxiv.org/abs/1804.07461v1",
+          "raw_sha256": "0525f08f800b5b5dd614bb79a8741e7048b8581a30fbfb887e6af5bfecf3511a"
+        },
+        {
+          "source": "arxiv",
+          "arxiv": "1804.07461v2",
+          "doi": "10.48550/arXiv.1804.07461",
+          "title": "GLUE: A Multi-Task Benchmark and Analysis Platform for Natural Language Understanding",
+          "first_family": "Wang",
+          "observed_at": "2018-09-18T21:17:15+00:00",
+          "time_basis": "version submitted",
+          "locator": "https://arxiv.org/abs/1804.07461v2",
+          "raw_sha256": "426dcc6e5a9ae3397d8dc6e09f99bfb208ff5e14c95b4a68e0276762eb9429cc"
+        }
+      ]
+    },
+    {
+      "start": "2019-01-01T00:00:00Z",
+      "end": "2020-01-01T00:00:00Z",
+      "sources": {
+        "arxiv": {
+          "status": "ok",
+          "query": "Retrospective retrieval of the eleven selected records only"
+        },
+        "crossref": {
+          "status": "ok",
+          "query": "Retrospective retrieval of the eleven selected records only"
+        }
+      },
+      "items": [
+        {
+          "source": "arxiv",
+          "arxiv": "1810.04805v2",
+          "doi": "10.48550/arXiv.1810.04805",
+          "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+          "first_family": "Devlin",
+          "observed_at": "2019-05-24T20:37:26+00:00",
+          "time_basis": "version submitted",
+          "locator": "https://arxiv.org/abs/1810.04805v2",
+          "raw_sha256": "e4d9ef37a23cc0c19baecd656cb0bb5eedf1b715d85cc2b52fc798a6427cf0eb"
+        },
+        {
+          "source": "crossref",
+          "doi": "10.18653/v1/n19-1423",
+          "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+          "first_family": "Devlin",
+          "observed_at": "2019-07-21T13:26:41Z",
+          "published": [
+            2019
+          ],
+          "time_basis": "DOI created",
+          "locator": "https://api.crossref.org/works/10.18653/v1/N19-1423",
+          "raw_sha256": "cd31862eebc1501c05167caa30220191a3b453cdb25be07edabd22c35146b3ae"
+        },
+        {
+          "source": "arxiv",
+          "arxiv": "1910.13461v1",
+          "doi": "10.48550/arXiv.1910.13461",
+          "title": "BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension",
+          "first_family": "Lewis",
+          "observed_at": "2019-10-29T18:01:00+00:00",
+          "time_basis": "version submitted",
+          "locator": "https://arxiv.org/abs/1910.13461v1",
+          "raw_sha256": "1e4d3cf7873a1c00584c0abcc5eaf331f27f20566cc2321c43235411366b65e3"
+        },
+        {
+          "source": "crossref",
+          "doi": "10.18653/v1/w18-5446",
+          "title": "GLUE: A Multi-Task Benchmark and Analysis Platform for Natural Language Understanding",
+          "first_family": "Wang",
+          "observed_at": "2019-06-29T15:09:06Z",
+          "published": [
+            2018
+          ],
+          "time_basis": "DOI created",
+          "locator": "https://api.crossref.org/works/10.18653/v1/W18-5446",
+          "raw_sha256": "38a935bb774abdc56166e55e151b0fb21bb8bf8b04a3bad611b72805728affe7"
+        }
+      ]
+    },
+    {
+      "start": "2020-01-01T00:00:00Z",
+      "end": "2021-01-01T00:00:00Z",
+      "sources": {
+        "arxiv": {
+          "status": "ok",
+          "query": "Retrospective retrieval of the eleven selected records only"
+        },
+        "crossref": {
+          "status": "ok",
+          "query": "Retrospective retrieval of the eleven selected records only"
+        }
+      },
+      "items": [
+        {
+          "source": "crossref",
+          "doi": "10.18653/v1/2020.acl-main.703",
+          "title": "BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension",
+          "first_family": "Lewis",
+          "observed_at": "2020-07-29T10:14:43Z",
+          "published": [
+            2020
+          ],
+          "time_basis": "DOI created",
+          "locator": "https://api.crossref.org/works/10.18653/v1/2020.acl-main.703",
+          "raw_sha256": "2fc1b5010410ac51137df188630fd9c9059b2f85e1127128c029f27eb591fffc"
+        }
+      ]
+    }
+  ]
+}

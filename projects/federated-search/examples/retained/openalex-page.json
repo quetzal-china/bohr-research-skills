@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "count": 8363
+  },
+  "results": [
+    {
+      "id": "https://openalex.org/W2123301721",
+      "doi": null,
+      "title": "METEOR: An Automatic Metric for MT Evaluation with Improved Correlation with Human Judgments",
+      "publication_year": 2005,
+      "type": "article",
+      "is_retracted": false,
+      "authorships": [
+        {
+          "author": {
+            "display_name": "Satanjeev Banerjee"
+          }
+        },
+        {
+          "author": {
+            "display_name": "Alon Lavie"
+          }
+        }
+      ],
+      "primary_location": {
+        "landing_page_url": "https://www.cs.cmu.edu/~alavie/METEOR/pdf/Banerjee-Lavie-2005-METEOR.pdf",
+        "pdf_url": null,
+        "raw_source_name": "Meeting of the Association for Computational Linguistics"
+      }
+    },
+    {
+      "id": "https://openalex.org/W2133512280",
+      "doi": "https://doi.org/10.3115/1626355.1626389",
+      "title": "Meteor: an automatic metric for MT evaluation with high levels of correlation with human judgments",
+      "publication_year": 2007,
+      "type": "conference-paper",
+      "is_retracted": false,
+      "authorships": [
+        {
+          "author": {
+            "display_name": "Alon Lavie"
+          }
+        },
+        {
+          "author": {
+            "display_name": "Abhaya Agarwal"
+          }
+        }
+      ],
+      "primary_location": {
+        "landing_page_url": "https://doi.org/10.3115/1626355.1626389",
+        "pdf_url": null,
+        "raw_source_name": "Proceedings of the Second Workshop on Statistical Machine Translation - StatMT '07",
+        "source": {
+          "type": "conference",
+          "display_name": "Conference on Machine Translation (WMT)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+Status Report on the Chicago-Carnegie Hubble Program (CCHP): Three Independent Astrophysical Determinations of the Hubble Constant Using the James Webb Space Telescope
+combining these methods adopting a flat prior
+Ho = 69.96 +/- 1.05 (stat) +/- 1.12 (sys) km/s/Mpc

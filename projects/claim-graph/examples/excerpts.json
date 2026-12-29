@@ -1,0 +1,116 @@
+{
+  "case_id": "bibliometric-sources",
+  "sources": [
+    {
+      "source_id": "network",
+      "doi": "10.1371/journal.pone.0127390",
+      "title": "Quantifying the Consistency of Scientific Databases",
+      "authors": [
+        "Lovro Šubelj",
+        "Marko Bajec",
+        "Biljana Mileva Boshkoska",
+        "Andrej Kastrin",
+        "Zoran Levnajić"
+      ],
+      "license": "http://creativecommons.org/licenses/by/4.0/",
+      "url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0127390&type=manuscript",
+      "raw_sha256": "427ef7f65df9953ea530a5be29c169422c4344ef1d48f508d2b9181e6b013029",
+      "paragraphs": [
+        {
+          "paragraph_id": "sec002/p[1]@0",
+          "text": "We obtained the data on co-authorships and citations from the following six databases: American Physical Society (APS), Web of Science (WoS), DBLP, PubMed, Cora and arXiv.",
+          "jats_path": "sec002/p[1]",
+          "paragraph_offset": 0,
+          "original_digest": "6377e98637be2d990b8d776f89a35624aa53289a1cad943a8645e087fcade948"
+        },
+        {
+          "paragraph_id": "sec002/p[1]@396",
+          "text": "From each database we constructed three bibliometric networks using the following three network paradigms (categories):",
+          "jats_path": "sec002/p[1]",
+          "paragraph_offset": 396,
+          "original_digest": "6377e98637be2d990b8d776f89a35624aa53289a1cad943a8645e087fcade948"
+        },
+        {
+          "paragraph_id": "sec003/p[1]@255",
+          "text": "In particular, some databases including SCOPUS, Google Scholar and CiteSeer are missing from our study.",
+          "jats_path": "sec003/p[1]",
+          "paragraph_offset": 255,
+          "original_digest": "946dea48a03ff4e276e06d494b87cc1f6c400df8b4b0c16d4e88932e40d17114"
+        },
+        {
+          "paragraph_id": "sec004/p[3]@302",
+          "text": "For this study, we consider all publications in WoS category Computer Science up until late 2014. The entire dataset includes 978,821 papers and 580,112 authors, and 3,633,421 citations between the papers.",
+          "jats_path": "sec004/p[3]",
+          "paragraph_offset": 302,
+          "original_digest": "3e7ad62288702d50f1fa9b773eb7bc8f466e9837e1b9b419701ccd86ad92aa83"
+        },
+        {
+          "paragraph_id": "sec002/p[8]@516",
+          "text": "WoS can be basically studied via any network paradigm.",
+          "jats_path": "sec002/p[8]",
+          "paragraph_offset": 516,
+          "original_digest": "ad7b83a6fc1532b4487a0fc6bab2dbf2c453876432f486d115f3b372a14819cd"
+        }
+      ]
+    },
+    {
+      "source_id": "access",
+      "doi": "10.1371/journal.pone.0265545",
+      "title": "The effect of data sources on the measurement of open access: A comparison of Dimensions and the Web of Science",
+      "authors": [
+        "Isabel Basson",
+        "Marc-André Simard",
+        "Zoé Aubierge Ouangré",
+        "Cassidy R. Sugimoto",
+        "Vincent Larivière"
+      ],
+      "license": "http://creativecommons.org/licenses/by/4.0/",
+      "url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0265545&type=manuscript",
+      "raw_sha256": "b1a4e6cfbe409de0309617d75042a9fea5cb157ecb05b57cc631350bdbe4edeb",
+      "paragraphs": [
+        {
+          "paragraph_id": "abstract/p[1]@291",
+          "text": "This paper aims at providing a comparison of the proportion of OA publishing as represented in two major bibliometric databases, Web of Science (WoS) and Dimensions, and assesses how the choice of database affects the measurement of OA across different countries.",
+          "jats_path": "abstract/p[1]",
+          "paragraph_offset": 291,
+          "original_digest": "5564fa616b3c53d2b4b9aa724fcfb28981107fdc1358135aa26cda543e5b7883"
+        },
+        {
+          "paragraph_id": "sec002/p[2]@0",
+          "text": "For instance, Mongeon and Paul-Hus [13] have shown that, compared to Scopus, WoS has a significantly lower coverage of research in all fields",
+          "jats_path": "sec002/p[2]",
+          "paragraph_offset": 0,
+          "original_digest": "7b8d5b4348e7b3f1863e274e24ef5de9aa095b75f413796601f391ca430ac6c0"
+        },
+        {
+          "paragraph_id": "sec004/p[1]@0",
+          "text": "We investigated all journal-based publications indexed in WoS and Dimensions for publication years 2015 to 2019 for which first author country affiliation data was available.",
+          "jats_path": "sec004/p[1]",
+          "paragraph_offset": 0,
+          "original_digest": "b028deccf068b1ce9a043cef205f892041a506681c2324c463ffdbbaa6dc47d1"
+        },
+        {
+          "paragraph_id": "sec005/p[1]@0",
+          "text": "Of WoS and Dimensions publications with affiliation data, 43.4% of WoS publications and 46.6% of the Dimensions publications are available as OA publications, as shown in Fig 1.",
+          "jats_path": "sec005/p[1]",
+          "paragraph_offset": 0,
+          "original_digest": "b1b94d9fae32b895a1e2724655497ca4c827461705a81d5c2571a8f24bacb5af"
+        },
+        {
+          "paragraph_id": "sec006/p[1]@609",
+          "text": "this higher percentage of OA publications is potentially due to the inclusion of smaller national journals.",
+          "jats_path": "sec006/p[1]",
+          "paragraph_offset": 609,
+          "original_digest": "054a4d5c9970b0ec715144f651081aef9efe22ba9cdff1b36bab25e555dd2435"
+        },
+        {
+          "paragraph_id": "sec006/p[4]@569",
+          "text": "our study cannot conclusively examine whether the differences between in OA percentages observed for the two databases is affected by the document types included in the analysis.",
+          "jats_path": "sec006/p[4]",
+          "paragraph_offset": 569,
+          "original_digest": "50c7933d27fc437c889e05ab2d8a199828a8bded17d1481e71019bd9d7f4a849"
+        }
+      ]
+    }
+  ]
+}

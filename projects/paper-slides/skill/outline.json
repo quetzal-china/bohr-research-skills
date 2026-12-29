@@ -1,0 +1,32 @@
+{
+  "audience": "Seminar",
+  "seconds": 30,
+  "max_slides": 1,
+  "slides": [
+    {
+      "role": "Comparison",
+      "seconds": 25,
+      "fields": {
+        "Title": "Median delay",
+        "Finding": "The observed gap was [[A minus B]] ms."
+      },
+      "matrix": {
+        "label": "Measure",
+        "conditions": [
+          "A",
+          "B"
+        ],
+        "rows": {
+          "Median delay (ms)": [
+            "A",
+            "B"
+          ]
+        }
+      },
+      "notes": "Compare conditions on the same test set.",
+      "limits": [
+        "Synthetic values for interface testing."
+      ]
+    }
+  ]
+}

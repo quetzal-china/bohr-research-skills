@@ -1,0 +1,535 @@
+{
+  "case_id": "PLOS-0233432",
+  "question": "Which papers from this fixed list appeared in these Europe PMC index responses?",
+  "reference_version": "second",
+  "references": [
+    {
+      "id": "cr-010",
+      "doi": "10.1371/journal.pone.0011273",
+      "title": "Open access to the scientific journal literature: situation 2009",
+      "origin": "https://api.crossref.org/works/10.1371/journal.pone.0233432#/message/reference/9",
+      "reason": "Previously unseen references with a publisher PMID in PLOS 0233432"
+    },
+    {
+      "id": "cr-019",
+      "doi": "10.1371/journal.pone.0127502",
+      "title": "The oligopoly of academic publishers in the digital era",
+      "origin": "https://api.crossref.org/works/10.1371/journal.pone.0233432#/message/reference/18",
+      "reason": "Previously unseen references with a publisher PMID in PLOS 0233432"
+    },
+    {
+      "id": "plos-010",
+      "doi": "10.1371/journal.pone.0011273",
+      "pmid": "20585653",
+      "title": "Open access to the scientific journal literature: situation 2009",
+      "origin": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0233432&type=manuscript#pone.0233432.ref010",
+      "reason": "Previously unseen references with a publisher PMID in PLOS 0233432"
+    },
+    {
+      "id": "plos-019",
+      "doi": "10.1371/journal.pone.0127502",
+      "pmid": "26061978",
+      "title": "The oligopoly of academic publishers in the digital era",
+      "origin": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0233432&type=manuscript#pone.0233432.ref019",
+      "reason": "Previously unseen references with a publisher PMID in PLOS 0233432"
+    },
+    {
+      "id": "plos-032",
+      "doi": "10.1186/s12916-015-0469-2",
+      "pmid": "26423063",
+      "title": "Predatory’ open access: a longitudinal study of article volumes and market characteristics",
+      "origin": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0233432&type=manuscript#pone.0233432.ref032",
+      "reason": "Previously unseen references with a publisher PMID in PLOS 0233432"
+    }
+  ],
+  "sources": {
+    "hold1": {
+      "status": "unavailable",
+      "detail": {
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=SRC%3AMED+AND+TITLE%3A%22open+access%22+AND+TITLE%3A%22journal+literature%22&format=json&resultType=idlist&pageSize=1000",
+        "date": "2026-12-16T13:57:36.327058+00:00",
+        "error": "The read operation timed out"
+      }
+    },
+    "hold2": {
+      "status": "ok",
+      "records": [
+        {
+          "pmid": "38808912",
+          "pmcid": "PMC11627276",
+          "locator": "hold2.json#/resultList/result/0"
+        },
+        {
+          "pmid": "39292060",
+          "pmcid": "PMC11627497",
+          "locator": "hold2.json#/resultList/result/1"
+        },
+        {
+          "pmid": "42226563",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/2"
+        },
+        {
+          "pmid": "37913753",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/3"
+        },
+        {
+          "pmid": "41183115",
+          "pmcid": "PMC12582497",
+          "locator": "hold2.json#/resultList/result/4"
+        },
+        {
+          "pmid": "39058538",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/5"
+        },
+        {
+          "pmid": "40569994",
+          "pmcid": "PMC12200654",
+          "locator": "hold2.json#/resultList/result/6"
+        },
+        {
+          "pmid": "39660043",
+          "pmcid": "PMC11626553",
+          "locator": "hold2.json#/resultList/result/7"
+        },
+        {
+          "pmid": "37535295",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/8"
+        },
+        {
+          "pmid": "36589295",
+          "pmcid": "PMC9782588",
+          "locator": "hold2.json#/resultList/result/9"
+        },
+        {
+          "pmid": "30668622",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/10"
+        },
+        {
+          "pmid": "35721592",
+          "pmcid": "PMC9169727",
+          "locator": "hold2.json#/resultList/result/11"
+        },
+        {
+          "pmid": "34839495",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/12"
+        },
+        {
+          "pmid": "31580287",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/13"
+        },
+        {
+          "pmid": "37267892",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/14"
+        },
+        {
+          "pmid": "30234529",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/15"
+        },
+        {
+          "pmid": "36083876",
+          "pmcid": "PMC9462559",
+          "locator": "hold2.json#/resultList/result/16"
+        },
+        {
+          "pmid": "36705827",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/17"
+        },
+        {
+          "pmid": "30950249",
+          "pmcid": "PMC6449603",
+          "locator": "hold2.json#/resultList/result/18"
+        },
+        {
+          "pmid": "37844226",
+          "pmcid": "PMC10614827",
+          "locator": "hold2.json#/resultList/result/19"
+        },
+        {
+          "pmid": "31132942",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/20"
+        },
+        {
+          "pmid": "32972041",
+          "pmcid": "PMC7812024",
+          "locator": "hold2.json#/resultList/result/21"
+        },
+        {
+          "pmid": "31567208",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/22"
+        },
+        {
+          "pmid": "33865338",
+          "pmcid": "PMC8053264",
+          "locator": "hold2.json#/resultList/result/23"
+        },
+        {
+          "pmid": "30378000",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/24"
+        },
+        {
+          "pmid": "33041454",
+          "pmcid": "PMC7520066",
+          "locator": "hold2.json#/resultList/result/25"
+        },
+        {
+          "pmid": "30067520",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/26"
+        },
+        {
+          "pmid": "30595355",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/27"
+        },
+        {
+          "pmid": "30622041",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/28"
+        },
+        {
+          "pmid": "32256232",
+          "pmcid": "PMC7069810",
+          "locator": "hold2.json#/resultList/result/29"
+        },
+        {
+          "pmid": "28115073",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/30"
+        },
+        {
+          "pmid": "28193483",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/31"
+        },
+        {
+          "pmid": "31803502",
+          "pmcid": "PMC6890386",
+          "locator": "hold2.json#/resultList/result/32"
+        },
+        {
+          "pmid": "30206569",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/33"
+        },
+        {
+          "pmid": "30382214",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/34"
+        },
+        {
+          "pmid": "29771133",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/35"
+        },
+        {
+          "pmid": "35125648",
+          "pmcid": "PMC8800905",
+          "locator": "hold2.json#/resultList/result/36"
+        },
+        {
+          "pmid": "28433651",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/37"
+        },
+        {
+          "pmid": "27470521",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/38"
+        },
+        {
+          "pmid": "29301409",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/39"
+        },
+        {
+          "pmid": "32001256",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/40"
+        },
+        {
+          "pmid": "28158556",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/41"
+        },
+        {
+          "pmid": "27706886",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/42"
+        },
+        {
+          "pmid": "33568890",
+          "pmcid": "PMC7851986",
+          "locator": "hold2.json#/resultList/result/43"
+        },
+        {
+          "pmid": "28286661",
+          "pmcid": "PMC5340161",
+          "locator": "hold2.json#/resultList/result/44"
+        },
+        {
+          "pmid": "29181340",
+          "pmcid": "PMC5702692",
+          "locator": "hold2.json#/resultList/result/45"
+        },
+        {
+          "pmid": "26970704",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/46"
+        },
+        {
+          "pmid": "33413907",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/47"
+        },
+        {
+          "pmid": "26008652",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/48"
+        },
+        {
+          "pmid": "28018528",
+          "pmcid": "PMC5180518",
+          "locator": "hold2.json#/resultList/result/49"
+        },
+        {
+          "pmid": "25697766",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/50"
+        },
+        {
+          "pmid": "29047152",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/51"
+        },
+        {
+          "pmid": "26423063",
+          "pmcid": "PMC4589914",
+          "locator": "hold2.json#/resultList/result/52"
+        },
+        {
+          "pmid": "27740559",
+          "pmcid": "PMC4998130",
+          "locator": "hold2.json#/resultList/result/53"
+        },
+        {
+          "pmid": "30867116",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/54"
+        },
+        {
+          "pmid": "27184696",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/55"
+        },
+        {
+          "pmid": "32362700",
+          "pmcid": "PMC7194081",
+          "locator": "hold2.json#/resultList/result/56"
+        },
+        {
+          "pmid": "30686682",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/57"
+        },
+        {
+          "pmid": "30528649",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/58"
+        },
+        {
+          "pmid": "25827091",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/59"
+        },
+        {
+          "pmid": "24644525",
+          "pmcid": "PMC3955870",
+          "locator": "hold2.json#/resultList/result/60"
+        },
+        {
+          "pmid": "26224548",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/61"
+        },
+        {
+          "pmid": "34453246",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/62"
+        },
+        {
+          "pmid": "28492021",
+          "pmcid": "PMC5418951",
+          "locator": "hold2.json#/resultList/result/63"
+        },
+        {
+          "pmid": "25737780",
+          "pmcid": "PMC4326692",
+          "locator": "hold2.json#/resultList/result/64"
+        },
+        {
+          "pmid": "30772243",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/65"
+        },
+        {
+          "pmid": "28694721",
+          "pmcid": "PMC5493163",
+          "locator": "hold2.json#/resultList/result/66"
+        },
+        {
+          "pmid": "29180922",
+          "pmcid": "PMC5696750",
+          "locator": "hold2.json#/resultList/result/67"
+        },
+        {
+          "pmid": "22972258",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/68"
+        },
+        {
+          "pmid": "30606636",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/69"
+        },
+        {
+          "pmid": "27883329",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/70"
+        },
+        {
+          "pmid": "31206535",
+          "pmcid": "PMC6579448",
+          "locator": "hold2.json#/resultList/result/71"
+        },
+        {
+          "pmid": "31794553",
+          "pmcid": "PMC6946179",
+          "locator": "hold2.json#/resultList/result/72"
+        },
+        {
+          "pmid": "26664951",
+          "pmcid": "PMC4672203",
+          "locator": "hold2.json#/resultList/result/73"
+        },
+        {
+          "pmid": "27625710",
+          "pmcid": "PMC5017830",
+          "locator": "hold2.json#/resultList/result/74"
+        },
+        {
+          "pmid": "29857662",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/75"
+        },
+        {
+          "pmid": "26783208",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/76"
+        },
+        {
+          "pmid": "24474967",
+          "pmcid": "PMC3904178",
+          "locator": "hold2.json#/resultList/result/77"
+        },
+        {
+          "pmid": "26061978",
+          "pmcid": "PMC4465327",
+          "locator": "hold2.json#/resultList/result/78"
+        },
+        {
+          "pmid": "32214631",
+          "pmcid": "PMC7080093",
+          "locator": "hold2.json#/resultList/result/79"
+        },
+        {
+          "pmid": "12876441",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/80"
+        },
+        {
+          "pmid": "12876444",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/81"
+        },
+        {
+          "pmid": "10276802",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/82"
+        },
+        {
+          "pmid": "6582389",
+          "pmcid": null,
+          "locator": "hold2.json#/resultList/result/83"
+        },
+        {
+          "pmid": "20468486",
+          "pmcid": "PMC2281597",
+          "locator": "hold2.json#/resultList/result/84"
+        }
+      ],
+      "detail": {
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=SRC%3AMED+AND+%28TITLE%3A%22oligopoly%22+OR+%28TITLE%3A%22predatory%22+AND+TITLE%3A%22open+access%22%29%29&format=json&resultType=idlist&pageSize=1000",
+        "date": "2026-12-16T13:57:57.300965+00:00",
+        "status": 200,
+        "digest": "27da686b04d1419c667730523f463b0c64830cb65e28cc8c1e7286e983c7b121"
+      },
+      "local_file": "hold2.json"
+    },
+    "hold1-retry": {
+      "status": "ok",
+      "records": [
+        {
+          "pmid": "20585653",
+          "pmcid": "PMC2890572",
+          "locator": "hold1-retry.json#/resultList/result/0"
+        },
+        {
+          "pmid": "12144706",
+          "pmcid": "PMC117246",
+          "locator": "hold1-retry.json#/resultList/result/1"
+        }
+      ],
+      "detail": {
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=SRC%3AMED+AND+TITLE%3A%22open+access%22+AND+TITLE%3A%22journal+literature%22&format=json&resultType=idlist&pageSize=1000",
+        "date": "2026-12-16T13:58:31.039067+00:00",
+        "status": 200,
+        "digest": "f3aa8ffd414bd47664b3a6e6b357fd0488a9149950aac3cffed8e6c0a4d58ed9"
+      },
+      "local_file": "hold1-retry.json"
+    }
+  },
+  "queries": [
+    {
+      "id": "hold1",
+      "source": "hold1",
+      "mode": "retained",
+      "expression": "SRC:MED AND TITLE:\"open access\" AND TITLE:\"journal literature\""
+    },
+    {
+      "id": "hold2",
+      "source": "hold2",
+      "mode": "retained",
+      "expression": "SRC:MED AND (TITLE:\"oligopoly\" OR (TITLE:\"predatory\" AND TITLE:\"open access\"))"
+    },
+    {
+      "id": "hold1-retry",
+      "source": "hold1-retry",
+      "mode": "retained",
+      "expression": "SRC:MED AND TITLE:\"open access\" AND TITLE:\"journal literature\""
+    }
+  ],
+  "baseline_queries": 1
+}

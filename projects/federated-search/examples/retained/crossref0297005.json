@@ -1,0 +1,31 @@
+{
+  "message": {
+    "DOI": "10.1371/journal.pone.0297005",
+    "URL": "https://doi.org/10.1371/journal.pone.0297005",
+    "type": "journal-article",
+    "title": [
+      "Publication authorship: A new approach to the bibliometric study of scientific work and beyond"
+    ],
+    "issue": "4",
+    "volume": "19",
+    "page": "e0297005",
+    "published": {
+      "date-parts": [
+        [
+          2024,
+          4,
+          18
+        ]
+      ]
+    },
+    "container-title": [
+      "PLOS ONE"
+    ],
+    "author": [
+      {
+        "given": "Steffen",
+        "family": "Blaschke"
+      }
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "case_id": "bibliometrics-coverage",
+  "question": "Check the specified three bibliometric records across independent sources.",
+  "queries": [
+    {
+      "id": "crossref0143108",
+      "source": "crossref",
+      "path": "retained/crossref0143108.json",
+      "request": "https://api.crossref.org/works/10.1371/journal.pone.0143108",
+      "captured_at": "2026-12-16T13:59:27.717979+00:00",
+      "upstream_sha256": "11e1b9fd6d9ce10966827a62133cfe320fa5a9dba38dce0b257a7c4f62d944a1"
+    },
+    {
+      "id": "publisher0143108",
+      "source": "publisher",
+      "path": "retained/publisher0143108.json",
+      "request": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0143108",
+      "captured_at": "2026-12-16T13:59:29.652894+00:00",
+      "upstream_sha256": "96024acdf3083ecdf8022209267ddd4a80298e268dcef40514193f963f8ef140"
+    },
+    {
+      "id": "crossref0202712",
+      "source": "crossref",
+      "path": "retained/crossref0202712.json",
+      "request": "https://api.crossref.org/works/10.1371/journal.pone.0202712",
+      "captured_at": "2026-12-16T13:59:31.239343+00:00",
+      "upstream_sha256": "2d7161bac6651d3d408bb5a0489f8d0f6733693c4708fc9501fc1b43476ac97a"
+    },
+    {
+      "id": "publisher0202712",
+      "source": "publisher",
+      "path": "retained/publisher0202712.json",
+      "request": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0202712",
+      "captured_at": "2026-12-16T13:59:35.598457+00:00",
+      "upstream_sha256": "e8a9b259eaab7acec8e1d64842bf9281ff9c16e4fcffa3cea27b2f5311273d75"
+    }
+  ]
+}

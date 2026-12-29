@@ -1,0 +1,7 @@
+unit_id,method,value
+r01,old,2
+r02,old,3
+r03,old,4
+r04,new,3
+r05,new,4
+r06,new,5

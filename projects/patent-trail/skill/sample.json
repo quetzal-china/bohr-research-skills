@@ -1,0 +1,23 @@
+{
+  "case_id": "synthetic-interface",
+  "query": {
+    "field": "publication",
+    "number": "XX 012345 A1",
+    "patent_groups": [["pencil", "铅笔"]],
+    "paper_groups": [["pencil", "铅笔"]]
+  },
+  "records": [
+    {
+      "type": "patent",
+      "access": "shareable_metadata",
+      "publication": "XX012345A1",
+      "title": "Pencil case",
+      "version": "illustrative card",
+      "locator": "demo card 1, header",
+      "source": "invented format example",
+      "checked": "2026-12-16",
+      "authority": "illustration"
+    },
+    {"type": "paper", "access": "not_cleared"}
+  ]
+}

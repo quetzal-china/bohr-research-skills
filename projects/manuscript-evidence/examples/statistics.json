@@ -1,0 +1,85 @@
+{
+  "morley": [
+    {
+      "group": 1,
+      "n": 20,
+      "total": 18180,
+      "squares": 16734800,
+      "adjacent_r": 0.366773
+    },
+    {
+      "group": 2,
+      "n": 20,
+      "total": 17120,
+      "squares": 14725800,
+      "adjacent_r": 0.764214
+    },
+    {
+      "group": 3,
+      "n": 20,
+      "total": 16900,
+      "squares": 14399400,
+      "adjacent_r": 0.530988
+    },
+    {
+      "group": 4,
+      "n": 20,
+      "total": 16410,
+      "squares": 13532900,
+      "adjacent_r": 0.403547
+    },
+    {
+      "group": 5,
+      "n": 20,
+      "total": 16630,
+      "squares": 13883700,
+      "adjacent_r": 0.335766
+    }
+  ],
+  "airquality": [
+    {
+      "month": 5,
+      "days": 31,
+      "observed": 26,
+      "total": 614,
+      "complete": 24,
+      "complete_total": 579
+    },
+    {
+      "month": 6,
+      "days": 30,
+      "observed": 9,
+      "total": 265,
+      "complete": 9,
+      "complete_total": 265
+    },
+    {
+      "month": 7,
+      "days": 31,
+      "observed": 26,
+      "total": 1537,
+      "complete": 26,
+      "complete_total": 1537
+    },
+    {
+      "month": 8,
+      "days": 31,
+      "observed": 26,
+      "total": 1559,
+      "complete": 23,
+      "complete_total": 1380
+    },
+    {
+      "month": 9,
+      "days": 30,
+      "observed": 29,
+      "total": 912,
+      "complete": 29,
+      "complete_total": 912
+    }
+  ],
+  "hashes": {
+    "morley": "6247b3d5551d71e2fb882d36a8803c497397a3c0e2ca05448d2b667f537b80b2",
+    "airquality": "0d9453a2e5196f06fa3b2ede9fcea8ab309ad147f64940dc0f4eb685857ed048"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "revision":"sample-1",
+  "columns":{"entity":["material"], "value":["estimate"]},
+  "entities_by_document":{"A":{"glass-A":"A1"}},
+  "locale":"dot",
+  "missing":["NA","not reported"],
+  "metrics":{
+    "speed":{
+      "target":"m/s",
+      "aliases":["v"],
+      "places":6,
+      "units":{"m/s":{"factor":"1","id":"S1"},"km/h":{"factor":"5/18","id":"S2"}}
+    }
+  }
+}

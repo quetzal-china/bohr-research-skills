@@ -1,0 +1,11 @@
+{
+  "format": "csv",
+  "key": ["cement", "slag", "flyash", "water", "plasticizer", "coarse", "fine"],
+  "numeric_keys": ["cement", "slag", "flyash", "water", "plasticizer", "coarse", "fine"],
+  "axis": "days",
+  "levels": ["56", "100"],
+  "value": "strength",
+  "unit": "MPa",
+  "coverage": "Exact equality of all seven recorded component amounts in kg/m³",
+  "source": "https://doi.org/10.24432/C5PK67"
+}

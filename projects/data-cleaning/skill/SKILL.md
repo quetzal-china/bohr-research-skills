@@ -1,38 +1,31 @@
 ---
 name: research-data-cleaning
-description: 清洗科研表并交付可复跑的字段规则、行级证据和质量报告。适用于缺失、检出限、样品重复、单位转换及数据质量核对。
+description: Clean scientific tables with automated raw profiling, auditable field rules, row-level disposition ledgers, detection-limit/missingness fidelity, before/after lossless diff verification, and warn-first contract auditing.
 ---
 
-# 科研数据清洗
+# Research Data Cleaning: Auditable Rules, Zero Silent Loss
 
-先读题面、实际输入和数据字典。平台案例通常从 `/input/case.json` 和题面开始。逐一抄录 `case_id`、原始 `output_contract` 字段和必须交付的文件路径。以材料和数据字典里的实验定义为准。把规则、适配和计算脚本保存在 `/app/work`，将要求的结果和路径直接交付到 `/app/output`。
+## 0. Contract-First Rule
+1. Read `/input/case.json`, `/input/task.md`, data dictionary, and actual files. Preserve `case_id`, exact `output_contract` fields/types/enums, and required artifact paths — `output_contract` **always overrides** any helper schema.
+2. Inspect raw inputs directly & profile format/missingness/PK traps in 1 shot:
+   - `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
+   - `python /skills/weekly-skill/scripts/diff_clean.py --raw /input/data.csv [--key id_col] --out /app/work/raw_profile.json`
+3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, then deliver cleaned table(s), rules, execution script, ledger, and quality report into `/app/output/`.
 
-## 从数据字典生成规则
+## 1. Rule Design From Data Dictionary
+- Record encoding, delimiter, physical source lines, observation granularity, and exact primary key (sample + time + treatment + replicate ID as needed). Check empty keys, collisions, and post-normalization collisions.
+- **Per-column missingness & censored values**: separate `blank`, `missing`, `not_measured`, `not_detected`, `<LOD`/`>ULOQ` censored limits, and true numeric `0`. Never apply one global missing-token list blindly across every column or coerce missing values to `0`.
+- **Duplicates & conflicts**: keep auditable representative for exact duplicates; route conflicting duplicate keys to pending review (never silently overwrite). Document physical-range flags separately from statistical outlier diagnostics; impute/exclude **only** when explicitly authorized (keep raw un-imputed values too).
+- **Units, decimals & timestamps**: allow same-dimension conversions only (preserve raw value, raw unit, factor, and target unit; offset conversions need an explicit formula). Flag mixed date formats (`YYYY-MM-DD` vs `MM/DD/YYYY`) and EU/US decimal conventions; never guess missing TZ/location.
 
-1. 记录数据文件、编码、分隔符、来源位置、统计单位和实际观察到的字段。确认观测粒度。主键需要包含样品、时间点、处理或重复测量编号等实际区分观测的字段。检查空键、键冲突和归一化后碰撞。
-2. 按列区分空白、录入缺失、未测、未检出、带比较符的检出限和数值零。只采用字典明确支持的缺失标记、检测限、单位因子和范围。没有证据时先保留原值并标为待确认。不得把同一字符串在所有列一律转成缺失。
-3. 记录原值、规则依据和处理动作。精确重复保留有据可查的代表行，冲突行待确认。物理范围标记与分布诊断各自说明依据。只执行任务明确要求且有证据的插补、排除和异常替换，并保留未经填补的数值及敏感性分析入口。
-4. 映射的单位必须同量纲，单位未知时不可填一个默认值。日期需要确知解析格式，有时区时记录 UTC 换算，不能推断无时区时间的地理位置。保留仪器的原始表示，使有效数字、检出限和源单位仍可复核。
+## 2. Optional Cleaning Engine (`clean.py`, Stdlib-Only)
+For single tables with explicit keys, dictionary, and delimiter:
+`python3 -B /skills/weekly-skill/clean.py /input/data.csv /app/work/rules.json /app/work/cleaning-v1`
+- Emits `clean.csv` (kept rows only; missing/censored blanked), `ledger.jsonl` (raw values, disposition, `line_end`, censored limit & operator), `measurements.csv` (long-form `measured`/`censored`/missing statuses linked by `clean_row`), and `quality.json` (counts + SHA-256).
+- For workbooks, multi-table joins (check key cardinality before joining!), read-only SQLite, or custom imputation, write a dedicated reproducible script producing the same row-level ledger and reconciliation.
 
-## 运行
-
-对于具有可确认主键、显式字典和固定分隔符的单表，使用安装目录下的 `clean.py`（Python 3.9+，仅标准库）。将规则写成 JSON，示例见 `example-rules.json`。
-
-```sh
-python3 -B /skills/weekly-skill/clean.py /input/data.csv /app/work/rules.json /app/work/cleaning-v1
-```
-
-- `keys` 是原表列名构成的主键。仅对字典认定大小写不敏感的文本键启用 `casefold`。未配置列按原文本保留，也参与重复判定。
-- `fields` 用列名定义 `text`、`decimal` 或带 `format` 的 `datetime`。可设置 `trim`、`missing`、`censored`、在目标单位下的 `min` 和 `max`。启用 `missing` 时显式列出空串等每个标记，支持 `blank`、`missing`、`not_measured`、`not_detected`。
-- 数值可带独立的 `unit_column`。使用目标 `unit` 和字符串乘数 `factors`。保留源单位和因子，目标单位乘数为 `"1"`。值列为缺失时保留原单位单元格。偏移型换算写专门脚本，并给出实际换算式。
-- `clean.csv` 只含保留行。缺失和删失的单元格留空，其类型及换算后限值在 `ledger.jsonl`。范围外数值保留并标记。未知单位、坏值、空键和主键冲突不进入清洗表，原数据和相邻冲突定位留在台账。 `line_end` 指 CSV 记录终止的物理行，支持含引号的多行字段。
-- `quality.json` 从同一次运行汇总输入输出、处置计数、按字段标记、保留表空值数和 SHA-256。目录必须是新的，运行失败检查退出码和 stderr，确认格式后用新目录重跑。
-- `measurements.csv` 为每条保留记录的每个数值字段提供一行。用 `clean_row`（从 1 开始的清洗表数据记录序号，表头不计）与 `clean.csv` 连接，可通过 `source_line_end` 回查台账。仅 `measured` 写入 `value`，`censored` 以原比较方向和目标单位写入 `operator`、`limit`，其余缺失状态保留类型并留空数值。汇总时按状态选择分析规则，不把空值或限值当作观察值。
-
-对工作簿、多表、SQLite、指定插补或长宽表变换，先写可复跑的适配脚本，保留原始行或单元格定位。SQLite 输入只读，明确表名、字段类型、过滤谓词和排序。多表先验证连接基数与缺配键，避免重复连接扩张；一个键有多条真实观测时重新确立主键。无权读取、材料缺失和语义待确认分别记录。遇到超出辅助脚本规则的指定任务，按数据字典实现并运行专门脚本，同样交付台账与对账。
-
-## 验收并交付
-
-核对输入行数等于各行处置之和，清洗表数据行数等于 kept。按列检查输出空值数和保留的范围外样本，抽查换算和冲突组的原始物理行。字段诊断按输入计数，空值汇总按已保留行计数。检查下游使用是否需要配对、时间顺序、样品权重、分面或识别低于检出限。题目要求图表或统计时，用清洗表和证据重算，并说明其适用条件。
-
-按原 `output_contract` 生成 `/app/output/result.json`，逐项填入 `case_id`、实际结果及相对路径、规则来源、证据、运行状态和不确定性。通常复制清洗表、质量报告、规则、执行脚本和行级证据到结果目录，依原题调整文件名和字段。先交付真实的可用部分，再完善检查；每一项未完成处说明原因和恢复入口。仅在运行并核验后标为完成。
+## 3. Before/After Lossless Diff & Warn-First Audit
+Verify **`input_rows == sum(dispositions)`**, **`len(clean_rows) == kept`**, zero silent missing-to-zero coercion, and distribution shifts:
+- `python /skills/weekly-skill/scripts/diff_clean.py --raw /input/data.csv --clean /app/output/clean.csv --ledger /app/output/ledger.jsonl --key id_col`
+- `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input [--raw /input/data.csv --clean /app/output/clean.csv --ledger /app/output/ledger.jsonl]`
+Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Diff/domain checks emit `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md) and [EDGE_CASE_PLAYBOOK.md](references/EDGE_CASE_PLAYBOOK.md).

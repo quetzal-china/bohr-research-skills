@@ -1,0 +1,24 @@
+[
+  {
+    "id": "A",
+    "source": "Illustrative worksheet",
+    "version": "1",
+    "locator": "Table 1 row A",
+    "scope": "Same test set",
+    "metric": "Median delay (ms)",
+    "row": "A",
+    "unit": "ms",
+    "value": "10.0"
+  },
+  {
+    "id": "B",
+    "source": "Illustrative worksheet",
+    "version": "1",
+    "locator": "Table 1 row B",
+    "scope": "Same test set",
+    "metric": "Median delay (ms)",
+    "row": "B",
+    "unit": "ms",
+    "value": "7.5"
+  }
+]

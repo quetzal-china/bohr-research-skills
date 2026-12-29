@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一份稿件，两次核对</title>
+<style>
+*{box-sizing:border-box}body{background:#fbf9f3;color:#182e31;font:16px/1.75 system-ui,sans-serif;max-width:1150px;margin:auto;padding:clamp(16px,4vw,60px)}
+header{border-bottom:1px solid #234f50;display:flex;justify-content:space-between;gap:10px;font:600 12px/2 monospace;letter-spacing:.06em}
+h1,h2{font-family:Georgia,"Noto Serif CJK SC","Songti SC",serif;line-height:1.3}
+h1{font-size:clamp(26px,4.2vw,46px);margin:.75em 0 .3em}h2{font-size:24px}
+p{margin:.6em 0}main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+aside{padding:18px;background:#e8efea;position:sticky;top:8px;border-top:3px solid #255958;overflow-wrap:anywhere}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #a4b5ac;padding:4px;background:#fff}
+nav{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0 8px}nav span{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+button[aria-pressed=true]{background:#164f50;color:#fff}button.fact{display:inline;border:0;background:#edf1ee;color:#163e37;line-height:1.55;padding:0 2px;margin:0 1px;border-bottom:1px dotted #376e61;max-width:100%;overflow-wrap:anywhere}
+button.changed{background:#f7e8d0;color:#8a3d14}button.selected{background:#1a5955;color:white}article p{overflow-wrap:anywhere}
+#src{margin-top:1em;font-size:13px}#scope{font-weight:600;color:#923e17}small{display:block;color:#425b54;margin-top:10px}
+#review{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-weight:650}#review section{overflow-wrap:anywhere;border-bottom:1px solid #adbbb4;padding:8px 0}
+#review small{font-weight:400}#label{font:600 14px monospace}button:focus-visible{outline:3px solid #b94813}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr);gap:8px}aside{grid-row:1;position:static}button,select{font-size:15px}h2{font-size:20px}nav{gap:8px}}
+</style>
+<header><span>实证写作 / 逐条复核</span><span>R datasets</span></header>
+<h1 id="q"></h1>
+<p id="lead"></p>
+<nav aria-label="切换样稿">
+<span><button id="weather">纽约臭氧</button><button id="experiment">连续测速</button></span>
+<span><button id="v1">前稿</button><button id="v2">修订稿</button></span>
+<span>检查字段 <select id="keys" aria-label="待核字段"></select></span>
+</nav>
+<small>选择稿内标记查看来源。琥珀色表示值或口径发生变化，绿色为当前选择。仅展示原稿中的关键段落，完整可编辑稿由示例命令生成。</small>
+<main><article id="chapter"></article><aside id="side">
+<div id="label"></div>
+<div id="review"></div>
+<p id="scope"></p>
+<div id="src"></div>
+<small id="positions"></small>
+</aside></main>
+<script>
+const D=/*DATA*/{};
+const get=k=>document.getElementById(k);
+let kind='weather',version=1,key='mean';
+const add=(p,tag,s)=>{const el=document.createElement(tag);el.textContent=s;p.append(el);return el};
+function render(){
+ const pair=D[kind];if(!pair)return;
+ const doc=pair[version],latest=pair[1];
+ const air=kind==='weather';
+ get('q').textContent=air?'同为 42.1 ppb，哪些日期进了分母？':'五次实验，区间为什么差这么多？';
+ get('lead').textContent=air?'前稿只保留六列完整的日期。修订稿使用全部有臭氧读数的日期。均值显示到一位小数时，两种结果完全一样。':'前稿使用前四组，修订稿纳入全部五组。比较按实验和按读数计算的两种假设，留意区间对分析单位的依赖。';
+ ['weather','experiment'].forEach(k=>get(k).setAttribute('aria-pressed',k===kind));
+ ['v1','v2'].forEach((v,i)=>get(v).setAttribute('aria-pressed',i===version));
+ const keys=get('keys');keys.replaceChildren();
+ for(const k of Object.keys(doc.facts)) add(keys,'option',k).value=k;
+ keys.value=key;
+ const chapter=get('chapter');chapter.replaceChildren();
+ doc.lines.forEach((l,i)=>{
+  if(!l||l.startsWith('|')||l.startsWith('# ')||l.startsWith('**')||l.startsWith('表注')||l.startsWith('[1]')||l.startsWith('R Core')||l.startsWith('数据说明')||l.startsWith('Stigler')||l.startsWith('## 数据'))return;
+  if(l.startsWith('## ')){add(chapter,'h2',l.slice(3));return}
+  const p=add(chapter,'p',''),chars=Array.from(l);
+  let at=0;
+  for(const a of doc.anchors.filter(x=>x.line===i+1&&x.use==='literal')){
+   p.append(chars.slice(at,a.start).join(''));at=a.end;
+   const b=add(p,'button',chars.slice(a.start,a.end).join(''));
+   b.className='fact'+(latest.value.includes(a.key)||latest.scope.includes(a.key)?' changed':'')+(key===a.key?' selected':'');
+   b.onclick=()=>{key=a.key;render();if(innerWidth<701)get('side').scrollIntoView({block:'nearest'})};
+  }
+  p.append(chars.slice(at).join(''))
+ });
+ get('label').textContent='登记项 / '+key;
+ const review=get('review');review.replaceChildren();
+ pair.forEach((v,i)=>{const sec=add(review,'section','');add(sec,'small',i?'修订稿':'前稿');add(sec,'div',v.facts[key].value);add(sec,'small',v.facts[key].basis)});
+ get('scope').textContent=latest.scope.includes(key)?(latest.value.includes(key)?'值与口径均有变化':'值未变，计算依据已变'):latest.value.includes(key)?'数值或表述已更新':'值与口径均保持一致';
+ const f=doc.facts[key];get('src').textContent='来源 · '+f.source+' / '+f.locator;
+ get('positions').textContent='本稿行号 · '+doc.anchors.filter(a=>a.key===key).map(a=>a.line).join('、');
+}
+for(const k of ['weather','experiment'])get(k).onclick=()=>{kind=k;version=1;key=k==='weather'?'mean':'cluster_ci';render()};
+get('v1').onclick=()=>{version=0;render()};get('v2').onclick=()=>{version=1;render()};
+get('keys').onchange=e=>{key=e.target.value;render()};render();
+</script>
+</html>
+

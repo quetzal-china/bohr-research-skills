@@ -40,5 +40,32 @@ def main():
             for event in item["history"]])
 
 
+def issue_check():
+    data = json.loads((ROOT / "examples/issue.json").read_text(encoding="utf-8"))
+    with TemporaryDirectory() as tmp:
+        first = replay(data, Path(tmp), "journal")
+        data["references"].reverse()
+        second = replay(data, Path(tmp), "journal-reversed")
+    assert first["pending_references"] == second["pending_references"]
+    assert first["queries"][-1]["confirmed_keys"] == second["queries"][-1]["confirmed_keys"]
+    assert first["observed_gain"] is None
+    assert first["reference_count"] == 63 and first["pending_count"] == 11
+    assert first["resolved_count"] == 52 and len(first["excluded"]) == 2
+    assert not first["queries"][-1]["hits"]
+    assert all(group["conflicting_fields"] == ["title"]
+               for group in first["pending_references"].values())
+    print("Physical Review Letters 124(10), retained MED responses")
+    for row in first["queries"]:
+        print(row["query"]["id"], row["measurement"], "confirmed", len(row["hits"]),
+              "pending returned", len(row["pending_returned"]))
+    last = first["queries"][-1]
+    print("confirmed", len(last["covered"]), "/", first["reference_count"],
+          "pending", first["pending_count"], "/", first["reference_count"],
+          "conditional", len(last["covered"]), "/", first["resolved_count"],
+          "identity interval", last["identity_interval"])
+    print("First query unavailable. Incremental gain unknown.")
+
+
 if __name__ == "__main__":
     main()
+    issue_check()

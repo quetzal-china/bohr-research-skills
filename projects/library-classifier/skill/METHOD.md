@@ -1,6 +1,18 @@
-# 字段与恢复
+# 字段规范、脚本接口与恢复说明
 
-元数据为 UTF-8 JSON，以输入内的相对 POSIX 路径为键。示例由公开书目元数据构造。文件是演示用登记卡片。
+本 Skill 仅依赖 Python 3.11+ 标准库（可选 `pymupdf` 或 Poppler `pdftotext` 增强 PDF 首页文本探测），完全离线运行，不修改输入目录。
+
+## 1. 一步输入盘点 (`inspect_library.py`)
+
+```sh
+python scripts/inspect_library.py --source /input/materials --out /app/work/inspect.json
+```
+
+输出包含 `summary`、`exact_duplicate_clusters`（SHA-256 一致）、`same_name_different_bytes`（同名异字节防覆盖预警）、`potential_version_clusters`（DOI/arXiv 基号聚类）、`anomalies_by_type`（6 类异常）、`catalogs`（`.bib`/`.ris`/`.csv`/`.tsv`/`.json`/`.jsonl` 摘要）及逐文件 `files[]`。亦可通过 `python scripts/organize.py inspect --source ...` 调用。
+
+## 2. 可选实体整理与回滚 (`organize.py`)
+
+当任务要求落地规范目录、CSV/JSON 索引或可回滚复制时使用；`metadata.json` 为可选 UTF-8 JSON（以输入相对 POSIX 路径为键，每项字段需配 `evidence` 定位，未证实字段留空）：
 
 ```json
 {
@@ -13,32 +25,26 @@
     "project": "transformers",
     "tags": ["attention"],
     "evidence": {
-      "title": "https://arxiv.org/abs/1706.03762v1#Title",
-      "first_author": "https://arxiv.org/abs/1706.03762v1#Authors",
-      "year": "https://arxiv.org/abs/1706.03762v1#Submission history",
-      "kind": "https://arxiv.org/abs/1706.03762v1#Cite as",
-      "arxiv": "https://arxiv.org/abs/1706.03762v1#Cite as",
-      "project": "演示项目工作单#项目",
-      "tags": "https://arxiv.org/abs/1706.03762v1#Abstract"
+      "title": "intake/preprint.txt#line-1",
+      "first_author": "intake/preprint.txt#line-2",
+      "year": "intake/preprint.txt#line-3",
+      "kind": "intake/preprint.txt#line-3",
+      "arxiv": "intake/preprint.txt#line-3",
+      "project": "workorder.csv#row-1",
+      "tags": "intake/preprint.txt#abstract"
     }
   }
 }
 ```
 
-同组字段还有 authors（文本数组）、venue、doi、version、relation_to（输入相对路径）及 preferred（布尔值）。受支持的 kind 值为 paper、preprint、conference、thesis、supplement、revision、data、code、metadata、notes、scan、other。没有线索的文件落到 unclassified。脚本只验证来源定位已填写，需要运行者对照实物判定。DOI、arXiv 两类标识分别规范化；标题作者年碰撞仅列为候选关系，即使候选只有两份也不能代表同一成果。
+- 支持字段：`title`、`first_author`、`authors`（字符串数组）、`year`、`venue`、`doi`、`arxiv`、`kind`（`paper`/`preprint`/`conference`/`thesis`/`supplement`/`revision`/`data`/`code`/`metadata`/`notes`/`scan`/`other`）、`version`、`project`、`tags`、`relation_to`、`preferred`（布尔）。
+- 命令：`plan`（仅预览不落盘）、`apply`（幂等复制并写入 `library-index.json`/`library-index.csv`/`operations.jsonl`，异字节目标绝不覆盖）、`rollback`（仅清理日志证明由工具创建且 SHA-256 未改动的受控副本，写入 `recovery.json`）。
+- `--hierarchy` 默认 `project,kind,year`，可按题面改为任意非空子集（如 `kind,year`）。输入输出目录必须互不相交。
 
-```text
-source/intake/preprint.txt
-output/library/transformers/preprint/2017/Vaswani - 2017 - Attention Is All You Need.txt
-output/library-index.json
-output/library-index.csv
-output/operations.jsonl
+## 3. 一步输出契约审计 (`audit_output.py`)
+
+```sh
+python scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input/materials
 ```
 
-CSV 用于筛选路径、状态、类型、标题、DOI、标签。JSON 保留每字段出处、权限位、哈希、分类、归档关系、错误与未确认信息。首次 apply 得到 copied；相同输入重跑得到 already_present。未知字段和 PDF 探查局限留在图书索引里，任务级是否完成由原要求决定。软件不会自动探测 OS ACL、扫描 OCR 或解析版本语义。
-
-恢复前保留索引和日志，且只在授权的独占输出目录执行。
-
-    python path/to/scripts/organize.py rollback --output OUT
-
-恢复检查每条实际创建记录对应的文件哈希，改过的副本保留并写进 recovery.json。恢复后原输入可立即重新生成目录；library-index.json 和 CSV 是上次整理的快照，执行下一次 plan 更新。进程突然退出时，未写入日志的文件应人工根据输入哈希与目标路径核对，重跑可补齐其余文件。平台上用同一环境复跑；其他文件系统如不支持硬链接会记录失败，源内容保留。
+校验严格 JSON（`allow_nan=False`）、`case_id`、全部 `output_contract` 键/类型/枚举、输入文件零静默遗漏、声称的 SHA-256 与实际字节一致性、以及精确重复声明是否与字节哈希相符。发现硬错误时返回退出码 1 与可执行 `fix_items`。亦可通过 `python scripts/organize.py audit-output ...` 调用。

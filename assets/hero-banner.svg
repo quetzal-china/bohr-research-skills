@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">Bohr Research Skills</title>
+  <desc id="hero-desc">An open scientific suite with 44 skill suites across 10 tracks, 19 offline HTML explorers, and 274 flagship tests passed. An illustrative indium oxide diffraction trace sits above three provenance checks covering denominator drift, counterexample preservation, and offline verification.</desc>
+  <style type="text/css">
+    .serif { font-family: 'Georgia', 'Source Han Serif SC', 'Noto Serif CJK SC', 'FangSong_GB2312', 'STFangsong', 'Songti SC', 'Times New Roman', serif; }
+    .mono { font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', 'Liberation Mono', ui-monospace, monospace; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
+    .metric { font-size: 33px; font-weight: 700; letter-spacing: -0.65px; fill: #141413; }
+    .metric-label { font-size: 11px; fill: #55524C; }
+    .provenance { font-size: 11px; }
+  </style>
+
+  <rect x="1" y="1" width="1198" height="338" rx="16" fill="#FAF9F6" stroke="#DED9CE" stroke-width="1.2"/>
+
+  <text x="48" y="62" class="mono eyebrow" fill="#C85D3E">BOHR RESEARCH SKILLS · OPEN SCIENTIFIC SUITE</text>
+  <text x="48" y="114" class="serif" font-size="44" font-weight="700" letter-spacing="-0.9" fill="#141413">Bohr Research Skills</text>
+  <text x="48" y="147" class="serif" font-size="17" fill="#55524C">
+    <tspan x="48">44 reproducible scientific workflow skills &amp;</tspan>
+    <tspan x="48" dy="22">publication-grade deterministic plotting suites.</tspan>
+  </text>
+  <path d="M48 188.5H690" fill="none" stroke="#E4DFD4" stroke-width="1.1"/>
+
+  <g aria-label="Suite metrics">
+    <rect x="48" y="205" width="204" height="73" rx="8" fill="#FFFFFF" stroke="#E3DED3" stroke-width="1.1"/>
+    <rect x="266" y="205" width="204" height="73" rx="8" fill="#FFFFFF" stroke="#E3DED3" stroke-width="1.1"/>
+    <rect x="484" y="205" width="206" height="73" rx="8" fill="#F3F0E8" stroke="#DDD7CA" stroke-width="1.1"/>
+    <g class="serif metric">
+      <text x="64" y="241">44</text>
+      <text x="282" y="241">19</text>
+      <text x="500" y="241">274</text>
+    </g>
+    <g class="mono metric-label">
+      <text x="64" y="261">Skill Suites (10 Tracks)</text>
+      <text x="282" y="261">Offline HTML Explorers</text>
+      <text x="500" y="261">Flagship Tests Passed</text>
+    </g>
+  </g>
+
+  <text x="48" y="305" class="mono" font-size="11" fill="#7A756B">Python 3.10+ Stdlib-First · Warn-First Auditing · Nature / Cell Press SVG Preflight</text>
+
+  <g aria-label="Evidence trace and deterministic artifact">
+    <rect x="724" y="44" width="428" height="252" rx="12" fill="#FFFFFF" stroke="#E3DED3" stroke-width="1.1"/>
+    <path d="M741 65.5H751" fill="none" stroke="#C85D3E" stroke-width="1.6"/>
+    <text x="761" y="69" class="mono eyebrow" letter-spacing="0.8" fill="#141413">EVIDENCE TRACE &amp; DETERMINISTIC ARTIFACT</text>
+
+    <rect x="740" y="84" width="396" height="108" rx="7" fill="#F3F0E8" stroke="#DDD7CA" stroke-width="1.1"/>
+    <g aria-hidden="true">
+      <path d="M756 122.5H1120 M756 142.5H1120 M756 162.5H1120 M808.5 121V176 M884.5 121V176 M960.5 121V176 M1036.5 121V176 M1112.5 121V176" fill="none" stroke="#7A756B" stroke-width="1.1" opacity="0.16"/>
+      <path d="M756 176.5H1120 M756.5 121V176 M808.5 176V180 M884.5 176V180 M960.5 176V180 M1036.5 176V180 M1112.5 176V180" fill="none" stroke="#DDD7CA" stroke-width="1.1"/>
+      <path d="M788 176V164 M828 176V154 M862 176V132 M906 176V155 M952 176V143 M987 176V161 M1033 176V151 M1081 176V161" fill="none" stroke="#C85D3E" stroke-width="1.4"/>
+      <path d="M757 166 C767 166 776 165 781 163 C785 161 785 157 788 157 C791 157 792 162 797 163 C804 165 814 163 819 159 C823 156 824 148 828 148 C832 148 833 157 839 159 C845 162 851 157 855 148 C858 141 858 125 862 125 C867 125 868 144 872 151 C876 159 885 162 894 160 C901 159 902 150 906 150 C910 150 912 157 918 159 C927 162 939 158 944 152 C948 147 948 137 952 137 C956 137 958 149 962 153 C967 158 975 162 981 160 C984 159 984 155 987 155 C991 155 991 160 997 161 C1007 164 1018 160 1025 156 C1029 153 1029 146 1033 146 C1037 146 1038 155 1043 158 C1051 162 1066 164 1074 160 C1077 159 1078 156 1081 156 C1084 156 1085 160 1090 162 C1097 165 1107 166 1120 165" fill="none" stroke="#141413" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#2B5E4E" stroke="#F3F0E8" stroke-width="1.15">
+        <circle cx="862" cy="125" r="3.4"/>
+        <circle cx="952" cy="137" r="3.4"/>
+        <circle cx="1033" cy="146" r="3.4"/>
+      </g>
+    </g>
+    <g class="mono" font-size="10" letter-spacing="0.4">
+      <rect x="756" y="93" width="112" height="20" rx="4" fill="#FAF9F6" stroke="#DDD7CA" stroke-width="1.1"/>
+      <text x="770" y="107" fill="#55524C">In2O3 · 600 DPI</text>
+      <rect x="1045" y="93" width="75" height="20" rx="4" fill="#EEF5F1" stroke="#C1D8CD" stroke-width="1.1"/>
+      <text x="1060" y="107" fill="#2B5E4E">SHA-256</text>
+    </g>
+
+    <rect x="740" y="202" width="396" height="78" rx="7" fill="#FAF9F6" stroke="#E3DED3" stroke-width="1.1"/>
+    <path d="M755 228.5H1121 M755 253.5H1121" fill="none" stroke="#E4DFD4" stroke-width="1.1"/>
+    <g class="mono provenance">
+      <text x="755" y="220" fill="#55524C">4673/111 vs 4887/116</text>
+      <text x="755" y="245" fill="#55524C">64 Subsets · 5x4 Ablation</text>
+      <text x="755" y="270" fill="#55524C">pack_check + pytest</text>
+      <path d="M925 216.5H936 M933 213.5L936 216.5L933 219.5 M925 241.5H936 M933 238.5L936 241.5L933 244.5 M925 266.5H936 M933 263.5L936 266.5L933 269.5" fill="none" stroke="#7A756B" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="950" y="220" fill="#C85D3E">Denominator Drift Caught</text>
+      <text x="950" y="245" fill="#2B5E4E">Counterexample Preserved</text>
+      <text x="950" y="270" fill="#2B5E4E">12 Flagships · 274 Tests</text>
+    </g>
+  </g>
+</svg>

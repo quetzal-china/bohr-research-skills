@@ -1,0 +1,7 @@
+id,document,version,material,condition,observation,metric,locator,estimate,unit,minus,plus,uncertainty
+r1,A,v1,glass-A,dry,run-1,v,Table 1 row 2,36,km/h,-3.6,+7.2,reported offsets
+r2,A,v1,A1,dry,run-1,speed,Table 1 row 2 export,10,m/s,-1,+2,reported offsets
+r3,A,v1,A1,wet,run-2,v,Table 1 row 3,10,m/s,-1,+2,reported offsets
+r4,A,v1,A1,wet,run-3,v,Table 1 row 4,NA,m/s,,,
+r5,A,v1,A1,wet,run-4,v,Table 1 row 5,4,unknown,,,
+

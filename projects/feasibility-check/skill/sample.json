@@ -1,0 +1,106 @@
+{
+  "case_id": "round-trip",
+  "contract": {
+    "locator": "METHOD.md #Minimal",
+    "resources": {
+      "node": {
+        "rate": 1,
+        "windows": [
+          [
+            0,
+            2
+          ]
+        ],
+        "locator": "METHOD.md #Minimal resources"
+      }
+    },
+    "deadline": 2,
+    "budget": 2,
+    "domains": {
+      "trials": [
+        1
+      ]
+    },
+    "mandatory": [
+      "copy",
+      "compare"
+    ],
+    "obligations": {
+      "compare": {
+        "after": [
+          "copy"
+        ]
+      }
+    }
+  },
+  "plans": [
+    {
+      "version": "v1",
+      "locator": "METHOD.md #Minimal v1",
+      "fixed_cost": 0,
+      "demand": {},
+      "parameters": {
+        "trials": 1
+      },
+      "steps": [
+        {
+          "id": "copy",
+          "uses": [
+            "node"
+          ],
+          "duration": 1,
+          "after": [],
+          "locator": "METHOD.md #Minimal copy"
+        },
+        {
+          "id": "compare",
+          "uses": [
+            "node"
+          ],
+          "duration": 1,
+          "after": [
+            "copy"
+          ],
+          "locator": "METHOD.md #Minimal compare"
+        }
+      ],
+      "checks": {
+        "hypothesis": {
+          "state": "verified",
+          "locator": "METHOD.md #Minimal hypothesis",
+          "reason": "Test identical round trips for one numeric text file."
+        },
+        "controls": {
+          "state": "verified",
+          "locator": "METHOD.md #Minimal controls",
+          "reason": "Compare restored bytes against the saved source."
+        },
+        "resources": {
+          "state": "verified",
+          "locator": "METHOD.md #Minimal resources",
+          "reason": "One node with two reserved ticks."
+        },
+        "time_cost": {
+          "state": "verified",
+          "locator": "METHOD.md #Minimal time_cost",
+          "reason": "Two billable ticks, no setup fee."
+        },
+        "parameters": {
+          "state": "verified",
+          "locator": "METHOD.md #Minimal parameters",
+          "reason": "Exactly one trial is requested."
+        },
+        "risks": {
+          "state": "verified",
+          "locator": "METHOD.md #Minimal risks",
+          "reason": "Stop and preserve both artifacts on mismatch."
+        },
+        "clearance": {
+          "state": "not_applicable",
+          "locator": "METHOD.md #Minimal clearance",
+          "reason": "Public numbers only, no sensitive material."
+        }
+      }
+    }
+  ]
+}

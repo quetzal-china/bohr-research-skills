@@ -1,24 +1,30 @@
 ---
 name: verify-paper-method-replay
-description: Verify a published numerical method by replaying candidate implementations on the same inputs, tracing environment and parameters, and comparing comparable metrics with sourced tolerances. Use for scientific paper reproduction and partial verification.
+description: Verify a published numerical method by replaying candidate implementations on the same inputs, tracing environment and parameters, and comparing comparable metrics with sourced tolerances.
 ---
 
-# Verify a method on the evidence actually provided
+# Verify Paper Method Replay: Fair Inputs, Sourced Tolerances
 
-Read `/input/case.json`, the referenced task and its output contract first. Read the actual paper, supplements, available scripts and datasets. The case label may suggest the wrong domain. Write interim files under `/app/work`, and use `/app/output` for actual case deliverables.
+## 0. Contract-First Rule
+1. Read `/input/case.json`, `/input/task.md`, and `environment/resources.yaml` (if present). Preserve `case_id`, exact `output_contract` fields/types/enums, and status vocabulary — `output_contract` **always overrides** any helper format.
+2. Inspect raw inputs directly (zero schema setup):
+   `python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json`
+3. Work in `/app/work`. Save an honest partial checkpoint to `/app/output/result.json` early, then finalize verified runs, metric comparisons, discrepancy attributions, and limitations in `/app/output/`.
 
-1. **Freeze what is testable.** Write a short manifest of script and input identities (path, hash, role), paper formula/table/page references, exact parameters, metric definition and target, evaluation population/split, and applicable software/rights restrictions. Label paper-stated, inferred-from-provided-code, investigator-chosen and unknown parameters. Distinguish the organizer's packaged experiment from original code, dataset or physical experiment. Each reference should state what it supports.
-2. **Predeclare comparison.** Before seeing candidate results, record one rule per comparable metric. For a numeric target use the documented or justified absolute/relative tolerance. Match populations, aggregation, sign, units, preprocessing and precision before comparison. Recording a target or tolerance does not mean that a metric can actually be computed. Leave missing targets and incompatible metrics explicitly out of the pass tally.
-3. **Run both provided candidates** if safe and available. Use identical inputs and comparable settings, and avoid changing data, parameters, seed or hardware between runs unless the case asks for a controlled intervention. Inspect scripts and their invocation first, then run with available dependencies and permitted access. For each command record actual interpreter/dependency versions, arguments, elapsed time, return code, output paths and a short factual log. Keep original candidate outputs. When required files or tools are absent, record what you attempted and which result could only be partially verified.
-4. **Audit metrics and diagnose.** Extract observed values from the fresh artifacts, preserving sign, unit, precision and provenance. A zero exit code confirms execution; check scientific agreement separately. Compare each candidate with the same frozen targets and tolerances, and explain scoped agreement or misses. Use controlled differences such as a one-parameter rerun to establish a cause. Report hypotheses separately from confirmed causes. A plausible aggregate score could coexist with an incorrect coefficient, class or subpopulation.
-5. **Deliver the exact case contract.** Put actual structured results in `/app/output/result.json` with the input `case_id` and all original `output_contract` fields. Include source evidence, actual execution outcomes, metric comparisons, uncertainty, and change records as requested. Use the task's status vocabulary for complete, partial, missing evidence or failure. Verify JSON and embedded paths by rereading completed deliverables. State the boundary of reproduction and never substitute a separately manufactured example for the assigned case.
+## 1. Scope & Material Inventory Rule
+- **Organizer scope rule**: Run the **actual candidate numerical methods supplied in the package** on identical inputs, checking parameter provenance, real runtime versions, and pre-declared tolerances. Synthetic organizer tests are **NOT** the original author's code, wet-lab experiments, or full-scale PMLB reproduction — label missing raw data/repos honestly as `missing`/`partial`.
+- Record exact **runtime snapshot**: Python version, key package versions (e.g., `numpy`/`scipy`/`pandas`/`sklearn`), random seed(s), OS/hardware constraints, and file SHA-256 hashes.
 
-## Optional numeric comparator
+## 2. Parameter Provenance & Fair Replay
+- Build a parameter table separating three origins: `paper_explicit`, `code_default`, and `agent_assumed` (justify every conflict between prose, appendix, and code).
+- Execute candidate implementations cleanly without altering benchmark inputs or tuning tolerances post-hoc to force a pass.
+- Record **actual stdout/stderr, runtime, exit code, and raw numeric outputs** — never invent execution results.
 
-Use Python 3 standard library to compare already aligned metrics:
+## 3. Comparable Metric Check & Discrepancy Attribution
+- Optional tolerance comparator: `python /skills/weekly-skill/scripts/compare_metrics.py --help` (see [COMPARISON.md](references/COMPARISON.md)).
+- Only compare metrics with matching **dataset split, sample count, unit, direction, and rounding**.
+- For any gap outside tolerance, attribute to testable causes ranked by evidence: `parameter_mismatch`, `version_or_library_diff`, `random_seed_variance`, `data_or_preprocessing_diff`, `implementation_bug`, or `underspecified_in_paper`. Separate **verified cause** from **hypothesis**.
 
-```sh
-python /skills/weekly-skill/scripts/compare_metrics.py /app/work/targets.json /app/work/candidate-metrics.json --out /app/work/check.json
-```
-
-See [the metric input and output example](references/COMPARISON.md). This helper does not run supplied candidates or decide whether experimental definitions are aligned. It reports numerical matches, mismatches, missing or invalid values and the exact decision limits. Its JSON is an intermediate artifact for the case result.
+## 4. Direct-Output Audit (Warn-First)
+`python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input`
+Exit code `1` triggers **only** on provable contract errors (`case_id`, missing required keys/types/enums, invalid strict JSON/`NaN`, literal placeholders). Domain/delta checks (`abs_error`, `rel_error`, direction-of-effect sign flips, tolerance classification, drift attribution, and `blocked`/`partial`-vs-`verified` status consistency) report as `warnings` (exit `0`). See [RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md).

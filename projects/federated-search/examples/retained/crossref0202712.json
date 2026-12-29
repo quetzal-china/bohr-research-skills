@@ -1,0 +1,35 @@
+{
+  "message": {
+    "DOI": "10.1371/journal.pone.0202712",
+    "URL": "https://doi.org/10.1371/journal.pone.0202712",
+    "type": "journal-article",
+    "title": [
+      "Measuring researcher independence using bibliometric data: A proposal for a new performance indicator"
+    ],
+    "issue": "3",
+    "volume": "14",
+    "page": "e0202712",
+    "published": {
+      "date-parts": [
+        [
+          2019,
+          3,
+          27
+        ]
+      ]
+    },
+    "container-title": [
+      "PLOS ONE"
+    ],
+    "author": [
+      {
+        "given": "Peter",
+        "family": "van den Besselaar"
+      },
+      {
+        "given": "Ulf",
+        "family": "Sandström"
+      }
+    ]
+  }
+}

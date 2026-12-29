@@ -1,0 +1,24 @@
+{
+  "citation_title": [
+    "METEOR: An Automatic Metric for MT Evaluation with Improved Correlation with Human Judgments"
+  ],
+  "citation_author": [
+    "Satanjeev Banerjee",
+    "Alon Lavie"
+  ],
+  "citation_conference_title": [
+    "Proceedings of the ACL Workshop on Intrinsic and Extrinsic Evaluation Measures for Machine Translation and/or Summarization"
+  ],
+  "citation_publication_date": [
+    "2005/6"
+  ],
+  "citation_pdf_url": [
+    "https://aclanthology.org/W05-0909.pdf"
+  ],
+  "citation_firstpage": [
+    "65"
+  ],
+  "citation_lastpage": [
+    "72"
+  ]
+}

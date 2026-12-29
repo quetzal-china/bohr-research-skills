@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同一染料，为什么不能直接排名？</title>
+<style>
+*{box-sizing:border-box}body{max-width:1090px;margin:auto;padding:clamp(16px,4vw,52px);font:16px/1.7 system-ui,sans-serif;color:#172e34;background:#faf9f6;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+header{font:600 13px/1.7 monospace;display:flex;justify-content:space-between;border-bottom:1px solid;padding-bottom:10px}
+h1,h2{font-family:"Songti SC",serif;line-height:1.35}h1{font-size:clamp(27px,4vw,44px)}h2{margin-top:1.8em}aside{background:#e7f0ed;padding:14px 20px;border-left:3px solid #126452}
+ol{padding-left:1.25em}li{margin-bottom:.5em}.issue{color:#9e4011}
+details{margin:.25rem 0;border-bottom:1px solid #bec6c3;padding:.4rem 0}summary{cursor:pointer;padding:5px 0;font-weight:600}
+summary:focus-visible,a:focus-visible{outline:3px solid #006f70}a{color:#005e62}small{display:block;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0 15px}.grid div{border-top:2px solid #135849;font-size:14px}
+.grid b{font-size:33px;display:block;color:#135849}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px 4px;text-align:left;border-bottom:1px solid #dbe0dc;vertical-align:top}th{background:#e9eeec}
+@media(max-width:580px){body{font-size:15px}td,th{font-size:12px}.grid div{font-size:12px}header{font-size:11px}}
+</style>
+<header><span>TiO₂ / METHYLENE BLUE</span><span>5 篇论文 · 14 条观测</span></header>
+<h1>同一染料，为什么不能直接排名？</h1>
+<p>14 条记录可以组成 76 个跨论文组合和 15 个同篇组合。逐步收紧跨论文字段后，还剩多少组能直接作差？</p>
+<div class="grid"><div><b>36</b>任务、指标、单位与染料一致</div><div><b>3</b>再要求材料名称一致</div><div><b>0</b>再核对光源、浓度、用量与预算</div></div>
+<aside>名称相同的三组 TiO₂ 对照，浓度分别写作 50 ppm、40 mg/L 和 5.0 mg/L，照射条件也不同。未确认密度时不能将 ppm 直接换为 mg/L。这里只说明所选记录无法直接合并。</aside>
+<h2>两种容易漏掉的冲突</h2>
+<ol>
+<li><b class="issue">正文顺序与表格相反。</b> 论文 A 的正文写 <a href="#order">NTM1 &gt; NT</a>，表 1 中二者分别为 0.00993 与 0.01058 min⁻¹。按表计算，NT − NTM1 为 +0.03900 h⁻¹。保留两个出处，需核对勘误或原始拟合才可裁决。</li>
+<li><b class="issue">数字一致，量纲不同。</b> 论文 D 的摘要与表 3 都写 <a href="#unit-5">0.00037</a> 和 <a href="#unit-9">0.00121</a>。摘要标 min⁻¹，表 3 标 m³/kJ。不能根据相同数字擅改其中一个单位。</li>
+</ol>
+<h2>还能比较什么？</h2>
+<p>仅在给定条件下，论文 E 表 2 的去除率分别为 98.5% 和 95.10%，相差 <b>3.40 个百分点</b>。论文 A 中 NTM2 与 T 的速率常数相差 <b>1.25280 h⁻¹</b>。这些是同文内描述性差值，不能推断显著性或跨研究优势。</p>
+<h2>哪些数字进入了比较？</h2>
+<p>14 条观测中 10 条从 min⁻¹ 换成 h⁻¹。91 个组合中 47 个单位可对齐。核对全部条件后，82 组分列（90.1%）、7 组待核、2 组可作差。两个有明确顺序的正文主张中有一个逆序。待核的 5 个表内复算只用于检查原表，不进入结论。</p>
+<h2>逐行检查原始字段</h2>
+<p>展开查看 140 个字段中的 134 个定位和 6 个缺项。编号 @ 后为从 1 起计的 HTML 行与物理单元格，含表头。# 后为摘录序号。下列页面无需联网，点来源才访问原文。</p>
+
+<details id="row-A.T"><summary>A.T · T · 0.0009 min−1</summary>
+<small>PMC10232478 · 10.1038/s41598-023-35265-7 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>photocatalytic degradation</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#1</a></td></tr>
+<tr><td>metric</td><td>Ka</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@1.4#7</a></td></tr>
+<tr><td>units</td><td>min−1</td><td>h-1</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@1.4#8</a></td></tr>
+<tr><td>material</td><td>T</td><td>TiO2</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@3.1#9</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#2</a></td></tr>
+<tr><td>budget</td><td>150 min</td><td>150 min</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#3</a></td></tr>
+<tr><td>value</td><td>0.0009</td><td>0.0540</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@3.4#10</a></td></tr>
+<tr><td>light</td><td>400 W Halogen lamp</td><td>400 W Halogen lamp</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#4</a></td></tr>
+<tr><td>concentration</td><td>50 ppm</td><td>50 ppm</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#5</a></td></tr>
+<tr><td>catalyst</td><td>0.025 g</td><td>0.5 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#6</a></td></tr>
+</table></details>
+<details id="row-A.NT"><summary>A.NT · NT · 0.01058 min−1 · 待核</summary>
+<small>PMC10232478 · 10.1038/s41598-023-35265-7 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>photocatalytic degradation</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#1</a></td></tr>
+<tr><td>metric</td><td>Ka</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@1.4#7</a></td></tr>
+<tr><td>units</td><td>min−1</td><td>h-1</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@1.4#8</a></td></tr>
+<tr><td>material</td><td>NT</td><td>NT</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@5.1#11</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#2</a></td></tr>
+<tr><td>budget</td><td>150 min</td><td>150 min</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#3</a></td></tr>
+<tr><td>value</td><td>0.01058</td><td>0.63480</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@5.4#12</a></td></tr>
+<tr><td>light</td><td>400 W Halogen lamp</td><td>400 W Halogen lamp</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#4</a></td></tr>
+<tr><td>concentration</td><td>50 ppm</td><td>50 ppm</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#5</a></td></tr>
+<tr><td>catalyst</td><td>0.025 g</td><td>0.5 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#6</a></td></tr>
+</table></details>
+<details id="row-A.NTM1"><summary>A.NTM1 · NTM1 · 0.00993 min−1 · 待核</summary>
+<small>PMC10232478 · 10.1038/s41598-023-35265-7 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>photocatalytic degradation</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#1</a></td></tr>
+<tr><td>metric</td><td>Ka</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@1.4#7</a></td></tr>
+<tr><td>units</td><td>min−1</td><td>h-1</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@1.4#8</a></td></tr>
+<tr><td>material</td><td>NTM1</td><td>NTM1</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@6.1#13</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#2</a></td></tr>
+<tr><td>budget</td><td>150 min</td><td>150 min</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#3</a></td></tr>
+<tr><td>value</td><td>0.00993</td><td>0.59580</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@6.4#14</a></td></tr>
+<tr><td>light</td><td>400 W Halogen lamp</td><td>400 W Halogen lamp</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#4</a></td></tr>
+<tr><td>concentration</td><td>50 ppm</td><td>50 ppm</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#5</a></td></tr>
+<tr><td>catalyst</td><td>0.025 g</td><td>0.5 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#6</a></td></tr>
+</table></details>
+<details id="row-A.NTM2"><summary>A.NTM2 · NTM2 · 0.02178 min−1</summary>
+<small>PMC10232478 · 10.1038/s41598-023-35265-7 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>photocatalytic degradation</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#1</a></td></tr>
+<tr><td>metric</td><td>Ka</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@1.4#7</a></td></tr>
+<tr><td>units</td><td>min−1</td><td>h-1</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@1.4#8</a></td></tr>
+<tr><td>material</td><td>NTM2</td><td>NTM2</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@7.1#15</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#2</a></td></tr>
+<tr><td>budget</td><td>150 min</td><td>150 min</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#3</a></td></tr>
+<tr><td>value</td><td>0.02178</td><td>1.30680</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Tab1" rel="noreferrer" target="_blank">Tab1@7.4#16</a></td></tr>
+<tr><td>light</td><td>400 W Halogen lamp</td><td>400 W Halogen lamp</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#4</a></td></tr>
+<tr><td>concentration</td><td>50 ppm</td><td>50 ppm</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#5</a></td></tr>
+<tr><td>catalyst</td><td>0.025 g</td><td>0.5 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec10" rel="noreferrer" target="_blank">Sec10#6</a></td></tr>
+</table></details>
+<details id="row-B.TiO2"><summary>B.TiO2 · TiO2 · 0.0021 min−1 · 待核</summary>
+<small>PMC5479840 · 10.1038/s41598-017-04398-x · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>degradation of MB</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Sec6" rel="noreferrer" target="_blank">Sec6#1</a></td></tr>
+<tr><td>metric</td><td>kapp</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Tab2" rel="noreferrer" target="_blank">Tab2@1.3#3</a></td></tr>
+<tr><td>units</td><td>min−1</td><td>h-1</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Tab2" rel="noreferrer" target="_blank">Tab2@1.3#4</a></td></tr>
+<tr><td>material</td><td>TiO2</td><td>TiO2</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Tab2" rel="noreferrer" target="_blank">Tab2@2.1#8</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Sec6" rel="noreferrer" target="_blank">Sec6#2</a></td></tr>
+<tr><td>budget</td><td>—</td><td>not_checked</td><td>Sec6 gives sampling intervals without total irradiation time. Check Fig. 8 before comparison.</td></tr>
+<tr><td>value</td><td>0.0021</td><td>0.1260</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Tab2" rel="noreferrer" target="_blank">Tab2@2.3#9</a></td></tr>
+<tr><td>light</td><td>1000 W xenon lamp</td><td>1000 W xenon lamp</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Sec6" rel="noreferrer" target="_blank">Sec6#6</a></td></tr>
+<tr><td>concentration</td><td>40 mg/L</td><td>40 mg/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Sec6" rel="noreferrer" target="_blank">Sec6#5</a></td></tr>
+<tr><td>catalyst</td><td>30 mg</td><td>1 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Sec6" rel="noreferrer" target="_blank">Sec6#7</a></td></tr>
+</table></details>
+<details id="row-B.P/T(1/4)"><summary>B.P/T(1/4) · P/T(1/4) · 0.0033 min−1 · 待核</summary>
+<small>PMC5479840 · 10.1038/s41598-017-04398-x · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>degradation of MB</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Sec6" rel="noreferrer" target="_blank">Sec6#1</a></td></tr>
+<tr><td>metric</td><td>kapp</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Tab2" rel="noreferrer" target="_blank">Tab2@1.3#3</a></td></tr>
+<tr><td>units</td><td>min−1</td><td>h-1</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Tab2" rel="noreferrer" target="_blank">Tab2@1.3#4</a></td></tr>
+<tr><td>material</td><td>P/T(1/4)</td><td>P/T(1/4)</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Tab2" rel="noreferrer" target="_blank">Tab2@5.1#10</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Sec6" rel="noreferrer" target="_blank">Sec6#2</a></td></tr>
+<tr><td>budget</td><td>—</td><td>not_checked</td><td>Sec6 gives sampling intervals without total irradiation time. Check Fig. 8 before comparison.</td></tr>
+<tr><td>value</td><td>0.0033</td><td>0.1980</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Tab2" rel="noreferrer" target="_blank">Tab2@5.3#11</a></td></tr>
+<tr><td>light</td><td>1000 W xenon lamp</td><td>1000 W xenon lamp</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Sec6" rel="noreferrer" target="_blank">Sec6#6</a></td></tr>
+<tr><td>concentration</td><td>40 mg/L</td><td>40 mg/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Sec6" rel="noreferrer" target="_blank">Sec6#5</a></td></tr>
+<tr><td>catalyst</td><td>30 mg</td><td>1 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5479840/#Sec6" rel="noreferrer" target="_blank">Sec6#7</a></td></tr>
+</table></details>
+<details id="row-C.2"><summary>C.2 · NiO/Ag/TiO2 · 0.03121 min–1 · 待核</summary>
+<small>PMC10620881 · 10.1021/acsomega.3c01766 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>Photocatalytic degradation</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#sec3.3.1" rel="noreferrer" target="_blank">sec3.3.1#1</a></td></tr>
+<tr><td>metric</td><td>reaction rate constant</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#tbl2" rel="noreferrer" target="_blank">tbl2@1.2#5</a></td></tr>
+<tr><td>units</td><td>min–1</td><td>h-1</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#tbl2" rel="noreferrer" target="_blank">tbl2@1.2#6</a></td></tr>
+<tr><td>material</td><td>NiO/Ag/TiO2</td><td>NiO/Ag/TiO2</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#tbl2" rel="noreferrer" target="_blank">tbl2@2.1#8</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#sec2.4" rel="noreferrer" target="_blank">sec2.4#2</a></td></tr>
+<tr><td>budget</td><td>60 min</td><td>60 min</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#sec2.4" rel="noreferrer" target="_blank">sec2.4#3</a></td></tr>
+<tr><td>value</td><td>0.03121</td><td>1.87260</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#tbl2" rel="noreferrer" target="_blank">tbl2@2.2#9</a></td></tr>
+<tr><td>light</td><td>400 W halogen lamp (metal halide)</td><td>400 W halogen lamp (metal halide)</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#sec2.4" rel="noreferrer" target="_blank">sec2.4#4</a></td></tr>
+<tr><td>concentration</td><td>5.0 mg/L</td><td>5.0 mg/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#sec2.4" rel="noreferrer" target="_blank">sec2.4#7</a></td></tr>
+<tr><td>catalyst</td><td>—</td><td>unresolved</td><td>sec2.4 lists multiple doses. The phrase aqueous MB dye (1 g/L) in sec3.3.1 does not establish the dose for each row.</td></tr>
+</table></details>
+<details id="row-C.5"><summary>C.5 · bare TiO2 · 0.01112 min–1 · 待核</summary>
+<small>PMC10620881 · 10.1021/acsomega.3c01766 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>Photocatalytic degradation</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#sec3.3.1" rel="noreferrer" target="_blank">sec3.3.1#1</a></td></tr>
+<tr><td>metric</td><td>reaction rate constant</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#tbl2" rel="noreferrer" target="_blank">tbl2@1.2#5</a></td></tr>
+<tr><td>units</td><td>min–1</td><td>h-1</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#tbl2" rel="noreferrer" target="_blank">tbl2@1.2#6</a></td></tr>
+<tr><td>material</td><td>bare TiO2</td><td>TiO2</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#tbl2" rel="noreferrer" target="_blank">tbl2@5.1#10</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#sec2.4" rel="noreferrer" target="_blank">sec2.4#2</a></td></tr>
+<tr><td>budget</td><td>60 min</td><td>60 min</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#sec2.4" rel="noreferrer" target="_blank">sec2.4#3</a></td></tr>
+<tr><td>value</td><td>0.01112</td><td>0.66720</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#tbl2" rel="noreferrer" target="_blank">tbl2@5.2#11</a></td></tr>
+<tr><td>light</td><td>400 W halogen lamp (metal halide)</td><td>400 W halogen lamp (metal halide)</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#sec2.4" rel="noreferrer" target="_blank">sec2.4#4</a></td></tr>
+<tr><td>concentration</td><td>5.0 mg/L</td><td>5.0 mg/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10620881/#sec2.4" rel="noreferrer" target="_blank">sec2.4#7</a></td></tr>
+<tr><td>catalyst</td><td>—</td><td>unresolved</td><td>sec2.4 lists multiple doses. The phrase aqueous MB dye (1 g/L) in sec3.3.1 does not establish the dose for each row.</td></tr>
+</table></details>
+<details id="row-D.5"><summary>D.5 · TiO2/Fe3O4 (80/20) · 0.00037 m3/kJ · 待核</summary>
+<small>PMC7182709 · 10.1016/j.dib.2020.105490 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>discoloration of MB</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003#1</a></td></tr>
+<tr><td>metric</td><td>kapp</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@3.5#3</a></td></tr>
+<tr><td>units</td><td>m3/kJ</td><td>m3/kJ</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@3.5#4</a></td></tr>
+<tr><td>material</td><td>TiO2/Fe3O4 (80/20)</td><td>TiO2/Fe3O4 (80/20)</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@5.1#8</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003#2</a></td></tr>
+<tr><td>budget</td><td>100 kJ/m2</td><td>100 kJ/m2</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003#5</a></td></tr>
+<tr><td>value</td><td>0.00037</td><td>0.00037</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@5.5#9</a></td></tr>
+<tr><td>light</td><td>natural solar radiation</td><td>natural solar radiation</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003#6</a></td></tr>
+<tr><td>concentration</td><td>30 ppm</td><td>30 ppm</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@2.3#7</a></td></tr>
+<tr><td>catalyst</td><td>0.1 g/L</td><td>0.1 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@1.2#10</a></td></tr>
+</table></details>
+<details id="row-D.abstract5"><summary>D.abstract5 · TiO2/Fe3O4 (80/20) · 0.00037 min−1 · 待核</summary>
+<small>PMC7182709 · 10.1016/j.dib.2020.105490 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>discoloration</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#11</a></td></tr>
+<tr><td>metric</td><td>kapp</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#14</a></td></tr>
+<tr><td>units</td><td>min−1</td><td>h-1</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#15</a></td></tr>
+<tr><td>material</td><td>TiO2/Fe3O4 (80/20)</td><td>TiO2/Fe3O4 (80/20)</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#13</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#12</a></td></tr>
+<tr><td>budget</td><td>—</td><td>not_reported</td><td>The abstract does not supply the energy budget here.</td></tr>
+<tr><td>value</td><td>0.00037</td><td>0.02220</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#16</a></td></tr>
+<tr><td>light</td><td>solar test at pilot scale</td><td>natural solar radiation</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#18</a></td></tr>
+<tr><td>concentration</td><td>30 ppm</td><td>30 ppm</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#17</a></td></tr>
+<tr><td>catalyst</td><td>0.1 g/L</td><td>0.1 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#19</a></td></tr>
+</table></details>
+<details id="row-D.9"><summary>D.9 · TiO2/Fe3O4 (80/20) · 0.00121 m3/kJ · 待核</summary>
+<small>PMC7182709 · 10.1016/j.dib.2020.105490 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>discoloration of MB</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003#1</a></td></tr>
+<tr><td>metric</td><td>kapp</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@3.5#3</a></td></tr>
+<tr><td>units</td><td>m3/kJ</td><td>m3/kJ</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@3.5#4</a></td></tr>
+<tr><td>material</td><td>TiO2/Fe3O4 (80/20)</td><td>TiO2/Fe3O4 (80/20)</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@9.1#21</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003#2</a></td></tr>
+<tr><td>budget</td><td>100 kJ/m2</td><td>100 kJ/m2</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003#5</a></td></tr>
+<tr><td>value</td><td>0.00121</td><td>0.00121</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@9.5#22</a></td></tr>
+<tr><td>light</td><td>natural solar radiation</td><td>natural solar radiation</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003#6</a></td></tr>
+<tr><td>concentration</td><td>30 ppm</td><td>30 ppm</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@2.3#7</a></td></tr>
+<tr><td>catalyst</td><td>0.3 g/L</td><td>0.3 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#tbl0003" rel="noreferrer" target="_blank">tbl0003@7.2#23</a></td></tr>
+</table></details>
+<details id="row-D.abstract9"><summary>D.abstract9 · TiO2/Fe3O4 (80/20) · 0.00121 min−1 · 待核</summary>
+<small>PMC7182709 · 10.1016/j.dib.2020.105490 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>discoloration</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#24</a></td></tr>
+<tr><td>metric</td><td>kapp</td><td>apparent k</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#27</a></td></tr>
+<tr><td>units</td><td>min−1</td><td>h-1</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#28</a></td></tr>
+<tr><td>material</td><td>TiO2/Fe3O4 (80/20)</td><td>TiO2/Fe3O4 (80/20)</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#26</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#25</a></td></tr>
+<tr><td>budget</td><td>—</td><td>not_reported</td><td>The abstract does not supply the energy budget here.</td></tr>
+<tr><td>value</td><td>0.00121</td><td>0.07260</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#29</a></td></tr>
+<tr><td>light</td><td>solar test at pilot scale</td><td>natural solar radiation</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#31</a></td></tr>
+<tr><td>concentration</td><td>30 ppm</td><td>30 ppm</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#30</a></td></tr>
+<tr><td>catalyst</td><td>0.3 g/L</td><td>0.3 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#32</a></td></tr>
+</table></details>
+<details id="row-E.7"><summary>E.7 · Na-TNTs · 98.5 %</summary>
+<small>PMC9803790 · 10.1016/j.heliyon.2022.e12610 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>Photocatalytic degradation of MB</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#sec2.4" rel="noreferrer" target="_blank">sec2.4#1</a></td></tr>
+<tr><td>metric</td><td>Degradation rate of MB</td><td>reported dye removal</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@1.5#3</a></td></tr>
+<tr><td>units</td><td>%</td><td>%</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@1.5#4</a></td></tr>
+<tr><td>material</td><td>Na-TNTs</td><td>Na-TNTs</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@7.1#6</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2#2</a></td></tr>
+<tr><td>budget</td><td>60 min</td><td>60 min</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@7.5#8</a></td></tr>
+<tr><td>value</td><td>98.5</td><td>98.5</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@7.5#7</a></td></tr>
+<tr><td>light</td><td>8 W germicidal UV bulb</td><td>8 W germicidal UV bulb</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@7.4#9</a></td></tr>
+<tr><td>concentration</td><td>10 mg.L−1</td><td>10 mg/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#sec2.4" rel="noreferrer" target="_blank">sec2.4#5</a></td></tr>
+<tr><td>catalyst</td><td>0.5 g/L</td><td>0.5 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@7.1#10</a></td></tr>
+</table></details>
+<details id="row-E.8"><summary>E.8 · H-TNTs · 95.10 %</summary>
+<small>PMC9803790 · 10.1016/j.heliyon.2022.e12610 · PMC HTML · 2026-12-16</small>
+<table><tr><th>字段</th><th>原值</th><th>核对口径</th><th>定位或待核原因</th></tr>
+<tr><td>task</td><td>Photocatalytic degradation of MB</td><td>MB illumination</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#sec2.4" rel="noreferrer" target="_blank">sec2.4#1</a></td></tr>
+<tr><td>metric</td><td>Degradation rate of MB</td><td>reported dye removal</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@1.5#3</a></td></tr>
+<tr><td>units</td><td>%</td><td>%</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@1.5#4</a></td></tr>
+<tr><td>material</td><td>H-TNTs</td><td>H-TNTs</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@8.1#11</a></td></tr>
+<tr><td>pollutant</td><td>MB</td><td>methylene blue</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2#2</a></td></tr>
+<tr><td>budget</td><td>60 min</td><td>60 min</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@8.5#13</a></td></tr>
+<tr><td>value</td><td>95.10</td><td>95.10</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@8.5#12</a></td></tr>
+<tr><td>light</td><td>8 W germicidal UV bulb</td><td>8 W germicidal UV bulb</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@8.4#14</a></td></tr>
+<tr><td>concentration</td><td>10 mg.L−1</td><td>10 mg/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#sec2.4" rel="noreferrer" target="_blank">sec2.4#5</a></td></tr>
+<tr><td>catalyst</td><td>0.5 g/L</td><td>0.5 g/L</td><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9803790/#tbl2" rel="noreferrer" target="_blank">tbl2@8.1#15</a></td></tr>
+</table></details>
+<h2>正文核对</h2>
+<p id="order">NTM1 &gt; NT · order_conflict · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec11" rel="noreferrer" target="_blank">Sec11#17</a></p>
+<p id="higher">NTM2 &gt; NTM3 &gt; NTM1 &gt; NT &gt; T &gt; MB · matches · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10232478/#Sec11" rel="noreferrer" target="_blank">Sec11#18</a></p>
+<p id="unit-5">0.00037 min−1 · unit_conflict · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#20</a></p>
+<p id="unit-9">0.00121 min−1 · unit_conflict · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7182709/#abs0001" rel="noreferrer" target="_blank">abs0001#33</a></p>
+<h2>同一篇论文内的 15 个组合</h2><p>左值减右值。标为仅复算的行涉及有争议的数据。其余未对齐的行不计算差值。</p>
+<table><tr><th>左项</th><th>右项</th><th>用途</th><th>差值</th></tr>
+<tr><td>A.T</td><td>A.NT</td><td>仅复算</td><td>-0.58080 h-1</td></tr>
+<tr><td>A.T</td><td>A.NTM1</td><td>仅复算</td><td>-0.54180 h-1</td></tr>
+<tr><td>A.T</td><td>A.NTM2</td><td>可比较</td><td>-1.25280 h-1</td></tr>
+<tr><td>A.NT</td><td>A.NTM1</td><td>仅复算</td><td>0.03900 h-1</td></tr>
+<tr><td>A.NT</td><td>A.NTM2</td><td>仅复算</td><td>-0.67200 h-1</td></tr>
+<tr><td>A.NTM1</td><td>A.NTM2</td><td>仅复算</td><td>-0.71100 h-1</td></tr>
+<tr><td>B.TiO2</td><td>B.P/T(1/4)</td><td>分列或待核</td><td>—</td></tr>
+<tr><td>C.2</td><td>C.5</td><td>分列或待核</td><td>—</td></tr>
+<tr><td>D.5</td><td>D.abstract5</td><td>分列或待核</td><td>—</td></tr>
+<tr><td>D.5</td><td>D.9</td><td>分列或待核</td><td>—</td></tr>
+<tr><td>D.5</td><td>D.abstract9</td><td>分列或待核</td><td>—</td></tr>
+<tr><td>D.abstract5</td><td>D.9</td><td>分列或待核</td><td>—</td></tr>
+<tr><td>D.abstract5</td><td>D.abstract9</td><td>分列或待核</td><td>—</td></tr>
+<tr><td>D.9</td><td>D.abstract9</td><td>分列或待核</td><td>—</td></tr>
+<tr><td>E.7</td><td>E.8</td><td>可比较</td><td>3.40 percentage points</td></tr>
+</table>
+<details><summary>所有 91 个组合的比较理由</summary><table><tr><th>左项</th><th>右项</th><th>状态</th><th>原因</th></tr>
+<tr><td>A.T</td><td>A.NT</td><td>review</td><td>conflict:order</td></tr>
+<tr><td>A.T</td><td>A.NTM1</td><td>review</td><td>conflict:order</td></tr>
+<tr><td>A.T</td><td>A.NTM2</td><td>aligned</td><td>所列字段已对齐</td></tr>
+<tr><td>A.T</td><td>B.TiO2</td><td>separate</td><td>different:light / different:concentration / different:catalyst / B.TiO2:budget</td></tr>
+<tr><td>A.T</td><td>B.P/T(1/4)</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / B.P/T(1/4):budget</td></tr>
+<tr><td>A.T</td><td>C.2</td><td>separate</td><td>different:material / different:budget / different:light / different:concentration / C.2:catalyst</td></tr>
+<tr><td>A.T</td><td>C.5</td><td>separate</td><td>different:budget / different:light / different:concentration / C.5:catalyst</td></tr>
+<tr><td>A.T</td><td>D.5</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:unit-5</td></tr>
+<tr><td>A.T</td><td>D.abstract5</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / D.abstract5:budget / conflict:unit-5</td></tr>
+<tr><td>A.T</td><td>D.9</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:unit-9</td></tr>
+<tr><td>A.T</td><td>D.abstract9</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / D.abstract9:budget / conflict:unit-9</td></tr>
+<tr><td>A.T</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration</td></tr>
+<tr><td>A.T</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration</td></tr>
+<tr><td>A.NT</td><td>A.NTM1</td><td>review</td><td>conflict:order</td></tr>
+<tr><td>A.NT</td><td>A.NTM2</td><td>review</td><td>conflict:order</td></tr>
+<tr><td>A.NT</td><td>B.TiO2</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / B.TiO2:budget / conflict:order</td></tr>
+<tr><td>A.NT</td><td>B.P/T(1/4)</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / B.P/T(1/4):budget / conflict:order</td></tr>
+<tr><td>A.NT</td><td>C.2</td><td>separate</td><td>different:material / different:budget / different:light / different:concentration / C.2:catalyst / conflict:order</td></tr>
+<tr><td>A.NT</td><td>C.5</td><td>separate</td><td>different:material / different:budget / different:light / different:concentration / C.5:catalyst / conflict:order</td></tr>
+<tr><td>A.NT</td><td>D.5</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:order / conflict:unit-5</td></tr>
+<tr><td>A.NT</td><td>D.abstract5</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / D.abstract5:budget / conflict:order / conflict:unit-5</td></tr>
+<tr><td>A.NT</td><td>D.9</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:order / conflict:unit-9</td></tr>
+<tr><td>A.NT</td><td>D.abstract9</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / D.abstract9:budget / conflict:order / conflict:unit-9</td></tr>
+<tr><td>A.NT</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration / conflict:order</td></tr>
+<tr><td>A.NT</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration / conflict:order</td></tr>
+<tr><td>A.NTM1</td><td>A.NTM2</td><td>review</td><td>conflict:order</td></tr>
+<tr><td>A.NTM1</td><td>B.TiO2</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / B.TiO2:budget / conflict:order</td></tr>
+<tr><td>A.NTM1</td><td>B.P/T(1/4)</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / B.P/T(1/4):budget / conflict:order</td></tr>
+<tr><td>A.NTM1</td><td>C.2</td><td>separate</td><td>different:material / different:budget / different:light / different:concentration / C.2:catalyst / conflict:order</td></tr>
+<tr><td>A.NTM1</td><td>C.5</td><td>separate</td><td>different:material / different:budget / different:light / different:concentration / C.5:catalyst / conflict:order</td></tr>
+<tr><td>A.NTM1</td><td>D.5</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:order / conflict:unit-5</td></tr>
+<tr><td>A.NTM1</td><td>D.abstract5</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / D.abstract5:budget / conflict:order / conflict:unit-5</td></tr>
+<tr><td>A.NTM1</td><td>D.9</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:order / conflict:unit-9</td></tr>
+<tr><td>A.NTM1</td><td>D.abstract9</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / D.abstract9:budget / conflict:order / conflict:unit-9</td></tr>
+<tr><td>A.NTM1</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration / conflict:order</td></tr>
+<tr><td>A.NTM1</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration / conflict:order</td></tr>
+<tr><td>A.NTM2</td><td>B.TiO2</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / B.TiO2:budget</td></tr>
+<tr><td>A.NTM2</td><td>B.P/T(1/4)</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / B.P/T(1/4):budget</td></tr>
+<tr><td>A.NTM2</td><td>C.2</td><td>separate</td><td>different:material / different:budget / different:light / different:concentration / C.2:catalyst</td></tr>
+<tr><td>A.NTM2</td><td>C.5</td><td>separate</td><td>different:material / different:budget / different:light / different:concentration / C.5:catalyst</td></tr>
+<tr><td>A.NTM2</td><td>D.5</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:unit-5</td></tr>
+<tr><td>A.NTM2</td><td>D.abstract5</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / D.abstract5:budget / conflict:unit-5</td></tr>
+<tr><td>A.NTM2</td><td>D.9</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:unit-9</td></tr>
+<tr><td>A.NTM2</td><td>D.abstract9</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / D.abstract9:budget / conflict:unit-9</td></tr>
+<tr><td>A.NTM2</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration</td></tr>
+<tr><td>A.NTM2</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration</td></tr>
+<tr><td>B.TiO2</td><td>B.P/T(1/4)</td><td>review</td><td>B.TiO2:budget / B.P/T(1/4):budget</td></tr>
+<tr><td>B.TiO2</td><td>C.2</td><td>separate</td><td>different:material / different:light / different:concentration / B.TiO2:budget / C.2:catalyst</td></tr>
+<tr><td>B.TiO2</td><td>C.5</td><td>separate</td><td>different:light / different:concentration / B.TiO2:budget / C.5:catalyst</td></tr>
+<tr><td>B.TiO2</td><td>D.5</td><td>separate</td><td>different:units / different:material / different:light / different:concentration / different:catalyst / B.TiO2:budget / conflict:unit-5</td></tr>
+<tr><td>B.TiO2</td><td>D.abstract5</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / B.TiO2:budget / D.abstract5:budget / conflict:unit-5</td></tr>
+<tr><td>B.TiO2</td><td>D.9</td><td>separate</td><td>different:units / different:material / different:light / different:concentration / different:catalyst / B.TiO2:budget / conflict:unit-9</td></tr>
+<tr><td>B.TiO2</td><td>D.abstract9</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / B.TiO2:budget / D.abstract9:budget / conflict:unit-9</td></tr>
+<tr><td>B.TiO2</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / different:catalyst / B.TiO2:budget</td></tr>
+<tr><td>B.TiO2</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / different:catalyst / B.TiO2:budget</td></tr>
+<tr><td>B.P/T(1/4)</td><td>C.2</td><td>separate</td><td>different:material / different:light / different:concentration / B.P/T(1/4):budget / C.2:catalyst</td></tr>
+<tr><td>B.P/T(1/4)</td><td>C.5</td><td>separate</td><td>different:material / different:light / different:concentration / B.P/T(1/4):budget / C.5:catalyst</td></tr>
+<tr><td>B.P/T(1/4)</td><td>D.5</td><td>separate</td><td>different:units / different:material / different:light / different:concentration / different:catalyst / B.P/T(1/4):budget / conflict:unit-5</td></tr>
+<tr><td>B.P/T(1/4)</td><td>D.abstract5</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / B.P/T(1/4):budget / D.abstract5:budget / conflict:unit-5</td></tr>
+<tr><td>B.P/T(1/4)</td><td>D.9</td><td>separate</td><td>different:units / different:material / different:light / different:concentration / different:catalyst / B.P/T(1/4):budget / conflict:unit-9</td></tr>
+<tr><td>B.P/T(1/4)</td><td>D.abstract9</td><td>separate</td><td>different:material / different:light / different:concentration / different:catalyst / B.P/T(1/4):budget / D.abstract9:budget / conflict:unit-9</td></tr>
+<tr><td>B.P/T(1/4)</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / different:catalyst / B.P/T(1/4):budget</td></tr>
+<tr><td>B.P/T(1/4)</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / different:catalyst / B.P/T(1/4):budget</td></tr>
+<tr><td>C.2</td><td>C.5</td><td>review</td><td>C.2:catalyst / C.5:catalyst</td></tr>
+<tr><td>C.2</td><td>D.5</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / C.2:catalyst / conflict:unit-5</td></tr>
+<tr><td>C.2</td><td>D.abstract5</td><td>separate</td><td>different:material / different:light / different:concentration / C.2:catalyst / D.abstract5:budget / conflict:unit-5</td></tr>
+<tr><td>C.2</td><td>D.9</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / C.2:catalyst / conflict:unit-9</td></tr>
+<tr><td>C.2</td><td>D.abstract9</td><td>separate</td><td>different:material / different:light / different:concentration / C.2:catalyst / D.abstract9:budget / conflict:unit-9</td></tr>
+<tr><td>C.2</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / C.2:catalyst</td></tr>
+<tr><td>C.2</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / C.2:catalyst</td></tr>
+<tr><td>C.5</td><td>D.5</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / C.5:catalyst / conflict:unit-5</td></tr>
+<tr><td>C.5</td><td>D.abstract5</td><td>separate</td><td>different:material / different:light / different:concentration / C.5:catalyst / D.abstract5:budget / conflict:unit-5</td></tr>
+<tr><td>C.5</td><td>D.9</td><td>separate</td><td>different:units / different:material / different:budget / different:light / different:concentration / C.5:catalyst / conflict:unit-9</td></tr>
+<tr><td>C.5</td><td>D.abstract9</td><td>separate</td><td>different:material / different:light / different:concentration / C.5:catalyst / D.abstract9:budget / conflict:unit-9</td></tr>
+<tr><td>C.5</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / C.5:catalyst</td></tr>
+<tr><td>C.5</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / C.5:catalyst</td></tr>
+<tr><td>D.5</td><td>D.abstract5</td><td>separate</td><td>different:units / D.abstract5:budget / conflict:unit-5</td></tr>
+<tr><td>D.5</td><td>D.9</td><td>separate</td><td>different:catalyst / conflict:unit-5 / conflict:unit-9</td></tr>
+<tr><td>D.5</td><td>D.abstract9</td><td>separate</td><td>different:units / different:catalyst / D.abstract9:budget / conflict:unit-5 / conflict:unit-9</td></tr>
+<tr><td>D.5</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:unit-5</td></tr>
+<tr><td>D.5</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:unit-5</td></tr>
+<tr><td>D.abstract5</td><td>D.9</td><td>separate</td><td>different:units / different:catalyst / D.abstract5:budget / conflict:unit-5 / conflict:unit-9</td></tr>
+<tr><td>D.abstract5</td><td>D.abstract9</td><td>separate</td><td>different:catalyst / D.abstract5:budget / D.abstract9:budget / conflict:unit-5 / conflict:unit-9</td></tr>
+<tr><td>D.abstract5</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / different:catalyst / D.abstract5:budget / conflict:unit-5</td></tr>
+<tr><td>D.abstract5</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / different:catalyst / D.abstract5:budget / conflict:unit-5</td></tr>
+<tr><td>D.9</td><td>D.abstract9</td><td>separate</td><td>different:units / D.abstract9:budget / conflict:unit-9</td></tr>
+<tr><td>D.9</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:unit-9</td></tr>
+<tr><td>D.9</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:budget / different:light / different:concentration / different:catalyst / conflict:unit-9</td></tr>
+<tr><td>D.abstract9</td><td>E.7</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / different:catalyst / D.abstract9:budget / conflict:unit-9</td></tr>
+<tr><td>D.abstract9</td><td>E.8</td><td>separate</td><td>different:metric / different:units / different:material / different:light / different:concentration / different:catalyst / D.abstract9:budget / conflict:unit-9</td></tr>
+<tr><td>E.7</td><td>E.8</td><td>aligned</td><td>所列字段已对齐</td></tr>
+</table></details><small>数据源与复算路径见 README。每个参数的标准名称由示例整理者标注，位置可回查。结果仅覆盖选定行和字段。</small></html>

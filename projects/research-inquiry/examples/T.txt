@@ -1,0 +1,3 @@
+Measurements of the Hubble Constant: Tensions in Perspective
+No statistically significant difference
+Ho = 69.8 $\pm$ 0.6 (stat) $\pm$ 1.6 (sys) km/s/Mpc

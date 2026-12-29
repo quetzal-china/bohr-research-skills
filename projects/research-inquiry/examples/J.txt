@@ -1,0 +1,3 @@
+JWST Observations Reject Unrecognized Crowding of Cepheid Photometry as an Explanation for the Hubble Tension at 8 sigma Confidence
+unrecognized crowding of Cepheid photometry from HST that grows with distance
+a formal difference of -0.01+/-0.03 mag

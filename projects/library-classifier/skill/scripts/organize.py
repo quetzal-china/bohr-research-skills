@@ -1,4 +1,4 @@
-"""Evidence-backed inventory, organization and recovery for research files."""
+"""Evidence-backed inventory, organization, contract audit and recovery for research files."""
 from __future__ import annotations
 
 import argparse
@@ -12,6 +12,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import unicodedata
 
@@ -75,11 +76,23 @@ def safe_part(value, limit=70):
 
 def pdf_state(path):
     with path.open("rb") as file:
-        if b"%PDF-" not in file.read(1024):
+        head = file.read(4096)
+        if b"%PDF-" not in head[:1024]:
             return "invalid_pdf_signature"
     executable = shutil.which("pdftotext")
     if not executable:
-        return "pdf_text_probe_unavailable"
+        try:
+            try:
+                import pymupdf as fitz  # type: ignore
+            except ImportError:
+                import fitz  # type: ignore
+            with fitz.open(str(path)) as doc:
+                if doc.is_encrypted:
+                    return "pdf_encrypted_or_restricted"
+                text = doc[0].get_text("text") if len(doc) else ""
+                return "pdf_first_page_text_present" if text.strip() else "pdf_first_page_no_text"
+        except Exception:
+            return "pdf_text_probe_unavailable"
     try:
         result = subprocess.run(
             [executable, "-f", "1", "-l", "1", "-enc", "UTF-8", str(path), "-"],
@@ -339,7 +352,7 @@ def write_json(path, data):
     with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as file:
         temporary = Path(file.name)
         try:
-            json.dump(data, file, ensure_ascii=False, indent=2)
+            json.dump(data, file, ensure_ascii=False, indent=2, allow_nan=False)
             file.write("\n")
             file.close()
             temporary.replace(path)
@@ -457,7 +470,17 @@ def rollback(output):
     return results
 
 
-def main():
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "inspect":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import inspect_library
+        return inspect_library.main(argv[1:])
+    if argv and argv[0] == "audit-output":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import audit_output
+        return audit_output.main(argv[1:])
+
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
     for action in ("plan", "apply"):
@@ -467,7 +490,7 @@ def main():
         command.add_argument("--metadata", type=Path)
         command.add_argument("--hierarchy", default="project,kind,year")
     actions.add_parser("rollback").add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if args.action == "rollback":
             results = rollback(args.output)

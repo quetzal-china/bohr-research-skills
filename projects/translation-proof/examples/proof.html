@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hans"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>原文里的 4 在哪里？ · 双语译稿复查</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1120px;margin:auto;padding:clamp(16px,5vw,70px);background:#f8f7f3;color:#17363b;font:16px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+header,nav{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #8c9b99;padding-bottom:14px}
+header{font:600 14px/1.7 monospace;color:#355d5f}h1{font:600 clamp(32px,4vw,50px)/1.4 "Songti SC",serif;margin-bottom:0}
+article{display:grid;grid-template-columns:1fr 1fr;gap:3%;padding:10px 0}
+select{font-size:16px;max-width:100%;padding:.45em .75em;border:1px solid #41716b;border-radius:3px;background:white;color:inherit}
+label,small{font-size:.91rem;display:block;color:#415865}
+input{accent-color:#006952;transform:scale(1.35);margin-right:.6rem}
+h2{font:600 16px system-ui;margin:12px 0}article p{margin:.25em 0;font-size:1.14em}
+#verdict{color:#84330b;font-weight:600}aside{padding:.9em 1.2em;background:#e5efeb;margin:15px 0}
+aside p{margin:.3em 0}summary{cursor:pointer}
+footer{border-top:1px solid #9aa9a6;padding-top:1em;margin-top:2em;font-size:.85em}
+#page{margin-top:.75rem}a{color:#175555}
+@media(max-width:740px){article{display:block}nav{display:block}label{margin-bottom:.6em}select{width:100%}}
+</style>
+<header><span>RESEARCH TRANSLATION · 01</span><span>PLOS ONE / 2015</span></header>
+<h1>原文里的 4 在哪里？</h1>
+<p>原 PDF 第 3 页里，4 比 10 的基线上移了 4.42 pt。平铺提取会把一万写成一百零四。下面用 ^{…} 标明上标，用 _{…} 标明下标。</p>
+<nav><label>校对案例<br><select id="which"></select></label><label><input id="change" type="checkbox" checked>显示刻意改动的译文</label></nav>
+<small id="page"></small>
+<article><section><h2>原文</h2><p id="en" lang="en"></p></section><section><h2 id="state">译文</h2><p id="zh"></p></section></article>
+<aside aria-live="polite"><p id="verdict"></p><p id="cue"></p><p id="note"></p></aside>
+<details><summary>回到正确译文</summary><p id="answer"></p></details>
+<p>共 6 条真实短引。12 处改动均为校验用的自编反例，每次只改一个位置。数字多重集核对提示 2 处，逐句检查提示 10 处。最后两个案例不触发自动提醒，需回读原句。样例结果不能推算真实翻译质量。</p>
+<footer><p id="credit"></p><a href="https://doi.org/10.1371/journal.pone.0127390" rel="noreferrer">打开原文</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">许可</a></footer>
+<script>
+const data={"document": "Šubelj L, Bajec M, Mileva Boshkoska B, Kastrin A, Levnajić Z (2015). Quantifying the Consistency of Scientific Databases. PLOS ONE 10(5), e0127390. https://doi.org/10.1371/journal.pone.0127390 · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · 节选，保留上下标的纯文本转写，中文译文与译注为本示例所作。", "segments": [{"id": "Results.2.1", "locator": ".//sec[@id='sec002']/p[2] · sentence 1", "source": "In Table 1 we summarize the basic properties of the 18 examined networks.", "fixed": []}, {"id": "Results.2.2", "locator": ".//sec[@id='sec002']/p[2] · sentence 2", "source": "Numbers of nodes and links vary greatly, but are always larger than 10^{4}.", "fixed": ["10^{4}"]}, {"id": "Results.6.2", "locator": ".//sec[@id='sec002']/p[6] · sentence 2", "source": "We begin by realizing that network measures are not all independent [32, 33], neither are the “true” values for any of them known.", "fixed": []}, {"id": "Fig4.2", "locator": ".//fig[@id='pone.0127390.g004']/caption/p[1] · sentence 2", "source": "Critical difference (CD) indicates what range of ranking differences is not statistically significant.", "fixed": ["CD"]}, {"id": "Discussion.2.1", "locator": ".//sec[@id='sec003']/p[2] · sentence 1", "source": "One could argue that bibliometric networks are not the only framework for studying the consistency among scientific databases.", "fixed": []}, {"id": "Methods.13.4", "locator": ".//sec[@id='sec004']/p[13] · sentence 4", "source": "The network diameter is defined as the minimal number of hops δ for which H(δ) = 1, while the effective diameter δ_{90} is the number of hops at which 90% of such pairs of nodes are reachable [50], H(δ_{90}) = 0.9.", "fixed": ["H(δ) = 1", "H(δ_{90}) = 0.9"]}], "zh": [{"id": "Results.2.1", "zh": "表 1 汇总了所考察的 18 个网络的基本性质。", "note": "将表号置于主语位置，保留考察范围。"}, {"id": "Results.2.2", "zh": "各网络的节点数和边数相差很大，但均大于 10^{4}。", "note": "计数对象有两个。原文为严格大于，4 是指数。"}, {"id": "Results.6.2", "zh": "首先要注意，各项网络指标并非都相互独立 [32, 33]，而且没有哪项指标的“真值”是已知的。", "note": "前半句否定全称，后半句说各项真值都未知，二者不能互换。"}, {"id": "Fig4.2", "zh": "临界差异（CD）表明，排名差距落在哪个范围内时不具有统计显著性。", "note": "保留图 4 中的缩写。未达显著性不能推出完全相同。"}, {"id": "Discussion.2.1", "zh": "或许有人会提出，研究各科学数据库之间的一致性，文献计量网络并非唯一框架。", "note": "作者引入一种可能的意见，未断言所有其他方法均可替代它。"}, {"id": "Methods.13.4", "zh": "网络直径定义为使 H(δ) = 1 的最小跳数 δ，而有效直径 δ_{90} 是使 90% 的此类节点对可达的跳数 [50]，即 H(δ_{90}) = 0.9。", "note": "“此类”承接上一句的可互达节点对。公式与两种直径一一对应。"}], "trials": [{"name": "flattened exponent", "segment": "Results.2.2", "replaced": "10^{4}", "replacement": "104", "numeric_bag": true, "flags": [{"check": "number_unit", "missing": ["10", "4"], "additional": ["104"]}, {"check": "script", "missing": ["^{4}"], "additional": []}, {"check": "literal", "expected": "10^{4}"}]}, {"name": "weakened strict inequality", "segment": "Results.2.2", "replaced": "大于", "replacement": "不小于", "numeric_bag": false, "flags": [{"check": "scope_review", "cue": "strict_greater", "evidence": "larger than"}]}, {"name": "quantifier shift", "segment": "Results.6.2", "replaced": "并非都相互独立", "replacement": "都不相互独立", "numeric_bag": false, "flags": [{"check": "scope_review", "cue": "not_all", "evidence": "not all"}]}, {"name": "citation order", "segment": "Results.6.2", "replaced": "[32, 33]", "replacement": "[33, 32]", "numeric_bag": false, "flags": [{"check": "citation", "missing": ["[32,33]"], "additional": ["[33,32]"]}]}, {"name": "lost negation", "segment": "Fig4.2", "replaced": "不具有统计显著性", "replacement": "具有统计显著性", "numeric_bag": false, "flags": [{"check": "scope_review", "cue": "not_significant", "evidence": "not statistically significant"}, {"check": "polarity_review"}]}, {"name": "stronger assertion", "segment": "Discussion.2.1", "replaced": "或许有人会提出", "replacement": "研究已经证明", "numeric_bag": false, "flags": [{"check": "scope_review", "cue": "hedging", "evidence": "could"}]}, {"name": "term drift", "segment": "Methods.13.4", "replaced": "有效直径", "replacement": "平均直径", "numeric_bag": false, "flags": [{"check": "term", "source": "effective diameter", "expected": ["有效直径"]}]}, {"name": "formula decimal", "segment": "Methods.13.4", "replaced": "H(δ_{90}) = 0.9", "replacement": "H(δ_{90}) = 0.09", "numeric_bag": true, "flags": [{"check": "number_unit", "missing": ["0.9"], "additional": ["0.09"]}, {"check": "literal", "expected": "H(δ_{90}) = 0.9"}]}, {"name": "formula operator", "segment": "Methods.13.4", "replaced": "H(δ) = 1", "replacement": "H(δ) ≤ 1", "numeric_bag": false, "flags": [{"check": "bound_review", "missing": [], "additional": ["≤1"]}, {"check": "literal", "expected": "H(δ) = 1"}]}, {"name": "minimum to maximum", "segment": "Methods.13.4", "replaced": "最小跳数", "replacement": "最大跳数", "numeric_bag": false, "flags": [{"check": "scope_review", "cue": "minimum", "evidence": "minimal"}]}, {"name": "unsupported concept substitution", "segment": "Results.6.2", "replaced": "真值", "replacement": "样本值", "numeric_bag": false, "flags": []}, {"name": "wrong comparison scope", "segment": "Discussion.2.1", "replaced": "各科学数据库之间", "replacement": "同一数据库内部", "numeric_bag": false, "flags": []}]};
+const el=id=>document.getElementById(id);
+const names=['指数落到基线','严格不等式','部分否定','引用次序','统计显著性','可能变为断言','术语漂移','小数点错位','等号被改写','极值方向','真值与样本值','数据库比较范围'];
+const pages=[3,3,6,8,9,12];
+el('credit').textContent=data.document;
+for (let i=0;i<names.length;i++)el('which').add(new Option((i+1)+' · '+names[i],i));
+function draw(){
+ const i=Number(el('which').value), e=data.trials[i], j=data.segments.findIndex(r=>r.id===e.segment);
+ const s=data.segments[j], t=data.zh.find(r=>r.id===e.segment), changed=el('change').checked;
+ el('page').textContent='PDF 第 '+pages[j]+' 页 · '+s.locator;
+ el('state').textContent=changed?'改动后译文':'对照译文';
+ el('en').textContent=s.source;
+ el('zh').textContent=changed?t.zh.replace(e.replaced,e.replacement):t.zh;
+ el('answer').textContent=t.zh;
+ el('verdict').textContent=changed?(e.flags.length?'逐句核对已提示 · '+e.flags.map(f=>f.check).join(' / '):'逐句核对漏报，请看下方差异'):'当前显示对照译文';
+ el('cue').textContent=changed?('数字多重集'+(e.numeric_bag?'也有差异':'未见差异')+'。本次改动为「'+e.replaced+'」改为「'+e.replacement+'」。'):'对照译文无自动提示，仍需语义审核。';
+ el('note').textContent='译注　'+t.note;
+}
+document.addEventListener('change',draw);draw()
+</script></html>

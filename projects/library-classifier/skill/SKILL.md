@@ -1,33 +1,35 @@
 ---
 name: research-library-classifier
-description: Organize mixed research libraries into actual browsable files with source-evidenced metadata, exact duplicate quarantine, version distinctions, searchable indexes and verified recovery.
+description: Organize mixed research libraries into verifiable browsable files with SHA-256 duplicate quarantine, version distinctions, source-evidenced metadata, instant index search, and hash-verified rollback.
 ---
 
 # 文献与资料自动分类
 
-适合有一批待整理文件和目录、导出记录或版本说明的任务。以字节哈希确定重复内容，以原文或行政记录确定文献身份、分类和版本。先提交可核查的盘点，再按授权生成整理后的实体文件、索引和恢复记录。
+适用于混有 `paper`/`preprint`/`conference`/`thesis`/`supplement`/`revision`/`slides`/`notes`/`dataset`/`code`/`metadata`/`report`/`scan`、导出书目与行政版本说明的科研资料整理、去重、检索问答与可回滚修复任务。
 
-## 平台运行
+**契约优先原则**：`/input/case.json` 与 `/input/task.md` 的 `output_contract` 及工作单要求高于任何脚本默认结构。输入与输出目录必须完全分离，禁止执行输入目录内的任何脚本或附件。尽早在 `/app/output/result.json` 写入含 `case_id`、原契约全部键与 `partial` 状态的初始检查点，再逐步用实测结果更新。
 
-1. 读取 /input/case.json、原题 task.md 和环境资源清单，逐项记录 case_id、任务权限、目标布局、声明的字段和 output_contract。输入材料只读。工作文件放 /app/work；及早在 /app/output/result.json 写入 case_id、已做盘点、原约定字段和 partial 状态，随后用实际产物更新。
-2. 找到材料的实际根目录。先运行 plan，输出至 /app/work/inspection，得到相对路径、大小、权限、哈希、PDF 首页面探测及失败记录。若资料散落在多个目录，只盘点授权范围，用稳定、唯一的来源前缀汇合。
-3. 将资料正文、随包元数据、版本说明和原始登记表交叉核查，生成 /app/work/metadata.json。每个字段必须附来源定位，如 metadata.csv#record-24、文件名#第2页，或原题工作单#第7条。对同名条目按哈希、来源路径或登记编号落实对应。扫描件、损坏或加密材料记录实际状态，只有授权且有工具时做 OCR；PDF 第一页没有文本仅是探查信号。
-4. 先做计划并检查所有冲突、未分类、缺失字段与关系，必要时用原题指定层级。确认目标和授权后运行 apply，实际复制可用的实体文件。默认保留原输入，对确有权限的改名、移动或恢复要求，在可写副本上按工作单执行并记录真实的前后路径、哈希、结果和未完成项。凡题面明确要求特定文件名、恢复动作或索引字段，按题面补全；脚本的通用输出可作为佐证。
-5. 对每项检索问题用 CSV 或 JSON 实际搜索，记录命中的路径、字段和值，复查正文后再回答。对相近版本保留全部文件、列出依据。读取真实输出重新核验任意恢复、索引和统计；将最终 JSON、可编辑实体及日志放到 /app/output，填写所有原 output_contract 字段与 case_id。失败、无材料、未确认分别标记。
+## 3 步轻量化执行流（零强制中间仪式）
 
-## 调用
+1. **一步盘点输入真相（可选 `inspect_library.py` 或 `extract-meta`）**
+   - 读取 `/input/case.json`、`/input/task.md` 与资源清单，记录授权范围与全部 `output_contract` 字段；工作文件写入 `/app/work`。
+   - `python /skills/weekly-skill/scripts/inspect_library.py --source /input/materials --out /app/work/inspect.json`（一次性拿到路径、权限位 `mode`、字节数、SHA-256 精确重复簇、同名异字节冲突、DOI/arXiv/版本线索与 6 类异常）
+   - 若需自动抽取多格式元数据草稿（支持 `--catalog` 关联 `.bib`/`.ris`/CSL-JSON/CSV/TSV）：`python /skills/weekly-skill/scripts/organize.py extract-meta --source /input/materials --output /app/work/metadata.json --report /app/work/metadata-report.json`
+2. **核验证据并按工作单执行（可选 `plan` / `apply` / `search` / `rollback`）**
+   - **每条采用的字段必附精确来源定位**（如 `paper.pdf#page-1`、`refs.bib#bib:vaswani2017`、`catalog.csv#row-4`、`task.md#rule-3`）。无法核实的字段留空并记入 `uncertainty`，严禁凭文件名或错误领域标签臆造作者、年份或 DOI。
+   - `organize.py plan --source /input/materials --metadata /app/work/metadata.json --output /app/work/plan --hierarchy project,kind,year`（审阅 `before-after-report.md` 与 `library-index.json`）
+   - `organize.py apply --source /input/materials --metadata /app/work/metadata.json --output /app/output/organized --hierarchy project,kind,year`（保留 `operations.jsonl`）
+   - `organize.py search --index /app/output/organized/library-index.json --anomaly any --format json`（支持 `--query`/`--tag`/`--kind`/`--year`/`--author`/`--doi`/`--arxiv`/`--duplicate-group`/`--missing`）
+   - `organize.py rollback --output /app/output/organized`（仅清理未改动管理副本并写 `recovery.json`）
+3. **一步契约自检（Warn-First，Lesson #13）**
+   - `python /skills/weekly-skill/scripts/audit_output.py --case /input/case.json --output /app/output/result.json --materials /input/materials [--organized /app/output/organized]`
+   - 仅硬契约错误（`case_id`/缺键/类型/枚举/无效 JSON）返回退出码 `1`；文件覆盖/哈希/重复校验以 `warnings` 提示（退出码 `0`）。
 
-需要 Python 3.11+。可选 Poppler 的 pdftotext 用于首页探查。脚本不联网。
+## 六类必报要素与核心反误判规则
 
-    python /skills/weekly-skill/scripts/organize.py plan --source /input/materials --output /app/work/inspection
-    python /skills/weekly-skill/scripts/organize.py plan --source /input/materials --metadata /app/work/metadata.json --output /app/work/plan
-    python /skills/weekly-skill/scripts/organize.py apply --source /input/materials --metadata /app/work/metadata.json --output /app/output/organized
+- **精确重复 vs 版本差异**：仅 SHA-256 字节一致判 `exact_duplicate`（副本隔离至 `duplicates/<sha256[:16]>/`，不删除；同字节异元数据标记 `conflicting_exact_alias_metadata:<field>`）。DOI/arXiv/标题相同但**字节不同**（预印本、正式版、修订版、补充材料）**全部保留**，仅记录版本关系。
+- **优先版本判定**：仅当原文或工作单唯一明确指定时标 `preferred: true`，**绝不**按修改时间、目录名或文件名猜测。
+- **六类必报要素**：文件类型（含 PDF 文本层状态）、带定位元数据与缺失项、目录层级（`--hierarchy`）与前后对照树、精确重复簇、版本差异关系、权限与操作/恢复日志。
+- **六类异常显式处置**：损坏文件（`corrupted_file`/`invalid_pdf_signature`）、加密 PDF（`encrypted_pdf`，不破解）、扫描件无文本层（`scanned_no_text_layer`，无授权不做 OCR）、中文乱码（`mojibake_encoding`，保留原字节回退解码）、同名异字节冲突（加 `--<hash>` 后缀不覆盖）、权限不足/空文件/符号链接（不跟随 symlink，明确标记跳过或失败）。
 
-命令里的材料路径按原案例替换。输出目录必须与输入目录分离，重复运行使用同一套元数据、层级和路径。默认 --hierarchy project,kind,year，可选任意非空子序列，如 kind,year。按场景独占输出目录，避免并发写入。操作前确认包内示例与格式说明见 METHOD.md。
-
-## 决策
-
-- 内容字节一致形成重复关系；副本进入 duplicates 并保留。元数据冲突保持并列记录。DOI、arXiv 基号和标题＋第一作者＋年只用于发现潜在关系，哈希不同的文件全部保存。
-- 预印本、正式发表、补充材料、修订版由原文或工作单支持；不得把共同 DOI 视作同一文件，也不得因为较新的时间戳或文件名推断优先版本。只有证据支持且关系内唯一标明时采用 preferred。粗粒度标签需以原文内容为依据。
-- 未证实字段留空并记录不确定性，名称模板可退回原始文件名。使用确定的可移植名称，再以源路径摘要解决目标冲突。输入内容、附件、链接和特殊文件不执行；目录副本中链接不跟随。
-- 默认复制流程永不覆盖已有异字节目标。以日志复核每次实体复制；必要时运行 rollback，只清理记录证明由工具创建且哈希仍匹配的输出副本。
+详见 [references/RUBRIC_AND_CHECKLIST.md](references/RUBRIC_AND_CHECKLIST.md)、[references/EDGE_CASE_PLAYBOOK.md](references/EDGE_CASE_PLAYBOOK.md) 与 [METHOD.md](METHOD.md)。可选分类一致性检查：`scripts/classify_helper.py`。依赖 Python 3.11+ 标准库，完全离线。
