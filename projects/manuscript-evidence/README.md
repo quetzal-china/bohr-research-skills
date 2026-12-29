@@ -1,10 +1,10 @@
 # 学术稿件的事实与口径复核
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib-0EA5E9?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+ Stdlib">
-  <img src="https://img.shields.io/badge/Offline%20Tests-24%20passed-10B981?style=flat-square" alt="24 passed">
-  <img src="https://img.shields.io/badge/Pack%20Check-PASS%20(12%20files)-22C55E?style=flat-square" alt="Pack Check PASS">
-  <img src="https://img.shields.io/badge/Interactive-Offline%20HTML%20Viewer-8B5CF6?style=flat-square" alt="Offline HTML Viewer">
+  <img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib-55524C?style=flat-square&labelColor=141413" alt="Python 3.10+ Stdlib">
+  <img src="https://img.shields.io/badge/Offline%20Tests-24%20passed-2B5E4E?style=flat-square&labelColor=141413" alt="24 passed">
+  <img src="https://img.shields.io/badge/Pack%20Check-PASS%20(12%20files)-2B5E4E?style=flat-square&labelColor=141413" alt="Pack Check PASS">
+  <img src="https://img.shields.io/badge/Interactive-Offline%20HTML%20Viewer-C85D3E?style=flat-square&labelColor=141413" alt="Offline HTML Viewer">
 </p>
 
 > [!TIP]

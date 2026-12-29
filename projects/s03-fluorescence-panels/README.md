@@ -1,10 +1,10 @@
 # S03 · Fluorescence Microscopy Panels and Scale Bars (`s03-fluorescence-panels`)
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-0EA5E9?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/Offline%20Tests-7%20passed-10B981?style=flat-square" alt="7 passed">
-  <img src="https://img.shields.io/badge/Pack%20Check-PASS-22C55E?style=flat-square" alt="Pack Check PASS">
-  <img src="https://img.shields.io/badge/Palette-Colorblind--Safe%20Merge-8B5CF6?style=flat-square" alt="Colorblind-Safe Merge">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-55524C?style=flat-square&labelColor=141413" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/Offline%20Tests-7%20passed-2B5E4E?style=flat-square&labelColor=141413" alt="7 passed">
+  <img src="https://img.shields.io/badge/Pack%20Check-PASS-2B5E4E?style=flat-square&labelColor=141413" alt="Pack Check PASS">
+  <img src="https://img.shields.io/badge/Palette-Colorblind--Safe%20Merge-C85D3E?style=flat-square&labelColor=141413" alt="Colorblind-Safe Merge">
 </p>
 
 > [!TIP]

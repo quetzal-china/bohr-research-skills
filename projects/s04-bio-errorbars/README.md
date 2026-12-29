@@ -1,10 +1,10 @@
 # S04 · 生物学样本量与误差线规范出图 (`s04-bio-errorbars`)
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Python-3.9%2B-0EA5E9?style=flat-square&logo=python&logoColor=white" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/Offline%20Tests-13%20passed-10B981?style=flat-square" alt="13 passed">
-  <img src="https://img.shields.io/badge/Pack%20Check-PASS-22C55E?style=flat-square" alt="Pack Check PASS">
-  <img src="https://img.shields.io/badge/Standard-Nature%20%2F%20Cell%20STAR-6366F1?style=flat-square" alt="Nature / Cell STAR">
+  <img src="https://img.shields.io/badge/Python-3.9%2B-55524C?style=flat-square&labelColor=141413" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/Offline%20Tests-13%20passed-2B5E4E?style=flat-square&labelColor=141413" alt="13 passed">
+  <img src="https://img.shields.io/badge/Pack%20Check-PASS-2B5E4E?style=flat-square&labelColor=141413" alt="Pack Check PASS">
+  <img src="https://img.shields.io/badge/Standard-Nature%20%2F%20Cell%20STAR-C85D3E?style=flat-square&labelColor=141413" alt="Nature / Cell STAR">
 </p>
 
 > [!TIP]

@@ -3,18 +3,32 @@
 </p>
 
 <p align="center">
-  <a href="#complete-44-project-catalog"><img src="https://img.shields.io/badge/Projects-44%20Skill%20Suites-0EA5E9?style=for-the-badge" alt="44 Projects"></a>
-  <a href="#complete-44-project-catalog"><img src="https://img.shields.io/badge/Scientific%20Tracks-10%20Domains-10B981?style=for-the-badge" alt="10 Scientific Tracks"></a>
-  <a href="#quickstart--verification"><img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib--First-3B82F6?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+ Stdlib-First"></a>
-  <a href="#flagship-highlights"><img src="https://img.shields.io/badge/Flagship%20Tests-274%20Passed%20Offline-22C55E?style=for-the-badge" alt="274 Flagship Tests Passed"></a>
-  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Audit%20Policy-Warn--First%20%26%20Pack--Checked-F59E0B?style=for-the-badge" alt="Warn-First Policy"></a>
-  <a href="https://quetzal-china.github.io/bohr-research-skills/"><img src="https://img.shields.io/badge/Live%20Workbench-GitHub%20Pages-6366F1?style=for-the-badge" alt="Live Workbench"></a>
+  <a href="#complete-44-project-catalog"><img src="https://img.shields.io/badge/Projects-44%20Skill%20Suites-2B5E4E?style=flat-square&labelColor=141413" alt="44 Projects"></a>
+  <a href="#complete-44-project-catalog"><img src="https://img.shields.io/badge/Scientific%20Tracks-10%20Domains-55524C?style=flat-square&labelColor=141413" alt="10 Scientific Tracks"></a>
+  <a href="#quickstart--verification"><img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib--First-55524C?style=flat-square&labelColor=141413" alt="Python 3.10+ Stdlib-First"></a>
+  <a href="#flagship-highlights"><img src="https://img.shields.io/badge/Flagship%20Tests-274%20Passed%20Offline-2B5E4E?style=flat-square&labelColor=141413" alt="274 Flagship Tests Passed"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Audit%20Policy-Warn--First%20%26%20Pack--Checked-9B6A26?style=flat-square&labelColor=141413" alt="Warn-First Policy"></a>
+  <a href="https://quetzal-china.github.io/bohr-research-skills/"><img src="https://img.shields.io/badge/Workbench-19%20Offline%20Explorers-C85D3E?style=flat-square&labelColor=141413" alt="Live Workbench"></a>
 </p>
 
 <p align="center">
   <strong>44 self-contained, offline-replayable scientific workflow skills &amp; publication-grade deterministic plotting suites.</strong><br>
   Every claim traces back to raw rows, versioned citations, or exact coordinates — never silent guesswork.
 </p>
+
+<p align="center">
+  <a href="#overview--design-philosophy">Design</a> ·
+  <a href="#start-from-a-question--real-outputs">Real Outputs</a> ·
+  <a href="#flagship-highlights">Flagship Suites</a> ·
+  <a href="#complete-44-project-catalog">44-Project Catalog</a> ·
+  <a href="#quickstart--verification">Quickstart</a> ·
+  <a href="#scope--limitations">Limitations</a>
+</p>
+
+```bash
+# Run a zero-dependency offline audit directly from the repository root
+python -B projects/research-inquiry/examples/demo.py
+```
 
 ---
 
@@ -233,6 +247,14 @@ bohr-research-skills/
 ├── index.html                  # GitHub Pages interactive research workbench
 └── README.md                   # Repository overview & 44-project catalog
 ```
+
+---
+
+## Scope & Limitations
+
+- **Flagship Test Scope**: The **274 offline tests** cited in the overview aggregate the 12 featured flagship projects listed above (plus 3 optional external-pack tests on `s01`–`s03`); each of the 44 projects ships its own independent `tests/` and `tools/pack_check.py`.
+- **Plotting Runtime Dependencies**: Core text/literature/audit workflows run on Python 3.10+ standard library only, whereas the 5 deterministic plotting suites (`s01`–`s06`) require standard scientific Python packages (`matplotlib`, `numpy`, `scipy`, `pandas`, `Pillow`, `PyMuPDF`, `pypdf`) as noted in each project's `README.md`.
+- **Deterministic Gates vs. Scientific Judgment**: Automated scripts and warn-first auditors verify provenance, denominators, units, inequalities, and packaging contracts; substantive domain interpretation and disputed-source adjudication still require human expert review.
 
 ---
 

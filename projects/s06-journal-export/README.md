@@ -1,10 +1,10 @@
 # S06 · 期刊合规投稿图导出与技术预检 (`s06-journal-export`)
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-0EA5E9?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/Offline%20Tests-22%20passed-10B981?style=flat-square" alt="22 passed">
-  <img src="https://img.shields.io/badge/Pack%20Check-PASS-22C55E?style=flat-square" alt="Pack Check PASS">
-  <img src="https://img.shields.io/badge/Formats-TIFF%20%7C%20PDF%20%7C%20EPS-6366F1?style=flat-square" alt="TIFF PDF EPS">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-55524C?style=flat-square&labelColor=141413" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/Offline%20Tests-22%20passed-2B5E4E?style=flat-square&labelColor=141413" alt="22 passed">
+  <img src="https://img.shields.io/badge/Pack%20Check-PASS-2B5E4E?style=flat-square&labelColor=141413" alt="Pack Check PASS">
+  <img src="https://img.shields.io/badge/Formats-TIFF%20%7C%20PDF%20%7C%20EPS-C85D3E?style=flat-square&labelColor=141413" alt="TIFF PDF EPS">
 </p>
 
 > [!TIP]

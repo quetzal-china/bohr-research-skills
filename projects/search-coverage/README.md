@@ -1,10 +1,10 @@
 # 检索补充后，哪篇论文真的找回来了？
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib-0EA5E9?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+ Stdlib">
-  <img src="https://img.shields.io/badge/Offline%20Tests-34%20passed-10B981?style=flat-square" alt="34 passed">
-  <img src="https://img.shields.io/badge/Pack%20Check-PASS%20(10%20files)-22C55E?style=flat-square" alt="Pack Check PASS">
-  <img src="https://img.shields.io/badge/Audit-Warn--First%20Identity-F59E0B?style=flat-square" alt="Warn-First Identity">
+  <img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib-55524C?style=flat-square&labelColor=141413" alt="Python 3.10+ Stdlib">
+  <img src="https://img.shields.io/badge/Offline%20Tests-34%20passed-2B5E4E?style=flat-square&labelColor=141413" alt="34 passed">
+  <img src="https://img.shields.io/badge/Pack%20Check-PASS%20(10%20files)-2B5E4E?style=flat-square&labelColor=141413" alt="Pack Check PASS">
+  <img src="https://img.shields.io/badge/Audit-Warn--First%20Identity-9B6A26?style=flat-square&labelColor=141413" alt="Warn-First Identity">
 </p>
 
 > [!TIP]

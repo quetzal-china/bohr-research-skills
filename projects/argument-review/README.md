@@ -1,10 +1,10 @@
 # 论文论证审查 · 同一篇论文的两个结果，是否构成矛盾？
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib-0EA5E9?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+ Stdlib">
-  <img src="https://img.shields.io/badge/Offline%20Tests-21%20passed-10B981?style=flat-square" alt="21 passed">
-  <img src="https://img.shields.io/badge/Pack%20Check-PASS%20(10%20files)-22C55E?style=flat-square" alt="Pack Check PASS">
-  <img src="https://img.shields.io/badge/Mode-Offline%20%2B%20Optional%20Live-6366F1?style=flat-square" alt="Offline + Optional Live">
+  <img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib-55524C?style=flat-square&labelColor=141413" alt="Python 3.10+ Stdlib">
+  <img src="https://img.shields.io/badge/Offline%20Tests-21%20passed-2B5E4E?style=flat-square&labelColor=141413" alt="21 passed">
+  <img src="https://img.shields.io/badge/Pack%20Check-PASS%20(10%20files)-2B5E4E?style=flat-square&labelColor=141413" alt="Pack Check PASS">
+  <img src="https://img.shields.io/badge/Mode-Offline%20%2B%20Optional%20Live-C85D3E?style=flat-square&labelColor=141413" alt="Offline + Optional Live">
 </p>
 
 > [!TIP]

@@ -1,10 +1,10 @@
 # Paired Unit Review · 研究方法与统计审查
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib-0EA5E9?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+ Stdlib">
-  <img src="https://img.shields.io/badge/Offline%20Tests-19%20passed-10B981?style=flat-square" alt="19 passed">
-  <img src="https://img.shields.io/badge/Pack%20Check-PASS%20(12%20files)-22C55E?style=flat-square" alt="Pack Check PASS">
-  <img src="https://img.shields.io/badge/Design-Paired%20%26%20Independent%20Units-6366F1?style=flat-square" alt="Paired & Independent Units">
+  <img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib-55524C?style=flat-square&labelColor=141413" alt="Python 3.10+ Stdlib">
+  <img src="https://img.shields.io/badge/Offline%20Tests-19%20passed-2B5E4E?style=flat-square&labelColor=141413" alt="19 passed">
+  <img src="https://img.shields.io/badge/Pack%20Check-PASS%20(12%20files)-2B5E4E?style=flat-square&labelColor=141413" alt="Pack Check PASS">
+  <img src="https://img.shields.io/badge/Design-Paired%20%26%20Independent%20Units-C85D3E?style=flat-square&labelColor=141413" alt="Paired & Independent Units">
 </p>
 
 > [!TIP]

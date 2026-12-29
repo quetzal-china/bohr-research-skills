@@ -1,126 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Bohr Research Skills — 44 Reproducible Scientific Workflow Skills &amp; Deterministic Plotting Suites">
-  <defs>
-    <linearGradient id="bg-grad" x1="0" y1="0" x2="1200" y2="300" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0F172A"/>
-      <stop offset="55%" stop-color="#152238"/>
-      <stop offset="100%" stop-color="#1E293B"/>
-    </linearGradient>
-    <radialGradient id="glow-cyan" cx="930" cy="68" r="340" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.24"/>
-      <stop offset="100%" stop-color="#06B6D4" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glow-emerald" cx="1060" cy="250" r="280" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="accent-line" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#06B6D4"/>
-      <stop offset="55%" stop-color="#10B981"/>
-      <stop offset="100%" stop-color="#38BDF8"/>
-    </linearGradient>
-    <pattern id="grid-pat" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#334155" stroke-width="0.8" stroke-opacity="0.35"/>
-    </pattern>
-    <clipPath id="card-clip">
-      <rect x="2" y="2" width="1196" height="296" rx="18" ry="18"/>
-    </clipPath>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">Bohr Research Skills</title>
+  <desc id="hero-desc">An open scientific suite with 44 skill suites across 10 tracks, 19 offline HTML explorers, and 274 flagship tests passed. An illustrative indium oxide diffraction trace sits above three provenance checks covering denominator drift, counterexample preservation, and offline verification.</desc>
+  <style type="text/css">
+    .serif { font-family: 'Georgia', 'Source Han Serif SC', 'Noto Serif CJK SC', 'FangSong_GB2312', 'STFangsong', 'Songti SC', 'Times New Roman', serif; }
+    .mono { font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', 'Liberation Mono', ui-monospace, monospace; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
+    .metric { font-size: 33px; font-weight: 700; letter-spacing: -0.65px; fill: #141413; }
+    .metric-label { font-size: 11px; fill: #55524C; }
+    .provenance { font-size: 11px; }
+  </style>
 
-  <g clip-path="url(#card-clip)">
-    <!-- Solid fallback + gradient + grid + radial accents -->
-    <rect x="0" y="0" width="1200" height="300" fill="#0F172A"/>
-    <rect x="0" y="0" width="1200" height="300" fill="url(#bg-grad)"/>
-    <rect x="0" y="0" width="1200" height="300" fill="url(#grid-pat)"/>
-    <rect x="0" y="0" width="1200" height="300" fill="url(#glow-cyan)"/>
-    <rect x="0" y="0" width="1200" height="300" fill="url(#glow-emerald)"/>
+  <rect x="1" y="1" width="1198" height="338" rx="16" fill="#FAF9F6" stroke="#DED9CE" stroke-width="1.2"/>
 
-    <!-- Top precision accent strip -->
-    <rect x="0" y="0" width="1200" height="4" fill="#06B6D4"/>
-    <rect x="0" y="0" width="1200" height="4" fill="url(#accent-line)"/>
+  <text x="48" y="62" class="mono eyebrow" fill="#C85D3E">BOHR RESEARCH SKILLS · OPEN SCIENTIFIC SUITE</text>
+  <text x="48" y="114" class="serif" font-size="44" font-weight="700" letter-spacing="-0.9" fill="#141413">Bohr Research Skills</text>
+  <text x="48" y="147" class="serif" font-size="17" fill="#55524C">
+    <tspan x="48">44 reproducible scientific workflow skills &amp;</tspan>
+    <tspan x="48" dy="22">publication-grade deterministic plotting suites.</tspan>
+  </text>
+  <path d="M48 188.5H690" fill="none" stroke="#E4DFD4" stroke-width="1.1"/>
 
-    <!-- Right-side scientific telemetry & evidence-graph visual -->
-    <g transform="translate(768, 34)">
-      <rect x="0" y="0" width="388" height="232" rx="14" fill="#0B1324" stroke="#334155" stroke-width="1.3"/>
-      <!-- Panel header -->
-      <circle cx="20" cy="20" r="4" fill="#38BDF8"/>
-      <circle cx="34" cy="20" r="4" fill="#34D399"/>
-      <circle cx="48" cy="20" r="4" fill="#64748B"/>
-      <text x="64" y="24" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" letter-spacing="0.4">REPRODUCIBLE TRACE · DETERMINISTIC ARTIFACT</text>
-      <line x1="16" y1="36" x2="372" y2="36" stroke="#1E293B" stroke-width="1"/>
-
-      <!-- Spectral / Evidence curve subpanel -->
-      <g transform="translate(20, 48)">
-        <rect x="0" y="0" width="348" height="108" rx="8" fill="#101B2E" stroke="#1E293B" stroke-width="1"/>
-        <!-- Axes -->
-        <line x1="22" y1="88" x2="332" y2="88" stroke="#475569" stroke-width="1.1"/>
-        <line x1="22" y1="16" x2="22" y2="88" stroke="#475569" stroke-width="1.1"/>
-        <!-- Reference stick markers -->
-        <line x1="94" y1="54" x2="94" y2="88" stroke="#34D399" stroke-width="1.5" stroke-dasharray="3,2"/>
-        <line x1="178" y1="24" x2="178" y2="88" stroke="#22D3EE" stroke-width="1.5" stroke-dasharray="3,2"/>
-        <line x1="262" y1="46" x2="262" y2="88" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="3,2"/>
-        <!-- Translucent area fill -->
-        <path d="M 24 84 C 54 84, 72 80, 94 52 C 110 32, 124 80, 146 78 C 162 76, 168 22, 178 22 C 188 22, 198 76, 220 76 C 240 76, 250 44, 262 44 C 276 44, 290 78, 330 82 L 330 88 L 24 88 Z" fill="#06B6D4" fill-opacity="0.16"/>
-        <!-- Crisp solid cyan curve (universal SVG compatibility) -->
-        <path d="M 24 84 C 54 84, 72 80, 94 52 C 110 32, 124 80, 146 78 C 162 76, 168 22, 178 22 C 188 22, 198 76, 220 76 C 240 76, 250 44, 262 44 C 276 44, 290 78, 330 82" fill="none" stroke="#22D3EE" stroke-width="2.5" stroke-linecap="round"/>
-        <!-- Peak anchor nodes -->
-        <circle cx="94" cy="52" r="4.2" fill="#0F172A" stroke="#34D399" stroke-width="2.2"/>
-        <circle cx="178" cy="22" r="4.6" fill="#0F172A" stroke="#22D3EE" stroke-width="2.4"/>
-        <circle cx="262" cy="44" r="4.2" fill="#0F172A" stroke="#38BDF8" stroke-width="2.2"/>
-        <!-- Peak callout labels -->
-        <text x="190" y="26" fill="#E2E8F0" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10">SHA-256 VERIFIED</text>
-        <text x="273" y="48" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5">600 DPI</text>
-      </g>
-
-      <!-- Bottom telemetry metric chips -->
-      <g transform="translate(20, 168)">
-        <rect x="0" y="0" width="108" height="46" rx="8" fill="#132238" stroke="#1E3A5F" stroke-width="1"/>
-        <text x="12" y="20" fill="#38BDF8" font-family="'FangSong_GB2312', '仿宋_GB2312', 'FangSong', 'STFangsong', 'Georgia', 'Times New Roman', serif" font-size="16" font-weight="700">44</text>
-        <text x="12" y="36" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5">SKILL SUITES</text>
-
-        <rect x="120" y="0" width="108" height="46" rx="8" fill="#132238" stroke="#164E63" stroke-width="1"/>
-        <text x="132" y="20" fill="#34D399" font-family="'FangSong_GB2312', '仿宋_GB2312', 'FangSong', 'STFangsong', 'Georgia', 'Times New Roman', serif" font-size="16" font-weight="700">10</text>
-        <text x="132" y="36" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5">SCI TRACKS</text>
-
-        <rect x="240" y="0" width="108" height="46" rx="8" fill="#132238" stroke="#14532D" stroke-width="1"/>
-        <text x="252" y="20" fill="#A7F3D0" font-family="'FangSong_GB2312', '仿宋_GB2312', 'FangSong', 'STFangsong', 'Georgia', 'Times New Roman', serif" font-size="16" font-weight="700">100%</text>
-        <text x="252" y="36" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5">OFFLINE TEST</text>
-      </g>
+  <g aria-label="Suite metrics">
+    <rect x="48" y="205" width="204" height="73" rx="8" fill="#FFFFFF" stroke="#E3DED3" stroke-width="1.1"/>
+    <rect x="266" y="205" width="204" height="73" rx="8" fill="#FFFFFF" stroke="#E3DED3" stroke-width="1.1"/>
+    <rect x="484" y="205" width="206" height="73" rx="8" fill="#F3F0E8" stroke="#DDD7CA" stroke-width="1.1"/>
+    <g class="serif metric">
+      <text x="64" y="241">44</text>
+      <text x="282" y="241">19</text>
+      <text x="500" y="241">274</text>
     </g>
-
-    <!-- Left-side Brand & Headline Copy -->
-    <g transform="translate(52, 44)">
-      <!-- Eyebrow pill -->
-      <rect x="0" y="0" width="268" height="28" rx="14" fill="#0EA5E9" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1"/>
-      <circle cx="16" cy="14" r="4" fill="#34D399"/>
-      <text x="28" y="18" fill="#7DD3FC" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.2" font-weight="600" letter-spacing="0.6">OPEN SCIENTIFIC WORKFLOW SUITE</text>
-
-      <!-- Main Title -->
-      <text x="0" y="90" fill="#F8FAFC" font-family="'FangSong_GB2312', '仿宋_GB2312', 'FangSong', 'STFangsong', 'Georgia', 'Times New Roman', serif" font-size="52" font-weight="700" letter-spacing="-0.8">Bohr Research Skills</text>
-
-      <!-- Subtitle -->
-      <text x="0" y="130" fill="#CBD5E1" font-family="'FangSong_GB2312', '仿宋_GB2312', 'FangSong', 'STFangsong', 'Georgia', 'Times New Roman', serif" font-size="19" font-weight="400">44 Reproducible Scientific Workflow Skills &amp; Deterministic Plotting Suites</text>
-
-      <!-- Divider accent line -->
-      <rect x="0" y="152" width="420" height="2.5" rx="1.2" fill="#06B6D4"/>
-      <rect x="190" y="152" width="230" height="2.5" rx="1.2" fill="#10B981"/>
-
-      <!-- Capability pills -->
-      <g transform="translate(0, 174)">
-        <rect x="0" y="0" width="166" height="30" rx="8" fill="#1E293B" stroke="#334155" stroke-width="1"/>
-        <text x="14" y="19" fill="#E2E8F0" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.2">Contract-First SKILL</text>
-
-        <rect x="178" y="0" width="146" height="30" rx="8" fill="#1E293B" stroke="#334155" stroke-width="1"/>
-        <text x="192" y="19" fill="#E2E8F0" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.2">Stdlib-First Core</text>
-
-        <rect x="336" y="0" width="168" height="30" rx="8" fill="#1E293B" stroke="#334155" stroke-width="1"/>
-        <text x="350" y="19" fill="#E2E8F0" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.2">Warn-First Auditing</text>
-
-        <rect x="516" y="0" width="150" height="30" rx="8" fill="#1E293B" stroke="#1E3A5F" stroke-width="1"/>
-        <text x="530" y="19" fill="#A7F3D0" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.2">Nature / Cell SVG</text>
-      </g>
+    <g class="mono metric-label">
+      <text x="64" y="261">Skill Suites (10 Tracks)</text>
+      <text x="282" y="261">Offline HTML Explorers</text>
+      <text x="500" y="261">Flagship Tests Passed</text>
     </g>
   </g>
 
-  <!-- Crisp outer border for both GitHub light & dark mode contrast -->
-  <rect x="1" y="1" width="1198" height="298" rx="19" ry="19" fill="none" stroke="#334155" stroke-width="1.5"/>
+  <text x="48" y="305" class="mono" font-size="11" fill="#7A756B">Python 3.10+ Stdlib-First · Warn-First Auditing · Nature / Cell Press SVG Preflight</text>
+
+  <g aria-label="Evidence trace and deterministic artifact">
+    <rect x="724" y="44" width="428" height="252" rx="12" fill="#FFFFFF" stroke="#E3DED3" stroke-width="1.1"/>
+    <path d="M741 65.5H751" fill="none" stroke="#C85D3E" stroke-width="1.6"/>
+    <text x="761" y="69" class="mono eyebrow" letter-spacing="0.8" fill="#141413">EVIDENCE TRACE &amp; DETERMINISTIC ARTIFACT</text>
+
+    <rect x="740" y="84" width="396" height="108" rx="7" fill="#F3F0E8" stroke="#DDD7CA" stroke-width="1.1"/>
+    <g aria-hidden="true">
+      <path d="M756 122.5H1120 M756 142.5H1120 M756 162.5H1120 M808.5 121V176 M884.5 121V176 M960.5 121V176 M1036.5 121V176 M1112.5 121V176" fill="none" stroke="#7A756B" stroke-width="1.1" opacity="0.16"/>
+      <path d="M756 176.5H1120 M756.5 121V176 M808.5 176V180 M884.5 176V180 M960.5 176V180 M1036.5 176V180 M1112.5 176V180" fill="none" stroke="#DDD7CA" stroke-width="1.1"/>
+      <path d="M788 176V164 M828 176V154 M862 176V132 M906 176V155 M952 176V143 M987 176V161 M1033 176V151 M1081 176V161" fill="none" stroke="#C85D3E" stroke-width="1.4"/>
+      <path d="M757 166 C767 166 776 165 781 163 C785 161 785 157 788 157 C791 157 792 162 797 163 C804 165 814 163 819 159 C823 156 824 148 828 148 C832 148 833 157 839 159 C845 162 851 157 855 148 C858 141 858 125 862 125 C867 125 868 144 872 151 C876 159 885 162 894 160 C901 159 902 150 906 150 C910 150 912 157 918 159 C927 162 939 158 944 152 C948 147 948 137 952 137 C956 137 958 149 962 153 C967 158 975 162 981 160 C984 159 984 155 987 155 C991 155 991 160 997 161 C1007 164 1018 160 1025 156 C1029 153 1029 146 1033 146 C1037 146 1038 155 1043 158 C1051 162 1066 164 1074 160 C1077 159 1078 156 1081 156 C1084 156 1085 160 1090 162 C1097 165 1107 166 1120 165" fill="none" stroke="#141413" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#2B5E4E" stroke="#F3F0E8" stroke-width="1.15">
+        <circle cx="862" cy="125" r="3.4"/>
+        <circle cx="952" cy="137" r="3.4"/>
+        <circle cx="1033" cy="146" r="3.4"/>
+      </g>
+    </g>
+    <g class="mono" font-size="10" letter-spacing="0.4">
+      <rect x="756" y="93" width="112" height="20" rx="4" fill="#FAF9F6" stroke="#DDD7CA" stroke-width="1.1"/>
+      <text x="770" y="107" fill="#55524C">In2O3 · 600 DPI</text>
+      <rect x="1045" y="93" width="75" height="20" rx="4" fill="#EEF5F1" stroke="#C1D8CD" stroke-width="1.1"/>
+      <text x="1060" y="107" fill="#2B5E4E">SHA-256</text>
+    </g>
+
+    <rect x="740" y="202" width="396" height="78" rx="7" fill="#FAF9F6" stroke="#E3DED3" stroke-width="1.1"/>
+    <path d="M755 228.5H1121 M755 253.5H1121" fill="none" stroke="#E4DFD4" stroke-width="1.1"/>
+    <g class="mono provenance">
+      <text x="755" y="220" fill="#55524C">4673/111 vs 4887/116</text>
+      <text x="755" y="245" fill="#55524C">64 Subsets · 5x4 Ablation</text>
+      <text x="755" y="270" fill="#55524C">pack_check + pytest</text>
+      <path d="M925 216.5H936 M933 213.5L936 216.5L933 219.5 M925 241.5H936 M933 238.5L936 241.5L933 244.5 M925 266.5H936 M933 263.5L936 266.5L933 269.5" fill="none" stroke="#7A756B" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="950" y="220" fill="#C85D3E">Denominator Drift Caught</text>
+      <text x="950" y="245" fill="#2B5E4E">Counterexample Preserved</text>
+      <text x="950" y="270" fill="#2B5E4E">12 Flagships · 274 Tests</text>
+    </g>
+  </g>
 </svg>

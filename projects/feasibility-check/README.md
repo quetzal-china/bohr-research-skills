@@ -1,10 +1,10 @@
 # 方案可行性评估 · 方案能按时做完吗？
 
 <p align="left">
-  <img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib-0EA5E9?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+ Stdlib">
-  <img src="https://img.shields.io/badge/Offline%20Tests-23%20passed-10B981?style=flat-square" alt="23 passed">
-  <img src="https://img.shields.io/badge/Pack%20Check-PASS%20(12%20files)-22C55E?style=flat-square" alt="Pack Check PASS">
-  <img src="https://img.shields.io/badge/Benchmark-FT06%20Exact%20%2B%20300%20Grid%20Cases-6366F1?style=flat-square" alt="FT06 Exact + 300 Grid Cases">
+  <img src="https://img.shields.io/badge/Python-3.10%2B%20Stdlib-55524C?style=flat-square&labelColor=141413" alt="Python 3.10+ Stdlib">
+  <img src="https://img.shields.io/badge/Offline%20Tests-23%20passed-2B5E4E?style=flat-square&labelColor=141413" alt="23 passed">
+  <img src="https://img.shields.io/badge/Pack%20Check-PASS%20(12%20files)-2B5E4E?style=flat-square&labelColor=141413" alt="Pack Check PASS">
+  <img src="https://img.shields.io/badge/Benchmark-FT06%20Exact%20%2B%20300%20Grid%20Cases-C85D3E?style=flat-square&labelColor=141413" alt="FT06 Exact + 300 Grid Cases">
 </p>
 
 > [!TIP]
