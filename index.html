@@ -3,31 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="浏览可复查的科研工作流示例与原始材料。">
-  <title>科研工作台 · Research Skills</title>
+  <meta name="description" content="Bohr Research Skills 科研工作台：44 项可复查科研工作流 Skill、19 个单文件离线证据浏览器与 5 套期刊级确定性科研出图套件。">
+  <title>科研工作台 · Bohr Research Skills (44 Projects)</title>
   <link rel="stylesheet" href="gallery.css">
 </head>
 <body>
   <a class="skip" href="#main">跳到主要内容</a>
+
   <header class="header wrap">
-    <a class="brand" href="./">科研工作台</a>
+    <a class="brand" href="./">
+      <span>科研工作台</span>
+      <span class="brand-en" lang="en">BOHR RESEARCH SKILLS</span>
+    </a>
     <nav aria-label="主导航">
-      <a href="#projects">全部工具</a>
+      <a href="#explorers">离线浏览器 (19)</a>
+      <a href="#plotting">确定性出图 (5)</a>
+      <a href="#projects">全部工具 (44)</a>
+      <a href="#related-title">配套专项</a>
       <a href="https://github.com/quetzal-china/bohr-research-skills">GitHub 源码 ↗</a>
     </nav>
   </header>
 
   <main id="main" class="wrap" tabindex="-1">
+    <!-- Hero -->
     <section class="hero" aria-labelledby="hero-title">
       <div>
-        <p class="category" lang="en">RESEARCH SKILLS</p>
+        <p class="category" lang="en">REPRODUCIBLE SCIENTIFIC WORKFLOWS</p>
         <h1 id="hero-title">科研工作流<span>从结果查回证据</span></h1>
-        <p class="intro">打开实跑示例，核对清洗后的读数、复现结果、演示稿和选题依据。每个工具都有可复用的 Skill 与使用说明。</p>
-        <a class="button" href="projects/data-cleaning/examples/evidence.html">打开数据证据浏览器 <span aria-hidden="true">→</span></a>
+        <p class="intro">全部示例与浏览器均可纯本地离线运行，零外部 CDN 依赖。逐行核对清洗读数、复现容差、跨库综述、双版本口径与期刊合规出图，让每条学术主张都可溯源。</p>
+        <ul class="hero-stats" aria-label="仓库规模概览">
+          <li><strong>44</strong> 独立科研 Skill</li>
+          <li><strong>10</strong> 大科学赛道</li>
+          <li><strong>19</strong> 单文件离线浏览器</li>
+          <li><strong>5</strong> 期刊级确定性出图</li>
+        </ul>
+        <div class="hero-actions">
+          <a class="button" href="#explorers">浏览 19 个离线证据页 <span aria-hidden="true">→</span></a>
+          <a class="button-ghost" href="projects/manuscript-evidence/examples/review.html">打开双版本口径审阅 ↗</a>
+        </div>
       </div>
+
       <div class="ledger">
         <div class="ledger-heading">
-          <h2>河流监测记录</h2>
+          <h2>河流监测记录 · 行级台账</h2>
           <span>合成示例</span>
         </div>
         <dl>
@@ -35,83 +53,973 @@
           <dd><code>&lt;50 µg/L</code><span aria-hidden="true">→</span><code>&lt;0.05 mg/L</code></dd>
           <dt>来源行 5<span>实测零</span></dt>
           <dd><code>0</code><span aria-hidden="true">→</span><code>0 mg/L</code></dd>
+          <dt>纽约臭氧 v1 / v2<span>同均值换分母</span></dt>
+          <dd><code>4673/111 = 42.1</code><span aria-hidden="true">≠</span><code>4887/116 = 42.1</code></dd>
         </dl>
-        <p>在浏览器中选取来源行，查看原值、单位因子和处置记录。</p>
+        <p>直接打开下方单文件浏览器，点击来源行或公式节点，核对原值、换算因子与版本口径差异。</p>
       </div>
     </section>
 
-    <section class="section" aria-labelledby="examples">
-      <h2 id="examples">打开一份结果</h2>
-      <div class="cards">
+    <!-- Section 1: 19 Interactive Offline HTML Explorers -->
+    <section class="section" id="explorers" aria-labelledby="explorers-title">
+      <div class="section-head">
+        <div>
+          <p class="category" lang="en">INTERACTIVE OFFLINE EXPLORERS</p>
+          <h2 id="explorers-title">交互式离线证据浏览器</h2>
+          <p class="section-lead">共收录全部 19 个自包含单文件 HTML 浏览器（<code>file://</code> 与 GitHub Pages 均可直接运行），覆盖口径核对、数据清洗、系统综述、统计区间、双栏解析与幻灯片溯源。</p>
+        </div>
+        <span class="count-badge" id="explorer-count" aria-live="polite">显示 19 / 19</span>
+      </div>
+
+      <div class="controls" aria-label="按主题筛选离线浏览器">
+        <div class="pills" role="group" aria-label="离线浏览器分类">
+          <button type="button" class="pill" data-explorer-filter="all" aria-pressed="true">全部 <span class="pill-count">19</span></button>
+          <button type="button" class="pill" data-explorer-filter="literature" aria-pressed="false">文献与综述 <span class="pill-count">4</span></button>
+          <button type="button" class="pill" data-explorer-filter="writing" aria-pressed="false">写作与演示 <span class="pill-count">3</span></button>
+          <button type="button" class="pill" data-explorer-filter="data" aria-pressed="false">数据与统计 <span class="pill-count">5</span></button>
+          <button type="button" class="pill" data-explorer-filter="parsing" aria-pressed="false">解析与知识 <span class="pill-count">7</span></button>
+        </div>
+      </div>
+
+      <div class="explorer-grid" id="explorer-grid">
+        <article class="explorer-card" data-explorer-cat="writing">
+          <div class="explorer-meta"><span class="tag">写作与演示</span><span class="slug-mono">manuscript-evidence</span></div>
+          <h3>一份稿件，两次核对</h3>
+          <p>纽约臭氧均值在两版中均显示为 <code>42.1 ppb</code>，分母却从 111 天变为 116 天；逐格对比计算式与稿件落点。</p>
+          <div class="card-links">
+            <a href="projects/manuscript-evidence/examples/review.html">打开 review.html →</a>
+            <a href="projects/manuscript-evidence/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="data">
+          <div class="explorer-meta"><span class="tag">数据与统计</span><span class="slug-mono">data-cleaning</span></div>
+          <h3>数据清洗证据浏览器</h3>
+          <p>按字段字典换算单位，严格区分实测零与低于检出限（<code>&lt;50 µg/L</code>），逐行回看原始读数与处置记录。</p>
+          <div class="card-links">
+            <a href="projects/data-cleaning/examples/evidence.html">打开 evidence.html →</a>
+            <a href="projects/data-cleaning/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="literature">
+          <div class="explorer-meta"><span class="tag">文献与综述</span><span class="slug-mono">systematic-review</span></div>
+          <h3>系统性文献综述 · 证据浏览</h3>
+          <p>区分文献记录、报告与纳入研究，交互展开 PRISMA 筛选计数、纳排理由与逐条原文证据位置。</p>
+          <div class="card-links">
+            <a href="projects/systematic-review/examples/flow.html">打开 flow.html →</a>
+            <a href="projects/systematic-review/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="data">
+          <div class="explorer-meta"><span class="tag">数据与统计</span><span class="slug-mono">method-reproduction</span></div>
+          <h3>NIST Longley 容差复现浏览器</h3>
+          <p>回归模型 R² 完全一致时，系数值仍可能偏离参考基准；逐项核对 7 个 NIST 认证系数与容差阈值。</p>
+          <div class="card-links">
+            <a href="projects/method-reproduction/examples/compare.html">打开 compare.html →</a>
+            <a href="projects/method-reproduction/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="literature">
+          <div class="explorer-meta"><span class="tag">文献与综述</span><span class="slug-mono">quality-evidence</span></div>
+          <h3>从峰值到典型表现 · 证据复核</h3>
+          <p>切换摘要、方法与表格摘录及分歧复评阶段，核查 25 种子 RTE 最大值（71.1）与均值（52.3）的口径差异。</p>
+          <div class="card-links">
+            <a href="projects/quality-evidence/examples/recheck.html">打开 recheck.html →</a>
+            <a href="projects/quality-evidence/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="literature">
+          <div class="explorer-meta"><span class="tag">文献与综述</span><span class="slug-mono">trend-audit</span></div>
+          <h3>检索口径实验 · ACL 2021–2025</h3>
+          <p>在 4,551 条 ACL 出版记录上实时切换检索术语与缩写口径，直观解释为何论文多了 59 篇、占比却下降。</p>
+          <div class="card-links">
+            <a href="projects/trend-audit/examples/explore.html">打开 explore.html →</a>
+            <a href="projects/trend-audit/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="literature">
+          <div class="explorer-meta"><span class="tag">文献与综述</span><span class="slug-mono">screening-priorities</span></div>
+          <h3>先读哪几篇 · WMT 质量估计</h3>
+          <p>按会议年份调节阅读预算，回放 479 条候选记录的优先级排序变化与高风险漏读条目。</p>
+          <div class="card-links">
+            <a href="projects/screening-priorities/examples/budget.html">打开 budget.html →</a>
+            <a href="projects/screening-priorities/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="data">
+          <div class="explorer-meta"><span class="tag">数据与统计</span><span class="slug-mono">analysis-pipeline</span></div>
+          <h3>配方与龄期 · 三个分母的实验</h3>
+          <p>对照按行汇总与按共同配方配对的混凝土强度差，展示分母改变如何令结论方向彻底反转。</p>
+          <div class="card-links">
+            <a href="projects/analysis-pipeline/examples/explore.html">打开 explore.html →</a>
+            <a href="projects/analysis-pipeline/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="data">
+          <div class="explorer-meta"><span class="tag">数据与统计</span><span class="slug-mono">statistical-analysis</span></div>
+          <h3>同一组断纱数据，九个比较</h3>
+          <p>并排切换逐项置信区间与同时置信区间，检查多重比较与事后挑选显著结果带来的区间扩张。</p>
+          <div class="card-links">
+            <a href="projects/statistical-analysis/examples/intervals.html">打开 intervals.html →</a>
+            <a href="projects/statistical-analysis/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="data">
+          <div class="explorer-meta"><span class="tag">数据与统计</span><span class="slug-mono">design-trial</span></div>
+          <h3>三个网格都算错时 · 采样实验</h3>
+          <p>在固定求值预算内分配数值验证网格，直观检验“三个网格读数相同却仍算错积分”的构造反例。</p>
+          <div class="card-links">
+            <a href="projects/design-trial/examples/grids.html">打开 grids.html →</a>
+            <a href="projects/design-trial/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="parsing">
+          <div class="explorer-meta"><span class="tag">解析与知识</span><span class="slug-mono">document-structure</span></div>
+          <h3>PDF 双栏顺序回放</h3>
+          <p>对照多种解析路径的文本块分栏阅读顺序，逐段定位插图内嵌文字打断正文流的具体位置。</p>
+          <div class="card-links">
+            <a href="projects/document-structure/examples/order.html">打开 order.html →</a>
+            <a href="projects/document-structure/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="parsing">
+          <div class="explorer-meta"><span class="tag">解析与知识</span><span class="slug-mono">figure-evidence</span></div>
+          <h3>从点到原表 · 三张大气观测图</h3>
+          <p>从 NOAA 图像坐标恢复两组大气观测序列，与原始数据表逐点对齐以暴露缺口和读图精度上限。</p>
+          <div class="card-links">
+            <a href="projects/figure-evidence/examples/explore.html">打开 explore.html →</a>
+            <a href="projects/figure-evidence/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="parsing">
+          <div class="explorer-meta"><span class="tag">解析与知识</span><span class="slug-mono">translation-proof</span></div>
+          <h3>原文里的 4 在哪里？· 双语译稿复查</h3>
+          <p>逐句对照双语译稿中的上下标、否定范围、术语与版本差异，区分硬性译错与合法学术异译。</p>
+          <div class="card-links">
+            <a href="projects/translation-proof/examples/proof.html">打开 proof.html →</a>
+            <a href="projects/translation-proof/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="parsing">
+          <div class="explorer-meta"><span class="tag">解析与知识</span><span class="slug-mono">paper-matrix</span></div>
+          <h3>同一染料，为什么不能直接排名？</h3>
+          <p>跨五篇论文逐格追溯指标、单位与实验条件，隔离表文矛盾以及不可直接横向排名的实验口径。</p>
+          <div class="card-links">
+            <a href="projects/paper-matrix/examples/inspect.html">打开 inspect.html →</a>
+            <a href="projects/paper-matrix/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="parsing">
+          <div class="explorer-meta"><span class="tag">解析与知识</span><span class="slug-mono">literature-normalize</span></div>
+          <h3>同一事件，同一个估计？</h3>
+          <p>核对同一天文事件中相同中心值背后的不同分析批次，逐项比对不对称误差与标准化字段。</p>
+          <div class="card-links">
+            <a href="projects/literature-normalize/examples/inspect.html">打开 inspect.html →</a>
+            <a href="projects/literature-normalize/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="parsing">
+          <div class="explorer-meta"><span class="tag">解析与知识</span><span class="slug-mono">nanopub-ledger</span></div>
+          <h3>同一个 1.148 · 两个独立断言</h3>
+          <p>用物理量纲、出处与四个 RDF 命名图区分相同数值究竟代表质量还是半径，避免语义混淆。</p>
+          <div class="card-links">
+            <a href="projects/nanopub-ledger/examples/inspect.html">打开 inspect.html →</a>
+            <a href="projects/nanopub-ledger/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="parsing">
+          <div class="explorer-meta"><span class="tag">解析与知识</span><span class="slug-mono">claim-graph</span></div>
+          <h3>同一个数据库，两项研究</h3>
+          <p>沿着文献知识图谱追踪每条关系的样本范围，严格区分直接使用、明确排除与二手转述。</p>
+          <div class="card-links">
+            <a href="projects/claim-graph/examples/inspect.html">打开 inspect.html →</a>
+            <a href="projects/claim-graph/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="writing">
+          <div class="explorer-meta"><span class="tag">写作与演示</span><span class="slug-mono">paper-slides</span></div>
+          <h3>BERT 表 5 的两处 84.9</h3>
+          <p>两页幻灯片都写了 84.9，却来自表 5 不同行列与指标；按单元格坐标绑定每一处汇报数字。</p>
+          <div class="card-links">
+            <a href="projects/paper-slides/examples/inspect.html">打开 inspect.html →</a>
+            <a href="projects/paper-slides/README.md">项目说明</a>
+          </div>
+        </article>
+
+        <article class="explorer-card" data-explorer-cat="writing">
+          <div class="explorer-meta"><span class="tag">写作与演示</span><span class="slug-mono">deck-revisions</span></div>
+          <h3>逐页复验 · 演示稿局部编辑</h3>
+          <p>两处 0.70 究竟哪一处应加正号？按播放顺序核对正文、讲稿与受保护页面的零越界修改。</p>
+          <div class="card-links">
+            <a href="projects/deck-revisions/examples/inspect.html">打开 inspect.html →</a>
+            <a href="projects/deck-revisions/README.md">项目说明</a>
+          </div>
+        </article>
+      </div>
+
+      <!-- Featured Static Artifacts -->
+      <div class="cards" aria-label="精选静态实跑产物">
         <article class="card">
           <a class="slide-preview" href="projects/slide-adapter/assets/preview.png" aria-label="打开四页 PowerPoint 导出预览">
             <img src="projects/slide-adapter/assets/preview.png" width="1044" height="792" alt="四页复合梯形公式演示稿，第三页的柱图显示网格越细，绝对误差越低。">
           </a>
           <div class="card-body">
+            <p class="category" lang="en">SLIDE ADAPTER · PPTX</p>
             <h3>学术演示文稿模板适配</h3>
-            <p>查看 PowerPoint 的四页实际导出，核对原生图表和目标模板的保留情况。</p>
+            <p>查看 PowerPoint 的四页实测导出，核对原生图表、母版版式与 LibreOffice 双渲染器验收记录。</p>
             <div class="card-links">
               <a href="projects/slide-adapter/assets/preview.png">打开四页预览 ↗</a>
-              <a href="https://github.com/quetzal-china/bohr-research-skills/blob/main/projects/slide-adapter/DEMO_VALIDATION.md">验收记录 ↗</a>
+              <a href="projects/slide-adapter/DEMO_VALIDATION.md">验收记录</a>
+              <a href="projects/slide-adapter/README.md">说明</a>
             </div>
           </div>
         </article>
-        <article class="card card-text">
+
+        <article class="card">
+          <a class="slide-preview" href="projects/evidence-plots/examples/daily.svg" aria-label="打开可追溯科研图表 SVG 示例">
+            <img src="projects/evidence-plots/examples/daily.svg" alt="可追溯科研时间序列折线图，在原始观测缺失的位置自动断线并标注数据来源。">
+          </a>
           <div class="card-body">
-            <p class="category" lang="en">NIST LONGLEY</p>
-            <h3>论文方法复现与核验</h3>
-            <p>回归模型的 R² 一致时，系数仍可能偏离参考值。这个算例按七个系数核对认证值和容差。</p>
+            <p class="category" lang="en">EVIDENCE PLOTS · SVG</p>
+            <h3>可追溯科研图表</h3>
+            <p>在原始观测缺失的位置自动断线，不静默插值，将每个汇总点与不确定性区间直接连回原始数据行。</p>
             <div class="card-links">
-              <a href="projects/method-reproduction/examples/compare.html">打开 Longley 复现实验 →</a>
-              <a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/method-reproduction">使用说明 ↗</a>
+              <a href="projects/evidence-plots/examples/daily.svg">打开 daily.svg ↗</a>
+              <a href="projects/evidence-plots/README.md">项目说明</a>
             </div>
           </div>
         </article>
-        <article class="card card-text">
+
+        <article class="card">
           <div class="card-body">
-            <p class="category" lang="en">MATERIALS RESEARCH</p>
+            <p class="category" lang="en">MATERIALS RESEARCH · NOVELTY</p>
             <h3>科研选题与创新性核查</h3>
-            <p>查看材料性质预测选题的直接先例、近邻工作与待补证据，追溯每条判断对应的来源。</p>
+            <p>查看材料性质预测选题的直接先例、部分重合项与未取得全文的证据缺口，每条判断均可回查来源。</p>
             <div class="card-links">
-              <a href="https://github.com/quetzal-china/bohr-research-skills/blob/main/projects/research-novelty/examples/materials-assessment.md">打开材料研究报告 ↗</a>
+              <a href="projects/research-novelty/examples/materials-assessment.md">打开材料研究报告 →</a>
+              <a href="projects/research-novelty/README.md">项目说明</a>
             </div>
           </div>
         </article>
       </div>
     </section>
 
-    <section class="section related" aria-labelledby="related-title">
-      <h2 id="related-title">写作与科研绘图工具</h2>
-      <ul class="projects">
-        <li><a href="https://github.com/quetzal-china/bohr-w02-faithful-rewrite">科研写作保真改写 <span aria-hidden="true">↗</span></a><p>对照原稿检查事实、术语和限定条件</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-g04-bilingual-labels">科研图中英双语排版 <span aria-hidden="true">↗</span></a><p>修改图中文字并复核受保护区域</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-g03-local-edit-protect">局部修图与连续版本保护 <span aria-hidden="true">↗</span></a><p>在多轮修改中核对指定区域和既有内容</p></li>
-      </ul>
+    <!-- Section 2: 5x Deterministic Scientific Plotting Suite -->
+    <section class="section" id="plotting" aria-labelledby="plotting-title">
+      <div class="section-head">
+        <div>
+          <p class="category" lang="en">DETERMINISTIC SCIENTIFIC PLOTTING SUITE</p>
+          <h2 id="plotting-title">5× 期刊级确定性科研出图与投稿预检套件</h2>
+          <p class="section-lead">面向 Nature Portfolio / Cell Press / ACS 等期刊投稿规范，全离线确定性解析、修复、绘图与磁盘文件实测预检，共通过 <strong>98 项</strong>本地自动化回归测试。</p>
+        </div>
+        <span class="count-badge">5 SUITES · 98 TESTS PASSED</span>
+      </div>
+
+      <div class="plot-band">
+        <div class="plot-grid">
+          <!-- S01 -->
+          <article class="plot-card">
+            <div class="plot-thumb" aria-hidden="true">
+              <svg viewBox="0 0 200 94" xmlns="http://www.w3.org/2000/svg">
+                <line x1="16" y1="74" x2="188" y2="74" stroke="#6d9184" stroke-width="1.2"/>
+                <polyline points="18,72 44,71 52,22 60,71 92,70 100,36 108,70 138,71 145,46 152,71 184,72" fill="none" stroke="#d6f1b4" stroke-width="2"/>
+                <line x1="52" y1="76" x2="52" y2="86" stroke="#8fd4b6" stroke-width="2"/>
+                <line x1="100" y1="76" x2="100" y2="86" stroke="#8fd4b6" stroke-width="2"/>
+                <line x1="145" y1="76" x2="145" y2="86" stroke="#8fd4b6" stroke-width="2"/>
+                <text x="58" y="24" fill="#eef8ef" font-family="Consolas, monospace" font-size="9">In₂O₃ · 30.6°</text>
+                <text x="116" y="40" fill="#b7dfb8" font-family="Consolas, monospace" font-size="8.5">PDF#71-2194</text>
+              </svg>
+            </div>
+            <div class="plot-body">
+              <div class="plot-code"><span>S01 · XRD</span><span class="test-chip">50 passed</span></div>
+              <h3>XRD 双分图自检与无损修复</h3>
+              <p>对照 <code>data.json</code> 原位修复峰位、118 元素化学式下标（保护 PDF 卡号）、色一致与碰撞，重导出 600 DPI PNG。</p>
+              <div class="card-links">
+                <a href="projects/s01-xrd-repair/README.md">查看规范与用法 →</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- S02 -->
+          <article class="plot-card">
+            <div class="plot-thumb" aria-hidden="true">
+              <svg viewBox="0 0 200 94" xmlns="http://www.w3.org/2000/svg">
+                <rect x="16" y="12" width="168" height="66" fill="none" stroke="#5e7c70" stroke-width="1.1"/>
+                <path d="M 22 68 C 52 62, 108 54, 146 28 L 172 22" fill="none" stroke="#d6f1b4" stroke-width="2.2"/>
+                <path d="M 172 26 C 142 46, 86 58, 22 72" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="4 2"/>
+                <circle cx="146" cy="28" r="2.6" fill="#d6f1b4"/>
+                <text x="24" y="25" fill="#eef8ef" font-family="Consolas, monospace" font-size="8.5">CC+CV · 8.3 cm</text>
+                <text x="112" y="72" fill="#b7dfb8" font-family="Consolas, monospace" font-size="8">gid: chg-1</text>
+              </svg>
+            </div>
+            <div class="plot-body">
+              <div class="plot-code"><span>S02 · BATTERY</span><span class="test-chip">6 passed</span></div>
+              <h3>电池充放电与循环性能出图</h3>
+              <p>兼容新威/蓝电/Arbin/BioLogic 异构 CSV，剔除静置段并拼接 CC+CV，输出 Nature 栏宽带 <code>gid</code> 可编辑 SVG。</p>
+              <div class="card-links">
+                <a href="projects/s02-battery-cycles/README.md">查看规范与用法 →</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- S03 -->
+          <article class="plot-card">
+            <div class="plot-thumb" aria-hidden="true">
+              <svg viewBox="0 0 200 94" xmlns="http://www.w3.org/2000/svg">
+                <rect x="14" y="14" width="50" height="64" rx="3" fill="#132c25" stroke="#5e7c70"/>
+                <rect x="75" y="14" width="50" height="64" rx="3" fill="#132c25" stroke="#5e7c70"/>
+                <rect x="136" y="14" width="50" height="64" rx="3" fill="#132c25" stroke="#5e7c70"/>
+                <circle cx="39" cy="43" r="14" fill="#60a5fa" fill-opacity=".65"/>
+                <circle cx="100" cy="43" r="14" fill="#34d399" fill-opacity=".65"/>
+                <circle cx="158" cy="41" r="12" fill="#60a5fa" fill-opacity=".6"/>
+                <circle cx="165" cy="46" r="12" fill="#f472b6" fill-opacity=".6"/>
+                <rect x="155" y="69" width="24" height="3.2" fill="#ffffff"/>
+                <text x="19" y="25" fill="#d6e5db" font-family="Consolas, monospace" font-size="7.5">DAPI</text>
+                <text x="80" y="25" fill="#d6e5db" font-family="Consolas, monospace" font-size="7.5">GFP</text>
+                <text x="141" y="25" fill="#d6f1b4" font-family="Consolas, monospace" font-size="7.5">MERGE</text>
+              </svg>
+            </div>
+            <div class="plot-body">
+              <div class="plot-code"><span>S03 · MICROSCOPY</span><span class="test-chip">7 passed</span></div>
+              <h3>荧光显微多面板组图与比例尺</h3>
+              <p>解析 16 位 OME-TIFF，跨样品统一线性 LUT、色盲安全 Merge 与精确矢量比例尺（误差 &lt; 0.1%）。</p>
+              <div class="card-links">
+                <a href="projects/s03-fluorescence-panels/README.md">查看规范与用法 →</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- S04 -->
+          <article class="plot-card">
+            <div class="plot-thumb" aria-hidden="true">
+              <svg viewBox="0 0 200 94" xmlns="http://www.w3.org/2000/svg">
+                <line x1="20" y1="76" x2="184" y2="76" stroke="#6d9184" stroke-width="1.2"/>
+                <line x1="66" y1="36" x2="66" y2="66" stroke="#d6f1b4" stroke-width="2"/>
+                <line x1="56" y1="51" x2="76" y2="51" stroke="#d6f1b4" stroke-width="2.5"/>
+                <circle cx="58" cy="48" r="2.8" fill="#8fd4b6"/><circle cx="72" cy="56" r="2.8" fill="#8fd4b6"/><circle cx="66" cy="42" r="2.8" fill="#8fd4b6"/>
+                <line x1="136" y1="20" x2="136" y2="54" stroke="#7dd3fc" stroke-width="2"/>
+                <line x1="126" y1="35" x2="146" y2="35" stroke="#7dd3fc" stroke-width="2.5"/>
+                <circle cx="129" cy="29" r="2.8" fill="#bae6fd"/><circle cx="142" cy="40" r="2.8" fill="#bae6fd"/><circle cx="136" cy="46" r="2.8" fill="#bae6fd"/>
+                <text x="48" y="88" fill="#d6e5db" font-family="Consolas, monospace" font-size="8">Ctrl (n=6)</text>
+                <text x="116" y="88" fill="#d6e5db" font-family="Consolas, monospace" font-size="8">Treat (n=6)</text>
+              </svg>
+            </div>
+            <div class="plot-body">
+              <div class="plot-code"><span>S04 · BIO STATS</span><span class="test-chip">13 passed</span></div>
+              <h3>生物学样本量与误差线规范图</h3>
+              <p>技术重复先聚至生物学个体杜绝伪重复，区分线性与对数空间 SD/SEM/95% CI，输出可逆推 SVG 与英文图注。</p>
+              <div class="card-links">
+                <a href="projects/s04-bio-errorbars/README.md">查看规范与用法 →</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- S06 -->
+          <article class="plot-card">
+            <div class="plot-thumb" aria-hidden="true">
+              <svg viewBox="0 0 200 94" xmlns="http://www.w3.org/2000/svg">
+                <rect x="24" y="14" width="152" height="66" rx="6" fill="#132c25" stroke="#6d9184" stroke-width="1.2"/>
+                <text x="36" y="34" fill="#d6f1b4" font-family="Consolas, monospace" font-size="9.5" font-weight="700">TIFF · PDF · EPS</text>
+                <text x="36" y="51" fill="#deede4" font-family="Consolas, monospace" font-size="8.2">DPI ✓ · No Alpha ✓</text>
+                <text x="36" y="66" fill="#deede4" font-family="Consolas, monospace" font-size="8.2">Type42 ✓ · Stroke ≥0.5pt</text>
+              </svg>
+            </div>
+            <div class="plot-body">
+              <div class="plot-code"><span>S06 · PREFLIGHT</span><span class="test-chip">22 passed</span></div>
+              <h3>期刊合规投稿图导出与预检</h3>
+              <p>零改动原脚本直出合规 TIFF/PDF/EPS（栏宽、嵌入/转曲、去透明、最小线宽），并实测磁盘文件生成 <code>preflight.json</code>。</p>
+              <div class="card-links">
+                <a href="projects/s06-journal-export/README.md">查看规范与用法 →</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
     </section>
 
-    <section class="section directory" aria-labelledby="projects">
-      <h2 id="projects">全部工具</h2>
+    <!-- Section 3: Complete 44-Project Catalog across 10 Scientific Tracks -->
+    <section class="section directory" id="projects" aria-labelledby="projects-title">
+      <div class="section-head">
+        <div>
+          <p class="category" lang="en">COMPLETE 44-PROJECT CATALOG · 10 SCIENTIFIC TRACKS</p>
+          <h2 id="projects-title">全部 44 项科研工具目录</h2>
+          <p class="section-lead">按 10 大科研赛道分类检索；每个条目均直连仓库内可复查的本地 <code>README.md</code>，含离线浏览器的项目同时提供直达入口。</p>
+        </div>
+        <span class="count-badge" id="catalog-count" aria-live="polite">显示 44 / 44 项</span>
+      </div>
+
+      <div class="controls" aria-label="按赛道筛选或搜索全部工具">
+        <div class="pills" role="group" aria-label="科学赛道筛选">
+          <button type="button" class="pill" data-track-filter="all" aria-pressed="true">全部 <span class="pill-count">44</span></button>
+          <button type="button" class="pill" data-track-filter="track-01" aria-pressed="false">T1 确定性出图 <span class="pill-count">5</span></button>
+          <button type="button" class="pill" data-track-filter="track-02" aria-pressed="false">T2 文献检索 <span class="pill-count">5</span></button>
+          <button type="button" class="pill" data-track-filter="track-03" aria-pressed="false">T3 系统综述 <span class="pill-count">4</span></button>
+          <button type="button" class="pill" data-track-filter="track-04" aria-pressed="false">T4 审稿核验 <span class="pill-count">5</span></button>
+          <button type="button" class="pill" data-track-filter="track-05" aria-pressed="false">T5 解析翻译 <span class="pill-count">4</span></button>
+          <button type="button" class="pill" data-track-filter="track-06" aria-pressed="false">T6 知识抽取 <span class="pill-count">4</span></button>
+          <button type="button" class="pill" data-track-filter="track-07" aria-pressed="false">T7 数据统计 <span class="pill-count">6</span></button>
+          <button type="button" class="pill" data-track-filter="track-08" aria-pressed="false">T8 实验设计 <span class="pill-count">3</span></button>
+          <button type="button" class="pill" data-track-filter="track-09" aria-pressed="false">T9 写作演示 <span class="pill-count">5</span></button>
+          <button type="button" class="pill" data-track-filter="track-10" aria-pressed="false">T10 资料库QA <span class="pill-count">3</span></button>
+        </div>
+        <div class="search-wrap">
+          <input id="catalog-search" class="search-input" type="search" placeholder="筛选关键词（如 XRD、PRISMA、LaTeX、统计）..." aria-label="按关键词筛选 44 个项目">
+        </div>
+      </div>
+
+      <!-- Track 1 (5) -->
+      <div class="track-group" data-track="track-01">
+        <div class="track-heading">
+          <h3><span class="track-id">TRACK 01</span>期刊级确定性科研出图与投稿预检</h3>
+          <span class="track-meta">5 projects</span>
+        </div>
+        <ul class="projects">
+          <li data-search="s01-xrd-repair xrd 双分图 自检 无损修复 化学式下标 600 dpi">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/s01-xrd-repair/README.md">XRD 双分图自检与无损修复</a>
+              <span class="proj-badges"><span class="mini-slug">s01-xrd-repair</span></span>
+            </div>
+            <p>对照 <code>data.json</code> 原位修复峰位、118 元素化学式下标、颜色一致性、刻度与碰撞，重导出 600 DPI PNG 与零误报 <code>issues.json</code>。</p>
+          </li>
+          <li data-search="s02-battery-cycles 电池 充放电 循环性能 nature svg 新威 蓝电 arbin biologic">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/s02-battery-cycles/README.md">电池充放电与循环性能自动出图</a>
+              <span class="proj-badges"><span class="mini-slug">s02-battery-cycles</span></span>
+            </div>
+            <p>解析新威/蓝电/Arbin/BioLogic 异构 CSV，剔除静置段并拼接 CC+CV，输出 Nature 栏宽可编辑 SVG（带 <code>gid</code>）与 300 DPI PNG。</p>
+          </li>
+          <li data-search="s03-fluorescence-panels 荧光显微 多面板 组图 比例尺 ome-tiff lut merge">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/s03-fluorescence-panels/README.md">荧光显微多面板组图与精确比例尺</a>
+              <span class="proj-badges"><span class="mini-slug">s03-fluorescence-panels</span></span>
+            </div>
+            <p>解析 16 位 OME-TIFF 或 TIFF+JSON，统一跨样品线性 LUT、色盲安全 Merge 与独立矢量比例尺，输出 SVG/PDF/PNG 与 <code>figure_info.json</code>。</p>
+          </li>
+          <li data-search="s04-bio-errorbars 生物学 样本量 误差线 sd sem ci 伪重复 nature cell">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/s04-bio-errorbars/README.md">生物学样本量与误差线规范出图</a>
+              <span class="proj-badges"><span class="mini-slug">s04-bio-errorbars</span></span>
+            </div>
+            <p>先按生物学个体聚合技术重复，严格区分线性/对数尺度与 SD/SEM/95% CI，输出可几何逆推的 SVG、600 DPI PNG 与英文图注。</p>
+          </li>
+          <li data-search="s06-journal-export 期刊 合规 投稿图 导出 预检 tiff pdf eps preflight">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/s06-journal-export/README.md">期刊合规投稿图导出与技术预检</a>
+              <span class="proj-badges"><span class="mini-slug">s06-journal-export</span></span>
+            </div>
+            <p>不改作图脚本直出合规 TIFF/PDF/EPS（栏宽、嵌入/转曲、白底去透明、最小线宽、有效 DPI），并读取导出文件生成实测 <code>preflight.json</code>。</p>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Track 2 (5) -->
+      <div class="track-group" data-track="track-02">
+        <div class="track-heading">
+          <h3><span class="track-id">TRACK 02</span>文献检索、覆盖度与优先级筛选</h3>
+          <span class="track-meta">5 projects</span>
+        </div>
+        <ul class="projects">
+          <li data-search="federated-search 多库联合 文献检索 元数据 离线回放 合并">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/federated-search/README.md">多库联合文献检索</a>
+              <span class="proj-badges"><span class="mini-slug">federated-search</span></span>
+            </div>
+            <p>跨库收集小页元数据，再离线回放并追溯合并及未读取的结果。</p>
+          </li>
+          <li data-search="search-coverage 检索覆盖 遗漏分析 plos prl mathml 争议文献">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/search-coverage/README.md">检索覆盖与遗漏分析</a>
+              <span class="proj-badges"><span class="mini-slug">search-coverage</span></span>
+            </div>
+            <p>用独立参考集对照两轮补检，单列已返回但身份有争议的文献。</p>
+          </li>
+          <li data-search="screening-priorities 文献筛选 排序 阅读预算 wmt 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/screening-priorities/README.md">文献筛选与排序</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/screening-priorities/examples/budget.html">离线页 →</a><span class="mini-slug">screening-priorities</span></span>
+            </div>
+            <p>按会议年调整阅读预算，回查 479 条记录的候选顺序和漏项。</p>
+          </li>
+          <li data-search="literature-watch 增量文献追踪 版本记录 采样点 新发现">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/literature-watch/README.md">增量文献追踪</a>
+              <span class="proj-badges"><span class="mini-slug">literature-watch</span></span>
+            </div>
+            <p>复盘 11 条版本记录和五个采样点，分开旧文重新索引与真正的新发现。</p>
+          </li>
+          <li data-search="patent-trail 专利 技术文献检索 申请 授权 更正">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/patent-trail/README.md">专利与技术文献检索</a>
+              <span class="proj-badges"><span class="mini-slug">patent-trail</span></span>
+            </div>
+            <p>在同一类文具上分开申请、授权、更正作用范围和待确认事项。</p>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Track 3 (4) -->
+      <div class="track-group" data-track="track-03">
+        <div class="track-heading">
+          <h3><span class="track-id">TRACK 03</span>系统综述、深度研究与前沿趋势</h3>
+          <span class="track-meta">4 projects</span>
+        </div>
+        <ul class="projects">
+          <li data-search="systematic-review 系统性文献综述 prisma 筛选计数 证据表 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/systematic-review/README.md">系统性文献综述</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/systematic-review/examples/flow.html">离线页 →</a><span class="mini-slug">systematic-review</span></span>
+            </div>
+            <p>区分文献记录、报告与研究，复核筛选计数、纳排理由和证据表。</p>
+          </li>
+          <li data-search="research-inquiry 深度研究 哈勃常数 撤证 消融 反例">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/research-inquiry/README.md">深度研究</a>
+              <span class="proj-badges"><span class="mini-slug">research-inquiry</span></span>
+            </div>
+            <p>撤去来源后重算证据支持，区分少了支持、少了反例和上游失效。</p>
+          </li>
+          <li data-search="research-novelty 科研选题 创新性核查 近邻比较 材料研究">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/research-novelty/README.md">科研选题与创新性核查</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/research-novelty/examples/materials-assessment.md">报告 →</a><span class="mini-slug">research-novelty</span></span>
+            </div>
+            <p>将备选课题与近邻工作比较，区分已覆盖问题和仍需验证的假设。</p>
+          </li>
+          <li data-search="trend-audit 前沿趋势分析 acl 术语口径 占比 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/trend-audit/README.md">前沿趋势分析</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/trend-audit/examples/explore.html">离线页 →</a><span class="mini-slug">trend-audit</span></span>
+            </div>
+            <p>在 4,551 条 ACL 出版记录上切换术语口径，解释数量与占比为何相反。</p>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Track 4 (5) -->
+      <div class="track-group" data-track="track-04">
+        <div class="track-heading">
+          <h3><span class="track-id">TRACK 04</span>同行评审、质量评估与论证核验</h3>
+          <span class="track-meta">5 projects</span>
+        </div>
+        <ul class="projects">
+          <li data-search="argument-review 论文论证审查 opera 中微子 版本归属 引文回查">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/argument-review/README.md">论文论证审查</a>
+              <span class="proj-badges"><span class="mini-slug">argument-review</span></span>
+            </div>
+            <p>对照两个公开版本的摘要，逐处检验引文归属并排除跨版本误判。</p>
+          </li>
+          <li data-search="citation-audit 引文 事实核验 稿件原句 来源摘录">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/citation-audit/README.md">引文与事实核验</a>
+              <span class="proj-badges"><span class="mini-slug">citation-audit</span></span>
+            </div>
+            <p>把稿件原句与来源摘录定位到可重查的文本位置，标出部分支持和待补证项。</p>
+          </li>
+          <li data-search="methods-review 研究设计 统计审查 独立实验单位 配对 重复测量">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/methods-review/README.md">研究设计与统计审查</a>
+              <span class="proj-badges"><span class="mini-slug">methods-review</span></span>
+            </div>
+            <p>按独立实验单位复核重复测量、配对比较与独立两组统计推断。</p>
+          </li>
+          <li data-search="quality-evidence 研究质量评估 峰值 均值 mosbach bert 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/quality-evidence/README.md">研究质量评估</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/quality-evidence/examples/recheck.html">离线页 →</a><span class="mini-slug">quality-evidence</span></span>
+            </div>
+            <p>查清峰值和多次平均值分别回答什么问题，检查方法和训练预算的证据。</p>
+          </li>
+          <li data-search="reading-annotations 批注 版本核对 首页摘要 数值冲突">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/reading-annotations/README.md">批注与版本核对</a>
+              <span class="proj-badges"><span class="mini-slug">reading-annotations</span></span>
+            </div>
+            <p>回查同一论文的首页摘要和第八页，区分换版和同版内部数值冲突。</p>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Track 5 (4) -->
+      <div class="track-group" data-track="track-05">
+        <div class="track-heading">
+          <h3><span class="track-id">TRACK 05</span>文档解析、公式核读与科研翻译</h3>
+          <span class="track-meta">4 projects</span>
+        </div>
+        <ul class="projects">
+          <li data-search="document-structure 科研文档解析 pdf 双栏 阅读顺序 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/document-structure/README.md">科研文档解析</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/document-structure/examples/order.html">离线页 →</a><span class="mini-slug">document-structure</span></span>
+            </div>
+            <p>比较不同解析路径的分栏阅读顺序，检查图中文字对排序的影响。</p>
+          </li>
+          <li data-search="figure-evidence 科研图表解析 noaa 图像恢复 观测 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/figure-evidence/README.md">科研图表解析</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/figure-evidence/examples/explore.html">离线页 →</a><span class="mini-slug">figure-evidence</span></span>
+            </div>
+            <p>从 NOAA 图像恢复两组观测，对照原表定位缺口和精度限制。</p>
+          </li>
+          <li data-search="formula-reading 论文公式核读 mathml 量纲 定义域">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/formula-reading/README.md">论文公式核读</a>
+              <span class="proj-badges"><span class="mini-slug">formula-reading</span></span>
+            </div>
+            <p>从 MathML 保留公式结构，对有来源的代入值检查量纲和定义域。</p>
+          </li>
+          <li data-search="translation-proof 科研文献翻译 上下标 否定范围 术语 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/translation-proof/README.md">科研文献翻译</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/translation-proof/examples/proof.html">离线页 →</a><span class="mini-slug">translation-proof</span></span>
+            </div>
+            <p>复核上下标、否定范围、术语和版本，浏览改动与合法异译。</p>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Track 6 (4) -->
+      <div class="track-group" data-track="track-06">
+        <div class="track-heading">
+          <h3><span class="track-id">TRACK 06</span>知识抽取、数据标准化与断言图谱</h3>
+          <span class="track-meta">4 projects</span>
+        </div>
+        <ul class="projects">
+          <li data-search="paper-matrix 多文档比较 整合 指标 单位 实验条件 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/paper-matrix/README.md">多文档比较与整合</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/paper-matrix/examples/inspect.html">离线页 →</a><span class="mini-slug">paper-matrix</span></span>
+            </div>
+            <p>从五篇论文逐格回看指标、单位和实验条件，隔离表文矛盾。</p>
+          </li>
+          <li data-search="literature-normalize 文献数据标准化 天文事件 中心值 不对称误差 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/literature-normalize/README.md">文献数据标准化</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/literature-normalize/examples/inspect.html">离线页 →</a><span class="mini-slug">literature-normalize</span></span>
+            </div>
+            <p>同一个天文事件的相同中心值未必来自同一次分析，逐项比较不对称误差。</p>
+          </li>
+          <li data-search="nanopub-ledger 纳米出版 rdf 命名图 物理量 量纲 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/nanopub-ledger/README.md">纳米出版</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/nanopub-ledger/examples/inspect.html">离线页 →</a><span class="mini-slug">nanopub-ledger</span></span>
+            </div>
+            <p>把带物理量、来源和方法的单条测量导出为四个 RDF 命名图。</p>
+          </li>
+          <li data-search="claim-graph 文献知识图谱 样本范围 关系 转述 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/claim-graph/README.md">文献知识图谱</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/claim-graph/examples/inspect.html">离线页 →</a><span class="mini-slug">claim-graph</span></span>
+            </div>
+            <p>追踪关系的样本范围，分开直接使用、明确排除和转述。</p>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Track 7 (6) -->
+      <div class="track-group" data-track="track-07">
+        <div class="track-heading">
+          <h3><span class="track-id">TRACK 07</span>数据清洗、统计分析与方法复现</h3>
+          <span class="track-meta">6 projects</span>
+        </div>
+        <ul class="projects">
+          <li data-search="data-cleaning 科研数据清洗 单位换算 零值 检出限 行级台账 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/data-cleaning/README.md">科研数据清洗</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/data-cleaning/examples/evidence.html">离线页 →</a><span class="mini-slug">data-cleaning</span></span>
+            </div>
+            <p>按字段字典换算单位，区分零值与检出限；用行级台账对账。</p>
+          </li>
+          <li data-search="evidence-plots 可追溯科研图表 样本数 不确定性 svg 断线">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/evidence-plots/README.md">可追溯科研图表</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/evidence-plots/examples/daily.svg">SVG →</a><span class="mini-slug">evidence-plots</span></span>
+            </div>
+            <p>把图中的样本数、汇总量与不确定性连回原始数据，缺测处自动断线。</p>
+          </li>
+          <li data-search="analysis-pipeline 多步骤数据分析 混凝土 配方 龄期 分母 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/analysis-pipeline/README.md">多步骤数据分析</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/analysis-pipeline/examples/explore.html">离线页 →</a><span class="mini-slug">analysis-pipeline</span></span>
+            </div>
+            <p>对照按行和按共同配方的混凝土强度差，从原表追至图表和分析报告。</p>
+          </li>
+          <li data-search="statistical-analysis 统计分析 解释 同时区间 多重比较 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/statistical-analysis/README.md">统计分析与解释</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/statistical-analysis/examples/intervals.html">离线页 →</a><span class="mini-slug">statistical-analysis</span></span>
+            </div>
+            <p>对照逐项与同时区间，检查事后选取显著结果的风险。</p>
+          </li>
+          <li data-search="method-reproduction 论文方法复现 核验 nist longley 容差 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/method-reproduction/README.md">论文方法复现与核验</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/method-reproduction/examples/compare.html">离线页 →</a><span class="mini-slug">method-reproduction</span></span>
+            </div>
+            <p>将实际计算结果与有来源的参考量和容差逐项核对。</p>
+          </li>
+          <li data-search="experiment-anomaly 实验异常 重复测量 nist 载荷传感器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/experiment-anomaly/README.md">实验异常与重复测量</a>
+              <span class="proj-badges"><span class="mini-slug">experiment-anomaly</span></span>
+            </div>
+            <p>用 NIST 载荷传感器数据辨别最大读数与最大重复测量差异。</p>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Track 8 (3) -->
+      <div class="track-group" data-track="track-08">
+        <div class="track-heading">
+          <h3><span class="track-id">TRACK 08</span>实验设计、参数优化与可行性评估</h3>
+          <span class="track-meta">3 projects</span>
+        </div>
+        <ul class="projects">
+          <li data-search="design-trial 实验方案设计 验证网格 预算 积分反例 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/design-trial/README.md">实验方案设计</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/design-trial/examples/grids.html">离线页 →</a><span class="mini-slug">design-trial</span></span>
+            </div>
+            <p>在固定求值预算内分配验证网格，展示会同时骗过多个网格的反例。</p>
+          </li>
+          <li data-search="parameter-advisor 实验参数 约束 敏感性 预算 误差">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/parameter-advisor/README.md">实验参数的约束与敏感性</a>
+              <span class="proj-badges"><span class="mini-slug">parameter-advisor</span></span>
+            </div>
+            <p>在有来源的有限参数范围中核对预算、误差和候选方案。</p>
+          </li>
+          <li data-search="feasibility-check 方案可行性评估 排期 ft06 资源冲突 预算">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/feasibility-check/README.md">方案可行性评估</a>
+              <span class="proj-badges"><span class="mini-slug">feasibility-check</span></span>
+            </div>
+            <p>将预算、预约及资源冲突映射到可复算排期，区分无解与搜索未完成。</p>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Track 9 (5) -->
+      <div class="track-group" data-track="track-09">
+        <div class="track-heading">
+          <h3><span class="track-id">TRACK 09</span>学术写作、LaTeX 编译与学术演示</h3>
+          <span class="track-meta">5 projects</span>
+        </div>
+        <ul class="projects">
+          <li data-search="manuscript-evidence 学术论文写作 双版本 口径 臭氧 测速 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/manuscript-evidence/README.md">学术论文写作</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/manuscript-evidence/examples/review.html">离线页 →</a><span class="mini-slug">manuscript-evidence</span></span>
+            </div>
+            <p>同一张数据表更换纳入条件，检查均值不变时正文分母是否及时更新。</p>
+          </li>
+          <li data-search="latex-build latex 写作 编译 交叉引用 公式 pdf">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/latex-build/README.md">LaTeX 写作与编译</a>
+              <span class="proj-badges"><span class="mini-slug">latex-build</span></span>
+            </div>
+            <p>编译并检查交叉引用、公式与可阅读的 PDF。</p>
+          </li>
+          <li data-search="paper-slides 论文转学术演示稿 bert 表5 幻灯片 绑定 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/paper-slides/README.md">论文转学术演示稿</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/paper-slides/examples/inspect.html">离线页 →</a><span class="mini-slug">paper-slides</span></span>
+            </div>
+            <p>同一张论文表中两处数值相同，按行、列和指标绑定到幻灯片。</p>
+          </li>
+          <li data-search="deck-revisions 学术演示稿编辑 播放顺序 讲稿 局部修改 离线浏览器">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/deck-revisions/README.md">学术演示稿编辑</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/deck-revisions/examples/inspect.html">离线页 →</a><span class="mini-slug">deck-revisions</span></span>
+            </div>
+            <p>按播放顺序定位目标，分别检查正文、讲稿与未授权更改的页面。</p>
+          </li>
+          <li data-search="slide-adapter 学术演示文稿 模板适配 pptx 母版 版式 预览">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/slide-adapter/README.md">学术演示文稿模板适配</a>
+              <span class="proj-badges"><a class="mini-link" href="projects/slide-adapter/assets/preview.png">预览 →</a><span class="mini-slug">slide-adapter</span></span>
+            </div>
+            <p>迁移可编辑的演示内容，检查目标母版、版式和导出预览。</p>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Track 10 (3) -->
+      <div class="track-group" data-track="track-10">
+        <div class="track-heading">
+          <h3><span class="track-id">TRACK 10</span>科研资料库管理、归档恢复与知识问答</h3>
+          <span class="track-meta">3 projects</span>
+        </div>
+        <ul class="projects">
+          <li data-search="library-classifier 文献 资料分类 哈希 复用 恢复">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/library-classifier/README.md">文献与资料分类</a>
+              <span class="proj-badges"><span class="mini-slug">library-classifier</span></span>
+            </div>
+            <p>按来源信息整理文件，通过哈希核实复用和恢复。</p>
+          </li>
+          <li data-search="library-recovery 资料库归档 恢复 别名 哈希">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/library-recovery/README.md">资料库归档与恢复</a>
+              <span class="proj-badges"><span class="mini-slug">library-recovery</span></span>
+            </div>
+            <p>从副本恢复原路径，核对别名和哈希，保留用户后续编辑。</p>
+          </li>
+          <li data-search="library-answers 科研知识库问答 准确率 版次 授权 核对">
+            <div class="proj-top">
+              <a class="proj-title" href="projects/library-answers/README.md">科研知识库问答</a>
+              <span class="proj-badges"><span class="mini-slug">library-answers</span></span>
+            </div>
+            <p>同一准确率在两个版次中对应不同增益，按页、版次和授权核对。</p>
+          </li>
+        </ul>
+      </div>
+
+      <p class="empty-state" id="catalog-empty" hidden>未找到匹配项目，请清空关键词或切换回“全部 (44)”。</p>
+    </section>
+
+    <!-- Section 4: Companion Standalone Repos -->
+    <section class="section related" aria-labelledby="related-title">
+      <div class="section-head">
+        <div>
+          <p class="category" lang="en">COMPANION STANDALONE REPOSITORIES</p>
+          <h2 id="related-title">独立专项写作与科研绘图仓库</h2>
+        </div>
+      </div>
       <ul class="projects">
-        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/citation-audit">引文与事实核验 <span aria-hidden="true">↗</span></a><p>定位稿件主张和来源摘录</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/data-cleaning">科研数据清洗 <span aria-hidden="true">↗</span></a><p>换算单位，回查逐行处置</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/federated-search">多库联合文献检索 <span aria-hidden="true">↗</span></a><p>追溯文献合并与未读取的结果</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/formula-reading">论文公式核读 <span aria-hidden="true">↗</span></a><p>保留公式结构并检查量纲</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/library-classifier">文献与资料分类 <span aria-hidden="true">↗</span></a><p>核实文件复用与恢复</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/latex-build">LaTeX 写作与编译 <span aria-hidden="true">↗</span></a><p>编译并检查交叉引用与公式</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/method-reproduction">论文方法复现与核验 <span aria-hidden="true">↗</span></a><p>对照来源明确的参考量与容差</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/parameter-advisor">实验参数的约束与敏感性 <span aria-hidden="true">↗</span></a><p>对照预算、误差与候选方案</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/research-novelty">科研选题与创新性核查 <span aria-hidden="true">↗</span></a><p>比较拟议课题和相关研究</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/slide-adapter">学术演示文稿模板适配 <span aria-hidden="true">↗</span></a><p>回读目标母版、版式和实际导出</p></li>
-        <li><a href="https://github.com/quetzal-china/bohr-research-skills/tree/main/projects/methods-review">研究设计与统计审查 <span aria-hidden="true">↗</span></a><p>按独立实验单位核对配对和两组比较</p></li>
-        <li><a href="projects/evidence-plots/examples/daily.svg">可追溯科研图表</a><p>在原始观测缺失的位置断线，检查图中每个点的来源</p></li>
-        <li><a href="projects/systematic-review/examples/flow.html">系统综述证据浏览器</a><p>展开 9 条题录、7 份报告和 5 项纳入研究，回查原文位置</p></li>
+        <li>
+          <a href="https://github.com/quetzal-china/bohr-w02-faithful-rewrite">W02 · 科研写作保真改写 <span aria-hidden="true">↗</span></a>
+          <p>对照原稿检查事实、术语和限定条件</p>
+        </li>
+        <li>
+          <a href="https://github.com/quetzal-china/bohr-w03-context-judgment">W03 · 科研写作语境判别 <span aria-hidden="true">↗</span></a>
+          <p>先查证据支撑再做删词测试，纯标准库 4 级分组锚定审计</p>
+        </li>
+        <li>
+          <a href="https://github.com/quetzal-china/bohr-w04-boundary-routing">W04 · 多轮写作边界识别与切换 <span aria-hidden="true">↗</span></a>
+          <p>多槽独立路由、双向版本回切与零污染交付门控</p>
+        </li>
+        <li>
+          <a href="https://github.com/quetzal-china/bohr-w06-remove-defensive">W06 · 冗余防御性表达清理 <span aria-hidden="true">↗</span></a>
+          <p>去冗不夸大，单位/不等号/阴性终点与极性硬审计</p>
+        </li>
+        <li>
+          <a href="https://github.com/quetzal-china/bohr-g03-local-edit-protect">G03 · 局部修图与连续版本保护 <span aria-hidden="true">↗</span></a>
+          <p>在多轮修改中核对指定区域和既有内容</p>
+        </li>
+        <li>
+          <a href="https://github.com/quetzal-china/bohr-g04-bilingual-labels">G04 · 科研图中英双语排版 <span aria-hidden="true">↗</span></a>
+          <p>修改图中文字并复核受保护区域</p>
+        </li>
       </ul>
     </section>
   </main>
 
   <footer class="footer wrap">
-    <span>科研工作台</span>
-    <a href="https://github.com/quetzal-china/bohr-research-skills/blob/main/index.html">查看本页源码 ↗</a>
+    <span>科研工作台 · Bohr Research Skills（离线单页工作台，FangSong_GB2312 学术排版）</span>
+    <span class="footer-links">
+      <a href="README.md">仓库总览 README</a>
+      <a href="CONTRIBUTING.md">工程规范</a>
+      <a href="https://github.com/quetzal-china/bohr-research-skills">GitHub ↗</a>
+    </span>
   </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 1. Offline Explorers Filter (19 interactive HTML pages)
+      var expButtons = document.querySelectorAll('[data-explorer-filter]');
+      var expCards = document.querySelectorAll('#explorer-grid .explorer-card');
+      var expCount = document.getElementById('explorer-count');
+
+      function filterExplorers(cat) {
+        var visible = 0;
+        for (var i = 0; i < expCards.length; i++) {
+          var match = (cat === 'all') || (expCards[i].getAttribute('data-explorer-cat') === cat);
+          expCards[i].hidden = !match;
+          if (match) visible++;
+        }
+        for (var j = 0; j < expButtons.length; j++) {
+          expButtons[j].setAttribute('aria-pressed', expButtons[j].getAttribute('data-explorer-filter') === cat ? 'true' : 'false');
+        }
+        if (expCount) expCount.textContent = '显示 ' + visible + ' / ' + expCards.length;
+      }
+
+      for (var i = 0; i < expButtons.length; i++) {
+        expButtons[i].addEventListener('click', function () {
+          filterExplorers(this.getAttribute('data-explorer-filter'));
+        });
+      }
+
+      // 2. 44-Project Track Filter + Instant Offline Search
+      var trackButtons = document.querySelectorAll('[data-track-filter]');
+      var trackGroups = document.querySelectorAll('.track-group');
+      var searchInput = document.getElementById('catalog-search');
+      var catalogCount = document.getElementById('catalog-count');
+      var catalogEmpty = document.getElementById('catalog-empty');
+      var activeTrack = 'all';
+
+      function updateCatalog() {
+        var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        var total = 0;
+        var shown = 0;
+
+        for (var g = 0; g < trackGroups.length; g++) {
+          var group = trackGroups[g];
+          var groupKey = group.getAttribute('data-track');
+          var trackOk = (activeTrack === 'all') || (groupKey === activeTrack);
+          var items = group.querySelectorAll('li');
+          var groupShown = 0;
+
+          for (var k = 0; k < items.length; k++) {
+            total++;
+            var item = items[k];
+            var hay = (item.getAttribute('data-search') || '') + ' ' + item.textContent;
+            var match = trackOk && (!query || hay.toLowerCase().indexOf(query) !== -1);
+            item.hidden = !match;
+            if (match) {
+              shown++;
+              groupShown++;
+            }
+          }
+          group.hidden = (groupShown === 0);
+        }
+
+        if (catalogCount) catalogCount.textContent = '显示 ' + shown + ' / ' + total + ' 项';
+        if (catalogEmpty) catalogEmpty.hidden = (shown > 0);
+      }
+
+      for (var t = 0; t < trackButtons.length; t++) {
+        trackButtons[t].addEventListener('click', function () {
+          activeTrack = this.getAttribute('data-track-filter');
+          for (var b = 0; b < trackButtons.length; b++) {
+            trackButtons[b].setAttribute('aria-pressed', trackButtons[b].getAttribute('data-track-filter') === activeTrack ? 'true' : 'false');
+          }
+          updateCatalog();
+        });
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', updateCatalog);
+      }
+    })();
+  </script>
 </body>
 </html>
