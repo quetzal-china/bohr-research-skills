@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="Bohr Research Skills Four-Stage Architecture Pipeline">
+  <defs>
+    <linearGradient id="arch-bg" x1="0" y1="0" x2="1200" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <pattern id="arch-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#334155" stroke-width="0.6" stroke-opacity="0.30"/>
+    </pattern>
+    <clipPath id="arch-clip">
+      <rect x="2" y="2" width="1196" height="336" rx="16" ry="16"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#arch-clip)">
+    <rect x="0" y="0" width="1200" height="340" fill="#0F172A"/>
+    <rect x="0" y="0" width="1200" height="340" fill="url(#arch-bg)"/>
+    <rect x="0" y="0" width="1200" height="340" fill="url(#arch-grid)"/>
+
+    <!-- Header bar -->
+    <text x="36" y="38" fill="#F8FAFC" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="0.4">REPRODUCIBLE SKILL EXECUTION PIPELINE</text>
+    <text x="36" y="56" fill="#94A3B8" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="12">Every project ships a self-contained skill bundle, offline replay examples, deterministic calculators, and strict verification gates.</text>
+    <rect x="928" y="22" width="236" height="26" rx="13" fill="#0EA5E9" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="945" y="39" fill="#7DD3FC" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600">CONTRACT -&gt; INSPECT -&gt; AUDIT</text>
+
+    <!-- Stage 1 Card -->
+    <g transform="translate(36, 78)">
+      <rect x="0" y="0" width="252" height="206" rx="14" fill="#131F33" stroke="#334155" stroke-width="1.2"/>
+      <rect x="0" y="0" width="252" height="5" rx="2.5" fill="#38BDF8"/>
+      <rect x="16" y="18" width="60" height="22" rx="6" fill="#0EA5E9" fill-opacity="0.18" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1"/>
+      <text x="24" y="33" fill="#7DD3FC" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="700">STAGE 1</text>
+      <text x="16" y="64" fill="#F8FAFC" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">1. Contract-First</text>
+      <text x="16" y="84" fill="#38BDF8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="13.5" font-weight="600">SKILL.md</text>
+
+      <line x1="16" y1="98" x2="236" y2="98" stroke="#1E293B" stroke-width="1"/>
+      <text x="16" y="118" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• YAML frontmatter &amp; strict scope</text>
+      <text x="16" y="137" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• Explicit input/output schema</text>
+      <text x="16" y="156" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• Inference &amp; evidence boundaries</text>
+
+      <rect x="16" y="170" width="220" height="24" rx="6" fill="#0B1324" stroke="#1E293B" stroke-width="1"/>
+      <text x="26" y="186" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5">skill/SKILL.md · METHOD.md</text>
+    </g>
+
+    <!-- Arrow 1 -> 2 -->
+    <g transform="translate(293, 174)">
+      <line x1="0" y1="6" x2="24" y2="6" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M 19 0 L 29 6 L 19 12" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Stage 2 Card -->
+    <g transform="translate(328, 78)">
+      <rect x="0" y="0" width="252" height="206" rx="14" fill="#131F33" stroke="#334155" stroke-width="1.2"/>
+      <rect x="0" y="0" width="252" height="5" rx="2.5" fill="#818CF8"/>
+      <rect x="16" y="18" width="60" height="22" rx="6" fill="#6366F1" fill-opacity="0.20" stroke="#818CF8" stroke-opacity="0.5" stroke-width="1"/>
+      <text x="24" y="33" fill="#C7D2FE" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="700">STAGE 2</text>
+      <text x="16" y="64" fill="#F8FAFC" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">2. Zero-Friction</text>
+      <text x="16" y="84" fill="#A5B4FC" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Direct Inspector</text>
+
+      <line x1="16" y1="98" x2="236" y2="98" stroke="#1E293B" stroke-width="1"/>
+      <text x="16" y="118" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• Python 3.10+ stdlib-first replay</text>
+      <text x="16" y="137" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• Line, cell &amp; SHA-256 provenance</text>
+      <text x="16" y="156" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• Offline single-file HTML viewers</text>
+
+      <rect x="16" y="170" width="220" height="24" rx="6" fill="#0B1324" stroke="#1E293B" stroke-width="1"/>
+      <text x="26" y="186" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5">examples/demo.py · *.html</text>
+    </g>
+
+    <!-- Arrow 2 -> 3 -->
+    <g transform="translate(585, 174)">
+      <line x1="0" y1="6" x2="24" y2="6" stroke="#34D399" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M 19 0 L 29 6 L 19 12" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Stage 3 Card -->
+    <g transform="translate(620, 78)">
+      <rect x="0" y="0" width="252" height="206" rx="14" fill="#131F33" stroke="#334155" stroke-width="1.2"/>
+      <rect x="0" y="0" width="252" height="5" rx="2.5" fill="#34D399"/>
+      <rect x="16" y="18" width="60" height="22" rx="6" fill="#10B981" fill-opacity="0.18" stroke="#34D399" stroke-opacity="0.5" stroke-width="1"/>
+      <text x="24" y="33" fill="#A7F3D0" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="700">STAGE 3</text>
+      <text x="16" y="64" fill="#F8FAFC" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">3. Optional Deterministic</text>
+      <text x="16" y="84" fill="#6EE7B7" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Calculators</text>
+
+      <line x1="16" y1="98" x2="236" y2="98" stroke="#1E293B" stroke-width="1"/>
+      <text x="16" y="118" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• Exact stats, units &amp; ablation</text>
+      <text x="16" y="137" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• Journal-grade SVG/PDF/TIFF</text>
+      <text x="16" y="156" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• Machine-verifiable gid &amp; DPI</text>
+
+      <rect x="16" y="170" width="220" height="24" rx="6" fill="#0B1324" stroke="#1E293B" stroke-width="1"/>
+      <text x="26" y="186" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5">skill/*.py · scripts/audit.py</text>
+    </g>
+
+    <!-- Arrow 3 -> 4 -->
+    <g transform="translate(877, 174)">
+      <line x1="0" y1="6" x2="24" y2="6" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M 19 0 L 29 6 L 19 12" fill="none" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Stage 4 Card -->
+    <g transform="translate(912, 78)">
+      <rect x="0" y="0" width="252" height="206" rx="14" fill="#131F33" stroke="#334155" stroke-width="1.2"/>
+      <rect x="0" y="0" width="252" height="5" rx="2.5" fill="#FBBF24"/>
+      <rect x="16" y="18" width="60" height="22" rx="6" fill="#F59E0B" fill-opacity="0.18" stroke="#FBBF24" stroke-opacity="0.5" stroke-width="1"/>
+      <text x="24" y="33" fill="#FDE68A" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="700">STAGE 4</text>
+      <text x="16" y="64" fill="#F8FAFC" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">4. Lesson #13 Warn-First</text>
+      <text x="16" y="84" fill="#FCD34D" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Auditor</text>
+
+      <line x1="16" y1="98" x2="236" y2="98" stroke="#1E293B" stroke-width="1"/>
+      <text x="16" y="118" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• Surface conflicts, never guess</text>
+      <text x="16" y="137" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• Honest preflight &amp; zero-FP gate</text>
+      <text x="16" y="156" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="11.8">• pack_check + offline pytest</text>
+
+      <rect x="16" y="170" width="220" height="24" rx="6" fill="#0B1324" stroke="#1E293B" stroke-width="1"/>
+      <text x="26" y="186" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5">tools/pack_check.py · tests/</text>
+    </g>
+
+    <!-- Bottom verification rail -->
+    <rect x="36" y="298" width="1128" height="26" rx="8" fill="#0B1324" stroke="#1E293B" stroke-width="1"/>
+    <circle cx="52" cy="311" r="3.5" fill="#34D399"/>
+    <text x="64" y="315" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5">QUALITY GATE: UTF-8 text-only skill/ bundles (≤50 files, ≤500 KB/file, ≤2 MB total) · zero cache/secrets · deterministic offline pytest</text>
+  </g>
+
+  <rect x="1" y="1" width="1198" height="338" rx="17" ry="17" fill="none" stroke="#334155" stroke-width="1.5"/>
+</svg>
