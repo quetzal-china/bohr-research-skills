@@ -74,15 +74,15 @@
       <!-- Bottom telemetry metric chips -->
       <g transform="translate(20, 168)">
         <rect x="0" y="0" width="108" height="46" rx="8" fill="#132238" stroke="#1E3A5F" stroke-width="1"/>
-        <text x="12" y="20" fill="#38BDF8" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="16" font-weight="700">44</text>
+        <text x="12" y="20" fill="#38BDF8" font-family="'FangSong_GB2312', '仿宋_GB2312', 'FangSong', 'STFangsong', 'Georgia', 'Times New Roman', serif" font-size="16" font-weight="700">44</text>
         <text x="12" y="36" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5">SKILL SUITES</text>
 
         <rect x="120" y="0" width="108" height="46" rx="8" fill="#132238" stroke="#164E63" stroke-width="1"/>
-        <text x="132" y="20" fill="#34D399" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="16" font-weight="700">10</text>
+        <text x="132" y="20" fill="#34D399" font-family="'FangSong_GB2312', '仿宋_GB2312', 'FangSong', 'STFangsong', 'Georgia', 'Times New Roman', serif" font-size="16" font-weight="700">10</text>
         <text x="132" y="36" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5">SCI TRACKS</text>
 
         <rect x="240" y="0" width="108" height="46" rx="8" fill="#132238" stroke="#14532D" stroke-width="1"/>
-        <text x="252" y="20" fill="#A7F3D0" font-family="'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="16" font-weight="700">100%</text>
+        <text x="252" y="20" fill="#A7F3D0" font-family="'FangSong_GB2312', '仿宋_GB2312', 'FangSong', 'STFangsong', 'Georgia', 'Times New Roman', serif" font-size="16" font-weight="700">100%</text>
         <text x="252" y="36" fill="#94A3B8" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5">OFFLINE TEST</text>
       </g>
     </g>
@@ -95,10 +95,10 @@
       <text x="28" y="18" fill="#7DD3FC" font-family="Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.2" font-weight="600" letter-spacing="0.6">OPEN SCIENTIFIC WORKFLOW SUITE</text>
 
       <!-- Main Title -->
-      <text x="0" y="90" fill="#F8FAFC" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-0.8">Bohr Research Skills</text>
+      <text x="0" y="90" fill="#F8FAFC" font-family="'FangSong_GB2312', '仿宋_GB2312', 'FangSong', 'STFangsong', 'Georgia', 'Times New Roman', serif" font-size="52" font-weight="700" letter-spacing="-0.8">Bohr Research Skills</text>
 
       <!-- Subtitle -->
-      <text x="0" y="130" fill="#CBD5E1" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="19" font-weight="400">44 Reproducible Scientific Workflow Skills &amp; Deterministic Plotting Suites</text>
+      <text x="0" y="130" fill="#CBD5E1" font-family="'FangSong_GB2312', '仿宋_GB2312', 'FangSong', 'STFangsong', 'Georgia', 'Times New Roman', serif" font-size="19" font-weight="400">44 Reproducible Scientific Workflow Skills &amp; Deterministic Plotting Suites</text>
 
       <!-- Divider accent line -->
       <rect x="0" y="152" width="420" height="2.5" rx="1.2" fill="#06B6D4"/>
