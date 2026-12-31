@@ -88,3 +88,65 @@ def test_xml_reserialization_has_zero_drift_and_real_drift_warns_exit_zero(tmp_p
     rep_w = json.loads(r_warn.stdout)
     assert rep_w["status"] == "pass"
     assert any("template_lineage_drift" in w for w in rep_w["warnings"])
+
+
+def test_dump_source_digest_small_font_notes_and_pdf_source_anchors(tmp_path: Path) -> None:
+    inp = tmp_path / "input"
+    inp.mkdir()
+    pres = '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:sldSz cx="12192000" cy="6858000"/></p:presentation>'
+    layout = '<p:sldLayout xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld name="Body"/></p:sldLayout>'
+    src_slide = (
+        '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
+        'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+        '<p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Fig. 3 shows 98.5% accuracy and Table 4.</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>'
+    )
+    src_deck = inp / "source.pptx"
+    with zipfile.ZipFile(src_deck, "w") as zf:
+        zf.writestr("ppt/presentation.xml", pres)
+        zf.writestr("ppt/slideLayouts/slideLayout1.xml", layout)
+        zf.writestr("ppt/slides/slide1.xml", src_slide)
+
+    inv_path = tmp_path / "inv.json"
+    digest_path = tmp_path / "source_digest.md"
+    r1 = subprocess.run(
+        [sys.executable, "-B", str(SCRIPTS / "inspect_inputs.py"), str(inp), "--out", str(inv_path), "--dump-source", str(digest_path)],
+        capture_output=True,
+        text=True,
+    )
+    assert r1.returncode == 0, r1.stderr
+    inv = json.loads(inv_path.read_text(encoding="utf-8"))
+    assert inv["files"][0]["layouts"][0]["layout_index"] == 0
+    assert "Fig. 3 shows 98.5%" in digest_path.read_text(encoding="utf-8")
+
+    # Adapted deck has Figure 3 (normalized match for Fig. 3!), missing Table 4, crushed 8pt text, blank slide 2, no notes -> exit 0 with soft warnings!
+    out_deck = tmp_path / "adapted.pptx"
+    slide1 = (
+        '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
+        'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+        '<p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:rPr sz="800"/><a:t>Figure 3 accuracy 98.5%</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>'
+    )
+    slide2 = '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree/></p:cSld></p:sld>'
+    with zipfile.ZipFile(out_deck, "w") as zf:
+        zf.writestr("ppt/presentation.xml", pres)
+        zf.writestr("ppt/slideLayouts/slideLayout1.xml", layout)
+        zf.writestr("ppt/slides/slide1.xml", slide1)
+        zf.writestr("ppt/slides/slide2.xml", slide2)
+
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({"case_id": "sa-notes", "output_contract": ["case_id", "status"]}), encoding="utf-8")
+    res = tmp_path / "result.json"
+    res.write_text(json.dumps({"case_id": "sa-notes", "status": "ok"}), encoding="utf-8")
+    r2 = subprocess.run(
+        [sys.executable, "-B", str(SCRIPTS / "audit_output.py"), "--case", str(case), "--output", str(res), "--pptx", str(out_deck), "--materials", str(inp)],
+        capture_output=True,
+        text=True,
+    )
+    assert r2.returncode == 0, r2.stdout
+    rep = json.loads(r2.stdout)
+    assert rep["status"] == "pass"
+    assert rep["metrics"]["small_font_runs"] == 1
+    assert rep["metrics"]["empty_slides"] == 1
+    assert any("small_font_legibility_risk" in w for w in rep["warnings"])
+    assert any("incomplete_speaker_notes" in w for w in rep["warnings"])
+    assert any("Table 4" in w for w in rep["warnings"])
+    assert not any("Fig. 3" in w for w in rep["warnings"])
