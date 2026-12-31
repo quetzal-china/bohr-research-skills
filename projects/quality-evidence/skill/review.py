@@ -128,13 +128,17 @@ def review(bundle):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("input", type=Path)
-    ap.add_argument("output", type=Path)
+    ap.add_argument("output", type=Path, nargs="?")
+    ap.add_argument("--out", dest="out_opt", type=Path, help="Output JSON path (alternative to positional output)")
     args = ap.parse_args()
+    out_path = args.out_opt or args.output
+    if out_path is None:
+        ap.error("Provide an output path positionally or via --out")
     try:
         data = json.loads(args.input.read_text(encoding="utf-8-sig"))
         result = review(data)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        with args.output.open("x", encoding="utf8") as f:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        with out_path.open("x", encoding="utf8") as f:
             json.dump(result, f, indent=2, ensure_ascii=False)
         print(result["grade"], "review", result["needs_review"])
     except (TypeError, KeyError, ValueError, OSError) as err:

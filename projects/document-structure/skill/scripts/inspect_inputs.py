@@ -29,6 +29,15 @@ def _sha256_16(path: Path) -> str:
     return h.hexdigest()[:16]
 
 
+def _import_pymupdf():
+    try:
+        import pymupdf  # type: ignore
+        return pymupdf
+    except ImportError:
+        import fitz  # type: ignore
+        return fitz
+
+
 def inspect_pdf(path: Path) -> dict[str, Any]:
     raw = path.read_bytes()
     info: dict[str, Any] = {
@@ -38,7 +47,7 @@ def inspect_pdf(path: Path) -> dict[str, Any]:
         "valid_pdf_header": raw.startswith(b"%PDF-"),
     }
     try:
-        import fitz  # type: ignore  # PyMuPDF
+        fitz = _import_pymupdf()
 
         with fitz.open(path) as doc:
             info["pymupdf_available"] = True
@@ -132,7 +141,40 @@ def inspect_pdf(path: Path) -> dict[str, Any]:
     return info
 
 
-def inspect_dir(root: Path) -> dict[str, Any]:
+def _run_layout_extract(pdf_path: Path, rel: str, extract_dir: Path, time_budget: float) -> dict[str, Any]:
+    skill_dir = Path(__file__).resolve().parents[1]
+    if str(skill_dir) not in sys.path:
+        sys.path.insert(0, str(skill_dir))
+    import layout  # type: ignore
+
+    report = layout.extract(pdf_path, engine="pymupdf", time_budget=time_budget)
+    if report.get("status") == "unavailable":
+        report = layout.extract(pdf_path, engine="auto", time_budget=time_budget)
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", rel.removesuffix(".pdf")).strip("_") or pdf_path.stem
+    extract_dir.mkdir(parents=True, exist_ok=True)
+    structured = report.get("structure") or layout.build_structured(report)
+    summary = layout.compact_summary(structured, report.get("repeating_chrome"))
+    struct_path = extract_dir / f"{stem}.structure.json"
+    summary_path = extract_dir / f"{stem}.summary.json"
+    reading_path = extract_dir / f"{stem}.reading.txt"
+    struct_path.write_text(json.dumps(structured, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if report.get("pages"):
+        reading_path.write_text("\n".join(layout.transcript(report)) + "\n", encoding="utf-8")
+    return {
+        "status": report.get("status"),
+        "reader": report.get("reader"),
+        "structure_json": str(struct_path),
+        "summary_json": str(summary_path),
+        "reading_txt": str(reading_path) if report.get("pages") else None,
+        "counts": (structured.get("self_check") or {}).get("counts", {}),
+        "flagged_pages": (structured.get("self_check") or {}).get("flagged_pages", []),
+        "layout_methods": (structured.get("self_check") or {}).get("layout_methods", {}),
+        "repeating_chrome": report.get("repeating_chrome", []),
+    }
+
+
+def inspect_dir(root: Path, extract_dir: Path | None = None, time_budget: float = 45.0) -> dict[str, Any]:
     if not root.exists():
         raise FileNotFoundError(f"Input path does not exist: {root}")
     files_out: list[dict[str, Any]] = []
@@ -160,6 +202,12 @@ def inspect_dir(root: Path) -> dict[str, Any]:
                 warnings.append(f"{rel}: two-column layout detected on page(s) {detail['two_column_pages'][:8]} — preserve column-major reading order")
             if detail.get("continued_tables_detected"):
                 warnings.append(f"{rel}: multi-page continued table(s) detected: {detail['continued_tables_detected'][:4]}")
+            if extract_dir is not None and detail.get("valid_pdf_header"):
+                try:
+                    detail["extracted"] = _run_layout_extract(p, rel, extract_dir, time_budget=time_budget)
+                except Exception as exc:
+                    detail["extract_error"] = str(exc)
+                    warnings.append(f"{rel}: layout extraction failed ({exc})")
         elif ext == ".json":
             detail = {"kind": "json", "bytes": p.stat().st_size, "sha256_16": _sha256_16(p)}
             try:
@@ -192,9 +240,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input_dir", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--extract-dir", type=Path, default=None, help="If set, run layout.py (PyMuPDF-first) on all valid PDFs and write .structure.json, .summary.json, and .reading.txt")
+    parser.add_argument("--time-budget", type=float, default=45.0, help="Per-PDF table-extraction wall-clock budget in seconds (default: 45)")
     args = parser.parse_args(argv)
     try:
-        report = inspect_dir(args.input_dir)
+        report = inspect_dir(args.input_dir, extract_dir=args.extract_dir, time_budget=args.time_budget)
     except Exception as exc:
         print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False, indent=2), file=sys.stderr)
         return 1

@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | F1 | **只看绝对篇数忽视分母扩容，把会议扩张当主题爆发** | 同表并列绝对计数、分母总数、主题占比与百分点变化 | 核对 `topic_count`、`total_count` 与 `share_pct` |
 | F2 | **把术语换名/缩写普及当“新主题兴起”或“旧主题衰退”** | 同语料对照严格词、文内展开别名与宽松别名，标明反向信号 | 运行 `timeline.py` 四口径对照或手工列敏感表 |
-| F3 | **缺年份/未收录年份直接填 0，或从 0 起点报无穷/虚假增长率** | 未知时间不填 0；基期为 0 时 `growth_rate` 置 `null`，仅报原始计数差 | `audit_output.py` 拦截 `zero_baseline_growth_rate` |
+| F3 | **缺年份/未收录年份直接填 0，或从 0 起点报无穷/虚假增长率** | 未知时间不填 0；基期为 0 时 `growth_rate` 置 `null`，极小基数报原始计数与 `pp_delta` | `audit_output.py` 软告警预警 `zero_baseline_growth_rate` / `tiny_baseline_pct_explosion` |
 | F4 | **单按总被引排序挑代表作，漏掉早期首创与近期方法转折** | 按时间阶段与机制/任务维度入选，附原文定位与入选理由 | 核查各阶段代表作覆盖与定位 |
 | F5 | **把“没检索到”写成“全领域研究空白”** | 每个空白须附最近反例、检索日志与最低可推翻证据，区分四类原因 | 审查空白条目是否具备反例与检索边界 |
 | F6 | **单时点或极小样本强下“上升/下降趋势”结论** | 明确声明小样本灵敏度（单条变动是否翻转方向）或单时点不可断趋势 | 检查样本量说明与趋势边界声明 |
@@ -25,10 +25,10 @@
 ## 3. 最小调用示例（合成演示，非正式案例结果）
 
 ```sh
-# Step 1: 一步盘点语料跨年分布、缺年、多年份冲突与重复 DOI（示意命令）
-python inspect_trend_inputs.py --materials ./sample_materials --out /tmp/inspect.json
+# Step 1: 一步盘点语料契约摘要、跨年分布、缺年、滞后截断、多年份冲突与 PDF 缓存（示意命令）
+python inspect_trend_inputs.py --materials ./sample_materials --out /tmp/inspect.json --brief
 
-# Step 2 (可选): 对 CSV 语料运行四口径计数与占比反转审计（示意命令）
+# Step 2 (可选): 对 CSV 语料运行四口径计数与占比反转审计（支持位置参数或 --out）
 python timeline.py ./sample.csv ./terms.json --out /tmp/timeline.json
 
 # Step 3: 对最终交付的 /app/output/result.json 执行契约与时间片算术审计（示意命令）

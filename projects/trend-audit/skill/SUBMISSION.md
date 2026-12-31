@@ -26,9 +26,9 @@
 - **ACL 2021–2025 真实语料四口径反转验证（`tests/test_timeline.py`，12 项全通）**：
   - 在 ACL 2021–2025 共 4,551 条长文出版记录上，2024 至 2025 年仅按题名全称统计篇数由 188 增至 247，但占当年总录用比例却由 21.76% 降至 15.42%（分母扩容效应）；
   - 同批材料放宽至允许题名缩写时，占比反由 34.49% 升至 36.02%（术语缩写迁移效应），暴露出单一词频或单一计数极易引发方向误判。
-- **直查与直审故障注入验证（`tests/test_v3_tools.py`）**：
-  - `inspect_trend_inputs.py` 准确识别跨年分布、缺年份记录、中间空缺年份、在线/见刊多年份冲突与重复 DOI；
-  - `audit_output.py` 在合规趋势报告上返回 `PASS`（退出码 0），在负面故障注入测试中对缺失 `output_contract` 键、`case_id` 不符、非法 `NaN` 及 `TODO` 占位符返回确定性硬拦截（退出码 1），并对 `topic_count > total_count`、`share > 1.0`、`share_pct > 100`、`previous_count == 0` 强报有限 `growth_rate` 等算术/领域问题输出结构化软告警（退出码 0）。
+- **直查与直审故障注入及边界回归验证（`tests/test_v3_tools.py`）**：
+  - `inspect_trend_inputs.py` 支持 `--brief` 一步契约/跨年分布/滞后截断/期刊与团队分布/PDF 文本缓存预读，准确识别缺年份记录、中间空缺年份、在线/见刊多年份冲突、重复 DOI 与单文件 `PermissionError` 隔离；`timeline.py` 同时兼容位置输出路径与 `--out`；
+  - `audit_output.py` 兼容 JSON Schema 联合类型与 `required_fields+fields` 合并校验，不误拦引文内占位符，对真实契约错误返回确定性硬拦截（退出码 1），对 `topic_count > total_count`、`share`/`share_pct` 越界、零基期/极小基数增长率爆炸及空值敏感性/滞后截断/集中度绕过输出结构化软告警（退出码 0）。
 - **R4 对抗边缘用例验证（`tests/test_r4_adversarial.py`）**：
   - `scripts/trend_metrics.py` 确定性捕获末年索引滞后截断（`>35%` 跌幅）、极小基数（`1->6`）百分比爆炸、单团队 HHI 集中度、缩写/全称同义词漂移分裂（`LLM` vs `Large Language Model`）及 `>=25pp` 期刊/会议范围偏移；`audit_output.py` 保持契约硬拦截 + 域内软告警（exit `0`）。
 - **打包合规与限制**：`tools/pack_check.py` 通过（纯 UTF-8 文本、零二进制/缓存/敏感路径）。已知限制：离线脚本统计词项与给定语料分布，无法替代对全文深层机制的语义核查，亦不代表全领域实时文献总量。

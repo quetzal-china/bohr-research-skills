@@ -30,8 +30,8 @@
 
 ## 4. Minimal Invocation Example (Illustrative Only — Not a Test Case)
 ```bash
-# 1. Inspect raw materials, DOIs, duplicate records & canonical work count
-python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json
+# 1. Inspect raw materials, DOIs, dedup clusters & locator-anchored digest in 1 command
+python /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/inventory.json --dump-digest /app/work/corpus_digest.md
 
 # 2. Optional strict packet assembly & contract mapping (see packet.md)
 python /skills/weekly-skill/scripts/assemble.py packet.json --source-root <dir> --out /app/work

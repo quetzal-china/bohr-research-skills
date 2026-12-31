@@ -184,18 +184,60 @@ def _estimate_overflow(sp: ET.Element, box_w_emu: int, box_h_emu: int) -> tuple[
     return ratio > 1.25, round(ratio, 2)
 
 
-def _collect_source_anchors(materials: Path) -> tuple[set[str], set[str]]:
+def _fig_variants(ref: str) -> list[str]:
+    low = re.sub(r"\s+", " ", ref).strip().lower()
+    m = re.match(r"^(fig\.?|figure|tab\.?|table|eq\.?|equation)\s*(\d+[a-z]?)$", low)
+    if not m:
+        return [low]
+    kind, num = m.group(1), m.group(2)
+    if kind.startswith("fig"):
+        return [f"fig. {num}", f"fig {num}", f"figure {num}"]
+    if kind.startswith("tab"):
+        return [f"tab. {num}", f"tab {num}", f"table {num}"]
+    return [f"eq. {num}", f"eq {num}", f"equation {num}", f"({num})"]
+
+
+def _collect_source_anchors(materials: Path, exclude_paths: set[Path] | None = None) -> tuple[set[str], set[str]]:
     fig_refs: set[str] = set()
     key_nums: set[str] = set()
+    excluded = {p.resolve() for p in (exclude_paths or set()) if p is not None}
     for p in sorted(materials.rglob("*")):
-        if not p.is_file() or p.suffix.lower() not in {".txt", ".md", ".json", ".csv", ".tex"}:
+        if not p.is_file() or p.resolve() in excluded:
             continue
-        try:
-            txt = p.read_text(encoding="utf-8-sig", errors="ignore")
+        ext = p.suffix.lower()
+        txt = ""
+        if ext in {".txt", ".md", ".json", ".csv", ".tex"}:
+            try:
+                txt = p.read_text(encoding="utf-8-sig", errors="ignore")
+            except Exception:
+                continue
+        elif ext == ".pdf":
+            try:
+                try:
+                    import pymupdf as fitz  # type: ignore
+                except ImportError:
+                    import fitz  # type: ignore
+                with fitz.open(str(p)) as doc:
+                    if not doc.is_encrypted:
+                        txt = "\n".join((doc[i].get_text("text") or "") for i in range(min(len(doc), 25)))
+            except Exception:
+                continue
+        elif ext == ".pptx":
+            try:
+                with zipfile.ZipFile(p) as zf:
+                    parts = []
+                    for n in zf.namelist():
+                        if n.startswith("ppt/slides/slide") and n.endswith(".xml"):
+                            r = ET.fromstring(zf.read(n))
+                            parts.append(" ".join(el.text for el in r.iter() if el.tag.endswith("}t") and el.text))
+                    txt = "\n".join(parts)
+            except Exception:
+                continue
+        else:
+            continue
+        if txt:
             fig_refs.update(re.sub(r"\s+", " ", m.group(0)).strip() for m in FIG_TABLE_RE.finditer(txt))
             key_nums.update(re.sub(r"\s+", "", m.group(0)) for m in KEY_NUM_RE.finditer(txt))
-        except Exception:
-            continue
     return fig_refs, key_nums
 
 
@@ -212,6 +254,9 @@ def audit(
     metrics: dict[str, Any] = {
         "slides": 0,
         "placeholder_bound_slides": 0,
+        "slides_with_notes": 0,
+        "empty_slides": 0,
+        "small_font_runs": 0,
         "off_canvas_shapes": 0,
         "text_overflow_boxes": 0,
         "distorted_images": 0,
@@ -261,10 +306,19 @@ def audit(
                         all_deck_text_parts.append(joined)
                         if PLACEHOLDER_RE.search(joined):
                             errors.append(f"{sname}: unresolved placeholder text found")
+                        if not joined.strip() and not root.findall(".//p:pic", NS) and not root.findall(".//a:tbl", NS) and not root.findall(".//p:graphicFrame", NS):
+                            metrics["empty_slides"] += 1
+                            warnings.append(f"{sname}: blank slide with no text, image, chart, or table")
                         if len(joined) > 1200:
                             warnings.append(f"{sname}: dense slide ({len(joined)} chars) — check readability/overflow")
                         if root.findall(".//p:ph", NS):
                             metrics["placeholder_bound_slides"] += 1
+
+                        # Crushed tiny-font legibility check (<10pt explicit font size, soft-WARN)
+                        for rpr in root.findall(".//a:rPr", NS):
+                            sz_val = rpr.attrib.get("sz", "")
+                            if sz_val.isdigit() and int(sz_val) < 1000:
+                                metrics["small_font_runs"] += 1
 
                         # Theme font inheritance check (soft-WARN)
                         if theme_fonts:
@@ -318,14 +372,21 @@ def audit(
                     if off_theme_fonts:
                         metrics["off_theme_fonts"] = sorted(off_theme_fonts)[:10]
                         warnings.append(f"off_theme_font_overrides: {sorted(off_theme_fonts)[:6]} differ from template theme fonts {sorted(theme_fonts)[:4]}")
+                    if metrics["small_font_runs"] > 0:
+                        warnings.append(f"small_font_legibility_risk: {metrics['small_font_runs']} text run(s) below 10pt — tighten text or split slide instead of shrinking")
 
-                    # Also gather notes text for source-anchor preservation check
+                    # Also gather notes text for source-anchor preservation & speaker-notes coverage check
                     for nname in sorted(n for n in names if n.startswith("ppt/notesSlides/notesSlide") and n.endswith(".xml")):
                         try:
                             nroot = ET.fromstring(zf.read(nname))
-                            all_deck_text_parts.append(" ".join(el.text for el in nroot.iter() if el.tag.endswith("}t") and el.text))
+                            ntext = " ".join(el.text.strip() for el in nroot.iter() if el.tag.endswith("}t") and el.text and el.text.strip())
+                            if len(ntext) >= 8:
+                                metrics["slides_with_notes"] += 1
+                                all_deck_text_parts.append(ntext)
                         except Exception:
                             continue
+                    if metrics["slides"] > 0 and metrics["slides_with_notes"] < metrics["slides"]:
+                        warnings.append(f"incomplete_speaker_notes: {metrics['slides_with_notes']}/{metrics['slides']} slide(s) have presenter notes")
 
                 # Semantic template lineage check (Lesson #13 warn-first; immune to python-pptx XML re-serialization)
                 if template_path is not None and template_path.exists():
@@ -352,10 +413,10 @@ def audit(
     # Source-paper numerical & figure-ID preservation check (soft WARN)
     if materials and materials.is_dir() and all_deck_text_parts:
         deck_blob = "\n".join(all_deck_text_parts)
-        src_figs, src_nums = _collect_source_anchors(materials)
+        src_figs, src_nums = _collect_source_anchors(materials, exclude_paths={p for p in (template_path, pptx_path) if p})
         deck_low = deck_blob.lower()
         deck_compact = re.sub(r"\s+", "", deck_blob)
-        missing_figs = sorted(f for f in src_figs if f.lower() not in deck_low)
+        missing_figs = sorted(f for f in src_figs if not any(v in deck_low for v in _fig_variants(f)))
         missing_nums = sorted(n for n in src_nums if n not in deck_compact)
         metrics["source_fig_refs_total"] = len(src_figs)
         metrics["missing_source_fig_refs"] = len(missing_figs)

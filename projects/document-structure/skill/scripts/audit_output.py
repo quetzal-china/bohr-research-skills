@@ -21,11 +21,32 @@ TYPE_CHECK = {
     "null": lambda v: v is None,
 }
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
-CAPTION_RE = re.compile(r"\b((?:Table|Fig(?:ure)?\.?)\s*\d+[A-Za-z]?)\b", re.IGNORECASE)
+CAPTION_RE = re.compile(r"\b((?:Table|Tab\.|Fig(?:ure)?\.?)\s*\d+[A-Za-z]?)\b", re.IGNORECASE)
+CONTINUED_TABLE_RE = re.compile(r"\b(?:Table|Tab\.)\s*\d+[A-Za-z]?\s*(?:\(?\s*cont(?:inued|\.)\s*\)?)", re.IGNORECASE)
 EQ_NUM_RE = re.compile(r"(?m)(?:^|\s)\((\d{1,3})\)\s*$")
 GARBLED_RE = re.compile(r"\ufffd|\(cid:\d+\)|[\uE000-\uF8FF]")
 ABSTRACT_RE = re.compile(r"(?m)^\s*(?:abstract|摘\s*要)\b", re.IGNORECASE)
 REFERENCES_RE = re.compile(r"(?m)^\s*(?:references|bibliography|参考文献)\b", re.IGNORECASE)
+
+
+def _import_pymupdf():
+    try:
+        import pymupdf  # type: ignore
+        return pymupdf
+    except ImportError:
+        import fitz  # type: ignore
+        return fitz
+
+
+def _caption_variants(cap: str) -> list[str]:
+    low = re.sub(r"\s+", " ", cap).strip().lower()
+    m = re.match(r"^(fig\.?|figure|tab\.?|table)\s*(\d+[a-z]?)$", low)
+    if not m:
+        return [low]
+    kind, num = m.group(1), m.group(2)
+    if kind.startswith("fig"):
+        return [f"fig. {num}", f"fig {num}", f"figure {num}"]
+    return [f"tab. {num}", f"tab {num}", f"table {num}"]
 
 
 def load_strict_json(path: Path) -> Any:
@@ -134,19 +155,25 @@ def _audit_structure_soft(output: dict[str, Any], materials: Path | None, blob: 
         src_eqs: set[str] = set()
         has_src_abstract = False
         has_src_refs = False
+        has_continued_tables = False
+        scanned_like_pages = 0
         chrome_counts: Counter[str] = Counter()
         for pdf_p in sorted(materials.rglob("*.pdf")):
             try:
-                import fitz  # type: ignore
+                fitz = _import_pymupdf()
                 with fitz.open(str(pdf_p)) as doc:
                     pdf_pages_total += len(doc)
                     for pg in doc:
                         ph = float(pg.rect.height)
                         txt = pg.get_text("text") or ""
+                        if len(txt.strip()) < 40 and len(pg.get_images()) > 0:
+                            scanned_like_pages += 1
                         if ABSTRACT_RE.search(txt):
                             has_src_abstract = True
                         if REFERENCES_RE.search(txt):
                             has_src_refs = True
+                        if CONTINUED_TABLE_RE.search(txt):
+                            has_continued_tables = True
                         for m in CAPTION_RE.finditer(txt):
                             src_captions.add(re.sub(r"\s+", " ", m.group(1)).strip())
                         src_eqs.update(EQ_NUM_RE.findall(txt))
@@ -164,13 +191,25 @@ def _audit_structure_soft(output: dict[str, Any], materials: Path | None, blob: 
             if isinstance(out_pages, int) and out_pages != pdf_pages_total:
                 warnings.append(f"page_count_mismatch: output reports {out_pages} page(s) vs material PDF {pdf_pages_total} page(s)")
         if src_captions:
-            missing_caps = sorted(c for c in src_captions if c.lower() not in blob_low)
+            missing_caps = sorted(
+                c for c in src_captions if not any(v in blob_low for v in _caption_variants(c))
+            )
             extra["source_captions"] = len(src_captions)
             extra["missing_captions"] = len(missing_caps)
             if missing_caps:
                 warnings.append(f"missing_pdf_captions: {missing_caps[:8]} found in PDF but not referenced in output")
         if src_eqs:
-            missing_eqs = sorted((e for e in src_eqs if f"({e})" not in blob and f"eq. {e}" not in blob_low and f"equation {e}" not in blob_low), key=lambda x: int(x))
+            missing_eqs = sorted(
+                (
+                    e
+                    for e in src_eqs
+                    if not any(
+                        tok in blob_low
+                        for tok in (f"({e})", f"eq. {e}", f"eq.{e}", f"eq {e}", f"equation {e}", f"equation ({e})")
+                    )
+                ),
+                key=lambda x: int(x),
+            )
             extra["source_equations"] = len(src_eqs)
             extra["missing_equations"] = len(missing_eqs)
             if missing_eqs:
@@ -179,6 +218,10 @@ def _audit_structure_soft(output: dict[str, Any], materials: Path | None, blob: 
             warnings.append("missing_front_matter: PDF contains Abstract but output has no abstract section/field")
         if has_src_refs and not any(t in blob_low for t in ("reference", "bibliography", "参考文献")):
             warnings.append("missing_back_matter: PDF contains References but output has no references section/field")
+        if has_continued_tables and not any(t in blob_low for t in ("continu", "cont.", "续表", "split_table")):
+            warnings.append("unlinked_continued_table: PDF has continued table cue(s) but output has no continuation linkage")
+        if scanned_like_pages > 0 and not any(t in blob_low for t in ("scan", "ocr", "unreadable", "low_text", "no_text_layer", "扫描", "无文字层")):
+            warnings.append(f"unflagged_scanned_pages: {scanned_like_pages} low-text/image page(s) in PDF not explicitly disclosed")
 
         repeating_chrome = [ln for ln, cnt in chrome_counts.items() if cnt >= 3]
         if repeating_chrome:
@@ -187,8 +230,18 @@ def _audit_structure_soft(output: dict[str, Any], materials: Path | None, blob: 
                 arr = output.get(bk)
                 if isinstance(arr, list):
                     for it in arr:
-                        if isinstance(it, dict) and str(it.get("type") or it.get("role") or "").lower() not in {"header", "footer", "chrome"}:
+                        if isinstance(it, dict) and str(it.get("type") or it.get("role") or "").lower() not in {"header", "footer", "chrome", "running_matter", "folio"}:
                             body_chunks.append(str(it.get("text") or it.get("content") or ""))
+            pages_arr = output.get("pages")
+            if isinstance(pages_arr, list):
+                for pg_obj in pages_arr:
+                    if isinstance(pg_obj, dict):
+                        for bk in ("blocks", "paragraphs", "body"):
+                            arr = pg_obj.get(bk)
+                            if isinstance(arr, list):
+                                for it in arr:
+                                    if isinstance(it, dict) and str(it.get("type") or it.get("role") or "").lower() not in {"header", "footer", "chrome", "running_matter", "folio"}:
+                                        body_chunks.append(str(it.get("text") or it.get("content") or ""))
             body_blob = "\n".join(body_chunks)
             leaked = [ln for ln in repeating_chrome if ln in body_blob]
             if leaked:

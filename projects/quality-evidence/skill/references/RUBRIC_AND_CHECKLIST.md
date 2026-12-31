@@ -32,10 +32,10 @@
 ## 3. 最小调用示例（合成演示，非正式案例结果）
 
 ```sh
-# Step 1: 一步扫描待评文献，识别全文/摘要覆盖边界、研究类型与重复 DOI（示意命令）
-python inspect_evidence_inputs.py --materials ./sample_papers --out /tmp/inspect.json
+# Step 1: 一步扫描待评文献，识别全文/摘要覆盖边界、研究类型、COI/预注册与分页文本缓存（示意命令）
+python inspect_evidence_inputs.py --materials ./sample_papers --out /tmp/inspect.json --brief
 
-# Step 2 (可选): 批量定位引文并校验关键项门控分级路径（示意命令）
+# Step 2 (可选): 批量定位引文并校验关键项门控分级路径（支持位置参数或 --out）
 python review.py ./sample.json --out /tmp/appraisal.json
 
 # Step 3: 对最终交付的 /app/output/result.json 执行契约与定位完整性审计（示意命令）

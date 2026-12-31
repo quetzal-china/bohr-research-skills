@@ -14,8 +14,10 @@ TYPE_MAP = {
     "boolean": bool, "bool": bool,
     "array": list, "list": list,
     "object": dict, "dict": dict,
+    "null": type(None), "none": type(None),
 }
 PLACEHOLDER_RE = re.compile(r"(?:^|\b)(?:TODO|TBD|FIXME|PLACEHOLDER|XXX)(?:\b|$)|<\s*(?:fill|insert|todo)\b", re.I)
+QUOTE_KEYS = {"quote", "verbatim", "excerpt", "snippet", "source_text", "original_text", "text_excerpt", "line_text"}
 
 
 def _strict_loads(text: str):
@@ -26,59 +28,103 @@ def _strict_loads(text: str):
 
 def _extract_contract_specs(case_data: dict) -> list[dict]:
     contract = case_data.get("output_contract")
-    specs: list[dict] = []
+    specs_by_name: dict[str, dict] = {}
+    order: list[str] = []
+
+    def _upsert(name: str, *, ftype=None, enum=None, required: bool | None = None):
+        if name not in specs_by_name:
+            specs_by_name[name] = {"name": name, "type": ftype, "enum": enum, "required": True if required is None else required}
+            order.append(name)
+        else:
+            cur = specs_by_name[name]
+            if ftype is not None and cur.get("type") is None:
+                cur["type"] = ftype
+            if enum is not None and cur.get("enum") is None:
+                cur["enum"] = enum
+            if required is not None:
+                cur["required"] = cur["required"] or required
+
     if not contract:
-        return specs
+        return []
     if isinstance(contract, list):
         for item in contract:
             if isinstance(item, str):
-                specs.append({"name": item, "required": True})
+                _upsert(item, required=True)
             elif isinstance(item, dict) and item.get("name"):
-                specs.append({"name": item["name"], "type": item.get("type"),
-                              "enum": item.get("enum") or item.get("allowed"),
-                              "required": item.get("required", True)})
-        return specs
+                _upsert(
+                    item["name"],
+                    ftype=item.get("type"),
+                    enum=item.get("enum") or item.get("allowed"),
+                    required=bool(item.get("required", True)),
+                )
+        return [specs_by_name[n] for n in order]
+
     if isinstance(contract, dict):
         if isinstance(contract.get("properties"), dict):
+            has_explicit_req = "required" in contract and isinstance(contract.get("required"), list)
             req = set(contract.get("required") or [])
             for k, v in contract["properties"].items():
                 if isinstance(v, dict):
-                    specs.append({"name": k, "type": v.get("type"), "enum": v.get("enum"), "required": k in req or not req})
-            return specs
+                    is_req = (k in req) if has_explicit_req else bool(v.get("required", True))
+                    _upsert(k, ftype=v.get("type"), enum=v.get("enum") or v.get("allowed"), required=is_req)
+            return [specs_by_name[n] for n in order]
+
         req_fields = contract.get("required_fields") or contract.get("required")
         if isinstance(req_fields, list):
             for item in req_fields:
                 if isinstance(item, str):
-                    specs.append({"name": item, "required": True})
+                    _upsert(item, required=True)
                 elif isinstance(item, dict) and item.get("name"):
-                    specs.append({"name": item["name"], "type": item.get("type"), "enum": item.get("enum"), "required": True})
+                    _upsert(
+                        item["name"],
+                        ftype=item.get("type"),
+                        enum=item.get("enum") or item.get("allowed"),
+                        required=True,
+                    )
         fields = contract.get("fields")
         if isinstance(fields, dict):
-            existing = {s["name"] for s in specs}
+            has_req_list = isinstance(req_fields, list)
             for k, v in fields.items():
-                if k in existing:
-                    continue
                 if isinstance(v, str):
-                    specs.append({"name": k, "type": v, "required": True})
+                    _upsert(k, ftype=v, required=(k in specs_by_name) if has_req_list else True)
                 elif isinstance(v, dict):
-                    specs.append({"name": k, "type": v.get("type"), "enum": v.get("enum") or v.get("allowed"),
-                                  "required": v.get("required", True)})
-        if not specs:
+                    default_req = (k in specs_by_name) if has_req_list else bool(v.get("required", True))
+                    _upsert(
+                        k,
+                        ftype=v.get("type"),
+                        enum=v.get("enum") or v.get("allowed"),
+                        required=v.get("required", default_req),
+                    )
+        if not order:
             meta_keys = {"format", "path", "filename", "encoding", "description", "notes", "version", "strict"}
             for k, v in contract.items():
                 if k in meta_keys:
                     continue
                 if isinstance(v, str) and v.lower() in TYPE_MAP:
-                    specs.append({"name": k, "type": v.lower(), "required": True})
+                    _upsert(k, ftype=v.lower(), required=True)
                 elif isinstance(v, dict) and any(x in v for x in ("type", "enum", "required", "description")):
-                    specs.append({"name": k, "type": v.get("type"), "enum": v.get("enum"), "required": v.get("required", True)})
-    return specs
+                    _upsert(k, ftype=v.get("type"), enum=v.get("enum") or v.get("allowed"), required=bool(v.get("required", True)))
+    return [specs_by_name[n] for n in order]
 
 
-def _type_matches(value, expected_type: str | None) -> bool:
+def _allows_null(expected_type) -> bool:
+    if isinstance(expected_type, str):
+        return expected_type.lower() in {"null", "none"}
+    if isinstance(expected_type, (list, tuple)):
+        return any(isinstance(t, str) and t.lower() in {"null", "none"} for t in expected_type)
+    return False
+
+
+def _type_matches(value, expected_type) -> bool:
     if not expected_type:
         return True
+    if isinstance(expected_type, (list, tuple)):
+        return any(_type_matches(value, sub) for sub in expected_type)
+    if not isinstance(expected_type, str):
+        return True
     t = expected_type.lower()
+    if t in {"null", "none"}:
+        return value is None
     if t in {"int", "integer"}:
         return type(value) is int
     if t in {"number", "float"}:
@@ -89,8 +135,35 @@ def _type_matches(value, expected_type: str | None) -> bool:
     return isinstance(value, py_t) if py_t else True
 
 
+def _is_nonempty(val) -> bool:
+    if val is None:
+        return False
+    if isinstance(val, str):
+        return bool(val.strip())
+    if isinstance(val, (list, dict)):
+        return any(_is_nonempty(v) for v in (val.values() if isinstance(val, dict) else val))
+    return True
+
+
+def _has_substantive_signal(obj, tokens: tuple[str, ...]) -> bool:
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            kl = str(k).lower()
+            if _is_nonempty(v) and any(tok in kl for tok in tokens):
+                return True
+            if _has_substantive_signal(v, tokens):
+                return True
+        return False
+    if isinstance(obj, list):
+        return any(_has_substantive_signal(it, tokens) for it in obj)
+    if isinstance(obj, str):
+        sl = obj.strip().lower()
+        return bool(sl) and any(tok in sl for tok in tokens)
+    return False
+
+
 def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path | None = None) -> dict:
-    """Hard-FAIL only on provable contract/JSON/placeholder/slice-arithmetic errors; soft-WARN on heuristics."""
+    """Hard-FAIL only on provable contract/JSON/placeholder errors; soft-WARN on arithmetic & trend heuristics."""
     del materials_dir
     errors: list[dict] = []
     warnings: list[dict] = []
@@ -137,10 +210,10 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
                 continue
             if name in result:
                 val = result[name]
-                if val is None and spec.get("required", True):
+                if val is None and spec.get("required", True) and not _allows_null(spec.get("type")):
                     add_err("null_contract_field", name, f"Required field '{name}' is null.",
                             f"Supply non-null value for '{name}'.")
-                elif val is not None and not _type_matches(val, spec.get("type")):
+                elif not _type_matches(val, spec.get("type")):
                     add_err("wrong_field_type", name,
                             f"Field '{name}' expected {spec.get('type')}, got {type(val).__name__}.",
                             f"Convert '{name}' to {spec.get('type')}.")
@@ -149,8 +222,8 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
                             f"Field '{name}'={val!r} not in {spec['enum']}.",
                             f"Choose one of {spec['enum']}.")
 
-    # 2. Scan placeholders & provable time-slice arithmetic errors
-    def _scan(obj, path: str):
+    # 2. Scan placeholders (hard, except quote fields) & time-slice arithmetic checks (soft warnings)
+    def _scan(obj, path: str, key_name: str = ""):
         if isinstance(obj, dict):
             tc = obj.get("topic_count") if "topic_count" in obj else obj.get("matched_count")
             tot = obj.get("total_count") if "total_count" in obj else obj.get("denominator")
@@ -168,29 +241,35 @@ def audit_output(case_path: Path | None, output_path: Path, materials_dir: Path 
             if prev == 0 and isinstance(gr, (int, float)) and not isinstance(gr, bool):
                 add_warn("zero_baseline_growth_rate", f"{path}.growth_rate",
                          f"Finite growth_rate={gr} reported from previous_count=0; prefer null + raw count change.")
+            elif type(prev) is int and 1 <= prev <= 2 and isinstance(gr, (int, float)) and not isinstance(gr, bool) and abs(gr) >= 2.0:
+                add_warn("tiny_baseline_pct_explosion", f"{path}.growth_rate",
+                         f"Large growth_rate={gr} from tiny baseline previous_count={prev}; report raw counts + pp_delta.")
             for k, v in obj.items():
-                _scan(v, f"{path}.{k}")
+                _scan(v, f"{path}.{k}", k.lower())
         elif isinstance(obj, list):
             for idx, it in enumerate(obj):
-                _scan(it, f"{path}[{idx}]")
+                _scan(it, f"{path}[{idx}]", key_name)
         elif isinstance(obj, str):
             if PLACEHOLDER_RE.search(obj):
-                add_err("literal_placeholder", path, f"Unresolved placeholder text detected: {obj[:60]!r}",
-                        "Replace placeholder with verified figures or explicit uncertainty.")
+                if key_name in QUOTE_KEYS:
+                    add_warn("possible_placeholder_in_quote", path,
+                             f"Placeholder-like token inside verbatim quote field: {obj[:60]!r}; confirm literal source text.")
+                else:
+                    add_err("literal_placeholder", path, f"Unresolved placeholder text detected: {obj[:60]!r}",
+                            "Replace placeholder with verified figures or explicit uncertainty.")
 
     _scan(result, "$")
 
-    # Soft warnings
-    flat = json.dumps(result, ensure_ascii=False).lower()
-    if not any(tok in flat for tok in ("sensitivity", "denominator", "alias", "口径", "分母", "敏感")):
+    # 3. Substantive soft warnings (immune to empty-list bypass)
+    if not _has_substantive_signal(result, ("sensitivity", "denominator", "alias", "口径", "分母", "敏感")):
         add_warn("missing_sensitivity_mention", "$",
-                 "No denominator/terminology sensitivity keyword found; verify whether alternative definitions reverse the trend.")
+                 "No substantive denominator/terminology sensitivity content found; verify whether alternative definitions reverse the trend.")
     slices = result.get("slices") or result.get("timeline") or result.get("years") or []
     multi_year = isinstance(slices, list) and len(slices) >= 3
-    if multi_year and not any(tok in flat for tok in ("lag", "truncat", "partial", "incomplete", "cutoff", "滞后", "截断", "不完整")):
+    if multi_year and not _has_substantive_signal(result, ("lag", "truncat", "partial", "incomplete", "cutoff", "滞后", "截断", "不完整")):
         add_warn("missing_indexing_lag_check", "$",
                  "Multi-year trend lacks indexing-lag/truncation caveat; verify final-year completeness before declaring a decline.")
-    if multi_year and not any(tok in flat for tok in ("hhi", "concentrat", "venue", "lab", "group", "集中度", "期刊", "团队")):
+    if multi_year and not _has_substantive_signal(result, ("hhi", "concentrat", "venue", "lab", "group", "集中度", "期刊", "团队")):
         add_warn("missing_concentration_or_venue_scope_check", "$",
                  "Multi-year trend lacks single-lab concentration (HHI) or venue-scope shift check; verify surge is field-wide.")
 

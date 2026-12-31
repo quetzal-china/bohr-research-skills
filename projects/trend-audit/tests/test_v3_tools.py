@@ -94,3 +94,81 @@ def test_audit_output_pass_and_arithmetic_fault_injection(tmp_path: Path):
         capture_output=True, text=True, encoding="utf-8",
     )
     assert proc.returncode == 1
+
+
+def test_trend_inspector_brief_permission_venue_and_timeline_out_flag(tmp_path: Path, monkeypatch):
+    case_dir = tmp_path / "ta_case"
+    mat = case_dir / "materials"
+    mat.mkdir(parents=True)
+    (case_dir / "case.json").write_text(json.dumps({
+        "case_id": "ta-brief-01",
+        "output_contract": {"properties": {"case_id": {"type": "string"}, "note": {"type": ["string", "null"]}}, "required": ["case_id"]},
+    }), encoding="utf-8")
+    (mat / "records.csv").write_text(
+        'id,title,year,venue,group\n'
+        'P1,"Line1\nLine2",2022,ACL,LabA\n'
+        'P2,Beta,2023,NeurIPS,LabA\n',
+        encoding="utf-8",
+    )
+    (mat / "locked.txt").write_text("no access", encoding="utf-8")
+
+    orig_read = Path.read_bytes
+
+    def _guard(self: Path) -> bytes:
+        if self.name == "locked.txt":
+            raise PermissionError("denied")
+        return orig_read(self)
+
+    monkeypatch.setattr(Path, "read_bytes", _guard)
+    rep = insp.inspect_trend_inputs(mat)
+    assert rep["summary"]["structured_records"] == 2
+    assert rep["top_venues"]["ACL"] == 1
+    assert rep["top_groups"]["LabA"] == 2
+    assert any(a["path"] == "locked.txt" and a["reason"] == "permission_denied" for a in rep["unreadable_alerts"])
+    brief = insp.format_brief(rep)
+    assert "ta-brief-01" in brief and "TOP_VENUES" in brief
+
+    # Verify timeline.py accepts --out as documented in SKILL.md
+    tl_out = tmp_path / "tl_out.json"
+    proc = subprocess.run(
+        [sys.executable, "-B", str(SKILL / "timeline.py"),
+         str(SKILL / "sample.csv"), str(SKILL / "terms.json"), "--out", str(tl_out)],
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert tl_out.is_file()
+
+
+def test_trend_auditor_union_types_quote_exemption_tiny_baseline_and_empty_signals(tmp_path: Path):
+    case_path = tmp_path / "case.json"
+    case_path.write_text(json.dumps({
+        "case_id": "ta-edge",
+        "output_contract": {
+            "properties": {"case_id": {"type": "string"}, "optional_note": {"type": ["string", "null"]}},
+            "required": ["case_id"],
+        },
+    }), encoding="utf-8")
+    out = tmp_path / "res.json"
+    out.write_text(json.dumps({
+        "case_id": "ta-edge",
+        "optional_note": None,
+        "slices": [
+            {"year": 2022, "topic_count": 1, "total_count": 50, "previous_count": 1, "growth_rate": 4.0},
+            {"year": 2023, "topic_count": 5, "total_count": 60},
+            {"year": 2024, "topic_count": 2, "total_count": 20, "quote": "Section XXX describes baseline"},
+        ],
+        "sensitivity": [],
+        "lag_check": "",
+        "venue_concentration": {},
+    }), encoding="utf-8")
+    res = aud.audit_output(case_path, out)
+    assert res["status"] == "PASS", res
+    wcodes = {w["code"] for w in res["warnings"]}
+    assert {
+        "tiny_baseline_pct_explosion",
+        "possible_placeholder_in_quote",
+        "missing_sensitivity_mention",
+        "missing_indexing_lag_check",
+        "missing_concentration_or_venue_scope_check",
+    } <= wcodes
+
