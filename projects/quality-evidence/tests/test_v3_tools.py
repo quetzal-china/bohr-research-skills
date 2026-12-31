@@ -99,3 +99,81 @@ def test_audit_output_pass_warn_and_hard_fail(tmp_path: Path):
         capture_output=True, text=True, encoding="utf-8",
     )
     assert proc.returncode == 1
+
+
+def test_quality_inspector_ref_doi_isolation_permission_brief_and_review_out(tmp_path: Path, monkeypatch):
+    case_dir = tmp_path / "case_dir"
+    mat = case_dir / "materials"
+    mat.mkdir(parents=True)
+    (case_dir / "case.json").write_text(json.dumps({
+        "case_id": "qe-brief-1",
+        "output_contract": {"properties": {"case_id": {"type": "string"}, "note": {"type": ["string", "null"]}}, "required": ["case_id"]},
+    }), encoding="utf-8")
+    pad = "Diagnostic sensitivity 92%, specificity 88%, reference standard biopsy, n = 120. " * 6
+    (mat / "diag_a.txt").write_text(f"DOI: 10.1000/diag.a\n{pad}\n\nReferences\n10.1000/shared.ref\n", encoding="utf-8")
+    (mat / "diag_b.txt").write_text(f"DOI: 10.1000/diag.b\n{pad}\n\nReferences\n10.1000/shared.ref\n", encoding="utf-8")
+    (mat / "denied.txt").write_text("hidden", encoding="utf-8")
+
+    orig_read = Path.read_bytes
+
+    def _guard(self: Path) -> bytes:
+        if self.name == "denied.txt":
+            raise PermissionError("blocked")
+        return orig_read(self)
+
+    monkeypatch.setattr(Path, "read_bytes", _guard)
+    rep = insp.inspect_evidence_inputs(mat)
+    assert rep["summary"]["duplicate_or_multi_file_dois"] == 0
+    assert rep["summary"]["shared_cited_dois"] == 1
+    assert any(a["path"] == "denied.txt" and a["reason"] == "permission_denied" for a in rep["limited_access_alerts"])
+    assert "diagnostic" in {d["path"]: d for d in rep["documents"]}["diag_a.txt"]["design_cues"]
+    brief = insp.format_brief(rep)
+    assert "qe-brief-1" in brief
+
+    # Verify review.py accepts --out as documented
+    rev_out = tmp_path / "rev_out.json"
+    proc = subprocess.run(
+        [sys.executable, "-B", str(SKILL / "review.py"), str(SKILL / "sample.json"), "--out", str(rev_out)],
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert rev_out.is_file()
+
+
+def test_quality_auditor_union_types_quote_exemption_and_appraisal_soft_warnings(tmp_path: Path):
+    case_path = tmp_path / "case.json"
+    case_path.write_text(json.dumps({
+        "case_id": "qe-edge",
+        "output_contract": {
+            "properties": {"case_id": {"type": "string"}, "optional_note": {"type": ["string", "null"]}},
+            "required": ["case_id"],
+        },
+    }), encoding="utf-8")
+    out = tmp_path / "res.json"
+    out.write_text(json.dumps({
+        "case_id": "qe-edge",
+        "optional_note": None,
+        "studies": [
+            {
+                "id": "S1",
+                "overall_rating": "high",
+                "dimensions": {"sampling": "unknown", "design": "supported"},
+                "quote": "Table XXX lists baseline values",
+            },
+            {
+                "id": "S2",
+                "access": "abstract_only",
+                "judgment": "observed",
+                "location": "abstract#L1",
+            },
+        ],
+    }), encoding="utf-8")
+    res = aud.audit_output(case_path, out)
+    assert res["status"] == "PASS", res
+    wcodes = {w["code"] for w in res["warnings"]}
+    assert {
+        "critical_unknown_blocks_high_rating",
+        "abstract_only_hard_defect",
+        "possible_placeholder_in_quote",
+    } <= wcodes
+
