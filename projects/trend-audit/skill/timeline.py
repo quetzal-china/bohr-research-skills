@@ -96,15 +96,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path)
     parser.add_argument("rules", type=Path)
-    parser.add_argument("out", type=Path)
+    parser.add_argument("out", type=Path, nargs="?")
+    parser.add_argument("--out", dest="out_opt", type=Path, help="Output JSON path (alternative to positional out)")
     args = parser.parse_args()
+    out_path = args.out_opt or args.out
+    if out_path is None:
+        parser.error("Provide an output path positionally or via --out")
     with args.csv.open(encoding="utf-8-sig", newline="") as f:
         rows = csv.DictReader(f)
         if not {"id","year","title"} <= set(rows.fieldnames or []):
             parser.error("CSV needs id, year, title, optional abstract and source")
         report = analyse(rows, json.loads(args.rules.read_text(encoding="utf-8-sig")))
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("x", encoding="utf-8") as f:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with out_path.open("x", encoding="utf-8") as f:
         json.dump(report,f,ensure_ascii=False,indent=2)
     print("years",len(report["annual"]),"review",len(report["review"]),"duplicates",len(report["duplicate_of"]))
 
