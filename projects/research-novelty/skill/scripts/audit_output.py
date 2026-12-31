@@ -22,10 +22,20 @@ TYPE_CHECK = {
 DOI_RE = re.compile(r"\b10\.\d{4,9}/[^\s\"'<>),;]+", re.IGNORECASE)
 PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b|\{\{[^}]+\}\}|\[(?:插入|待补|TBD|TODO)\]", re.IGNORECASE)
 OVERCLAIM_RE = re.compile(
-    r"\b(?:nobody has ever studied|first in the world|globally novel|proven novel|100% novel|complete global coverage)\b|"
-    r"(?:全球首创|尚无人研究过|已证明全球新颖|实验已完成验证)",
+    r"\b(?:nobody has ever studied|first in the world|globally novel|proven novel|100% novel|complete global coverage|"
+    r"no prior work exists|unprecedented globally|has never been attempted|we conducted the experiment|our experimental results confirm)\b|"
+    r"(?:全球首创|尚无人研究过|已证明全球新颖|实验已完成验证|实验已证实|填补国际空白)",
     re.IGNORECASE,
 )
+
+
+def _import_pymupdf():
+    try:
+        import pymupdf  # type: ignore
+        return pymupdf
+    except ImportError:
+        import fitz  # type: ignore
+        return fitz
 
 
 def load_strict_json(path: Path) -> Any:
@@ -108,7 +118,7 @@ def _collect_material_text(materials: Path | None) -> str:
                 continue
         elif ext == ".pdf":
             try:
-                import fitz  # type: ignore
+                fitz = _import_pymupdf()
 
                 with fitz.open(str(p)) as doc:
                     if not doc.is_encrypted:
@@ -144,10 +154,19 @@ def _check_domain_novelty(output: dict[str, Any], materials: Path | None, errors
         "has_prior_art_matrix_signal": any(t in low for t in ("matrix", "prior", "overlap", "comparison", "矩阵", "先例", "比较")),
         "has_feasibility_signal": any(t in low for t in ("feasib", "constraint", "pilot", "trigger", "assumption", "go/no-go", "可行性", "约束", "小试")),
         "has_uncertainty_or_boundary_signal": any(t in low for t in ("uncertaint", "conflict", "gap", "bound", "limit", "missing", "flip", "不确定", "冲突", "缺口", "边界")),
+        "has_protocol_and_search_log": any(t in low for t in ("protocol", "inclusion", "exclusion", "search_log", "screen", "query", "纳排", "检索")),
+        "has_locator_or_quote_traceability": any(t in low for t in ("locator", "quote", "excerpt", "page", "p.", "section", "摘录", "原文", "定位")),
     }
     for name, ok in checks.items():
         if not ok:
             warnings.append(f"{name}: false — verify rubric pillar coverage")
+
+    if mat_text:
+        mat_doi_list = [_norm_doi(d) for d in DOI_RE.findall(mat_text)]
+        if len(mat_doi_list) > len(set(mat_doi_list)) and not any(
+            t in low for t in ("dedup", "canonical", "duplicate", "preprint", "version", "merge", "去重", "归并", "同源")
+        ):
+            warnings.append("dedup_accounting_missing_warning: repeated DOI(s) in materials without explicit deduplication/version accounting")
 
     return {"overclaim_count": len(overclaims), "unverified_doi_count": len(unverified_dois), **checks}
 
