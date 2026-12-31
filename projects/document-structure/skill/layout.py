@@ -11,6 +11,7 @@ import re
 from statistics import median
 import shutil
 import subprocess
+import time
 import xml.etree.ElementTree as ET
 
 
@@ -370,7 +371,7 @@ def _extract_page_tables(page, page_number: int):
     return tables, warnings
 
 
-def parse_page(page, pdf):
+def parse_page(page, pdf, *, extract_tables: bool = True, table_budget_exceeded: bool = False):
     number = page.number + 1
     data = page.get_text("dict", flags=pdf.TEXTFLAGS_TEXT, sort=False)
     width, height = data["width"], data["height"]
@@ -447,7 +448,14 @@ def parse_page(page, pdf):
     scanned_candidate = (body_chars < 30 and max_img_ratio >= 0.45) or (not blocks and bool(images))
     if scanned_candidate:
         layout["review"].append("scanned_page_candidate")
-    tables, table_warnings = _extract_page_tables(page, number)
+    if not extract_tables:
+        tables, table_warnings = [], []
+        if table_budget_exceeded:
+            table_warnings.append("table_extract_budget_exceeded")
+    elif scanned_candidate:
+        tables, table_warnings = [], []
+    else:
+        tables, table_warnings = _extract_page_tables(page, number)
     layout["review"].extend(table_warnings)
     return dict(
         page=number,
@@ -1259,8 +1267,75 @@ def preflight(info):
     return "restricted"
 
 
-def extract(path, engine="auto"):
+def _apply_repeating_chrome(pages: list[dict]) -> list[str]:
+    """Tag repeating top/bottom margin lines across >=3 pages as running_matter and re-order affected pages."""
+    if len(pages) < 3:
+        return []
+    band_pages: dict[str, set[int]] = {}
+    band_samples: dict[str, str] = {}
+    candidates: list[tuple[int, dict, str]] = []
+    for p_idx, page in enumerate(pages):
+        ph = float(page.get("height") or 0.0)
+        if ph <= 0:
+            continue
+        for b in page.get("blocks", []):
+            if b.get("role") in {"folio", "running_matter", "caption", "section", "title_candidate", "byline_candidate"}:
+                continue
+            box = b.get("box")
+            lines = b.get("lines") or []
+            if not box or not lines or len(lines) > 2:
+                continue
+            if box[3] <= ph * 0.09 or box[1] >= ph * 0.90:
+                raw_first = " ".join(lines[0].get("text", "").split())
+                if len(raw_first) < 6 or len(raw_first) > 140:
+                    continue
+                norm = re.sub(r"\d+", "#", raw_first).strip().lower()
+                band_pages.setdefault(norm, set()).add(page["page"])
+                band_samples.setdefault(norm, raw_first)
+                candidates.append((p_idx, b, norm))
+    repeating = {k for k, pset in band_pages.items() if len(pset) >= 3}
+    if not repeating:
+        return []
+    touched_pages: set[int] = set()
+    for p_idx, b, norm in candidates:
+        if norm in repeating:
+            b["role"] = "running_matter"
+            touched_pages.add(p_idx)
+    for p_idx in sorted(touched_pages):
+        page = pages[p_idx]
+        prev_review = [r for r in page.get("review", []) if r != "no_readable_body"]
+        new_layout = order(page["blocks"], page["width"], page["height"])
+        # Preserve non-layout flags (direction, encoding, rotation, images, scanned, tables)
+        merged_review = list(new_layout["review"])
+        for r in prev_review:
+            if r not in merged_review:
+                merged_review.append(r)
+        new_layout["review"] = merged_review
+        page.update(new_layout)
+        # Re-evaluate scanned_candidate excluding margin/running_matter blocks
+        if page.get("images") and not page.get("scanned_candidate"):
+            reading_set = set(page.get("reading_order") or [])
+            body_chars = sum(
+                len(re.findall(r"[A-Za-z0-9\u4e00-\u9fff]", l["text"]))
+                for b in page["blocks"]
+                if b["id"] in reading_set
+                for l in b["lines"]
+            )
+            page_area = max(float(page["width"]) * float(page["height"]), 1.0)
+            max_img_ratio = max(
+                max(0.0, img["box"][2] - img["box"][0]) * max(0.0, img["box"][3] - img["box"][1]) / page_area
+                for img in page["images"]
+            )
+            if (body_chars < 30 and max_img_ratio >= 0.45) or not reading_set:
+                page["scanned_candidate"] = True
+                if "scanned_page_candidate" not in page["review"]:
+                    page["review"].append("scanned_page_candidate")
+    return sorted(band_samples[k] for k in repeating)
+
+
+def extract(path, engine="auto", time_budget: float | None = None):
     path = Path(path)
+    started = time.monotonic()
     if engine != "pymupdf" and shutil.which("pdftotext") and shutil.which("pdfinfo"):
         try:
             info = subprocess.run(["pdfinfo", str(path.resolve())], capture_output=True, timeout=45)
@@ -1279,7 +1354,10 @@ def extract(path, engine="auto"):
                     reason=proc.stderr.decode("utf8", "replace")[:400],
                 )
             result = from_poppler(proc.stdout)
+            repeating_chrome = _apply_repeating_chrome(result["pages"])
             result.update(filename=path.name, sha256=sha256(path.read_bytes()).hexdigest())
+            if repeating_chrome:
+                result["repeating_chrome"] = repeating_chrome
             if proc.stderr:
                 result.update(status="partial", reader_warnings=proc.stderr.decode("utf8", "replace")[:600])
             result["structure"] = build_structured(result)
@@ -1306,11 +1384,17 @@ def extract(path, engine="auto"):
             report.update(page_count=len(doc), bookmarks=doc.get_toc())
             for page in doc:
                 try:
-                    report["pages"].append(parse_page(page, pdf))
+                    over_budget = time_budget is not None and (time.monotonic() - started) > time_budget
+                    report["pages"].append(
+                        parse_page(page, pdf, extract_tables=not over_budget, table_budget_exceeded=over_budget)
+                    )
                 except (RuntimeError, ValueError, KeyError, IndexError) as error:
                     report["extract_errors"].append({"page": page.number + 1, "error": str(error)})
     except (RuntimeError, ValueError, pdf.FileDataError) as error:
         return dict(report, status="partial" if report["pages"] else "unreadable", reason=str(error))
+    repeating_chrome = _apply_repeating_chrome(report["pages"])
+    if repeating_chrome:
+        report["repeating_chrome"] = repeating_chrome
     report["status"] = (
         "partial"
         if report["extract_errors"] or not report["pages"] or any(p["review"] for p in report["pages"])
@@ -1318,6 +1402,49 @@ def extract(path, engine="auto"):
     )
     report["structure"] = build_structured(report)
     return report
+
+
+def compact_summary(structured: dict, repeating_chrome: list[str] | None = None) -> dict:
+    """Context-safe digest of structured extraction for fast Agent consumption."""
+    return {
+        "document_meta": structured.get("document_meta", {}),
+        "self_check": {
+            k: v
+            for k, v in (structured.get("self_check") or {}).items()
+            if k not in {"glyph_warnings", "unextracted_tables"}
+        },
+        "repeating_chrome": repeating_chrome or [],
+        "outline_preview": [
+            {"id": s["id"], "kind": s["kind"], "level": s["level"], "page": s["page"], "title": s["title"][:100]}
+            for s in (structured.get("outline") or [])[:40]
+        ],
+        "tables_preview": [
+            {
+                "id": t["id"],
+                "page": t["page"],
+                "rows": t["row_count"],
+                "cols": t["col_count"],
+                "header_rows": t["header_rows"],
+                "merged": t["merged_cells_count"],
+                "caption": t.get("caption_label"),
+                "continuation_of": t.get("continuation_of"),
+            }
+            for t in (structured.get("tables") or [])[:30]
+        ],
+        "continued_table_groups": structured.get("continued_table_groups") or [],
+        "captions_preview": [
+            {"id": c["id"], "kind": c["kind"], "label": c["label"], "page": c["page"], "continued": c["continued"]}
+            for c in (structured.get("captions") or [])[:30]
+        ],
+        "equations_needing_check": [
+            {"id": e["id"], "number": e.get("equation_number"), "page": e["page"], "reasons": e.get("visual_check_reasons")}
+            for e in (structured.get("equations") or [])
+            if e.get("needs_visual_check")
+        ][:20],
+        "cross_references": structured.get("cross_references") or {},
+        "unextracted_tables": (structured.get("self_check") or {}).get("unextracted_tables", [])[:15],
+        "glyph_warnings_sample": (structured.get("self_check") or {}).get("glyph_warnings", [])[:10],
+    }
 
 
 def transcript(report):
@@ -1345,19 +1472,29 @@ def main():
     p.add_argument("out", type=Path, help="New JSON output")
     p.add_argument("--text", type=Path, help="Optional new plain text navigation file")
     p.add_argument("--structured", type=Path, help="Optional new compact structured JSON (outline, tables, equations, self_check)")
+    p.add_argument("--summary", type=Path, help="Optional tiny summary JSON safe for quick inspection")
     p.add_argument("--render-flagged", type=Path, help="Optional directory to render flagged pages as PNGs (requires PyMuPDF)")
     p.add_argument("--dpi", type=int, default=150, help="DPI for --render-flagged (default: 150)")
     p.add_argument("--max-renders", type=int, default=12, help="Max flagged pages to render (default: 12)")
+    p.add_argument("--time-budget", type=float, default=None, help="Optional seconds budget for PyMuPDF table extraction")
+    p.add_argument("--overwrite", action="store_true", help="Allow overwriting existing output files")
     args = p.parse_args()
     out_resolved = args.out.resolve()
-    if args.text and (args.text.resolve() == out_resolved or args.text.exists()):
+    if not args.overwrite and args.out.exists():
+        p.error("Output path already exists; pass --overwrite or choose a new path")
+    if args.text and (args.text.resolve() == out_resolved or (not args.overwrite and args.text.exists())):
         p.error("Choose a new and separate path for text")
     if args.structured:
         s_resolved = args.structured.resolve()
-        if s_resolved == out_resolved or (args.text and s_resolved == args.text.resolve()) or args.structured.exists():
+        if s_resolved == out_resolved or (args.text and s_resolved == args.text.resolve()) or (not args.overwrite and args.structured.exists()):
             p.error("Choose a new and separate path for structured JSON")
+    if args.summary:
+        sum_resolved = args.summary.resolve()
+        if sum_resolved in {out_resolved, args.text.resolve() if args.text else None, args.structured.resolve() if args.structured else None} or (not args.overwrite and args.summary.exists()):
+            p.error("Choose a new and separate path for summary JSON")
+    mode = "w" if args.overwrite else "x"
     try:
-        report = extract(args.pdf, args.engine)
+        report = extract(args.pdf, args.engine, time_budget=args.time_budget)
         structured = report.get("structure") or build_structured(report)
         if args.render_flagged and report["pages"]:
             flagged = structured["self_check"]["flagged_pages"]
@@ -1366,15 +1503,19 @@ def main():
             )
             report["structure"] = structured
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        with args.out.open("x", encoding="utf8") as f:
+        with args.out.open(mode, encoding="utf8") as f:
             json.dump(report, f, ensure_ascii=False)
         if args.structured:
             args.structured.parent.mkdir(parents=True, exist_ok=True)
-            with args.structured.open("x", encoding="utf8") as f:
+            with args.structured.open(mode, encoding="utf8") as f:
                 json.dump(structured, f, ensure_ascii=False, indent=2)
+        if args.summary:
+            args.summary.parent.mkdir(parents=True, exist_ok=True)
+            with args.summary.open(mode, encoding="utf8") as f:
+                json.dump(compact_summary(structured, report.get("repeating_chrome")), f, ensure_ascii=False, indent=2)
         if args.text:
             args.text.parent.mkdir(parents=True, exist_ok=True)
-            with args.text.open("x", encoding="utf8") as f:
+            with args.text.open(mode, encoding="utf8") as f:
                 for line in transcript(report):
                     print(line, file=f)
     except (ValueError, OSError) as e:

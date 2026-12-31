@@ -16,7 +16,7 @@ def test_r3_two_column_continued_table_and_section_order_soft_audit(tmp_path: Pa
 
     # Create a real 2-page two-column PDF using PyMuPDF if available
     try:
-        import fitz  # type: ignore
+        import pymupdf as fitz  # type: ignore
         doc = fitz.open()
         for pg_i in range(2):
             page = doc.new_page(width=595, height=842)
